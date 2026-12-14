@@ -167,3 +167,9 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 3. **字形轮廓签名法**（映射恢复核心）：`RecordingPen` draw 每个字形 → 坐标序列 hash——**同字形恒等、异字形可分**（实测 Arial zero≠one）；用标准字体（Arial 数字）建签名库 → 反爬字体字形签名对照 → 恢复 unicode→真实数字映射
 4. **code map 替换**：页面乱码按映射表替换成真实数字
 - fontTools 4.69 已装；演示验证 cmap+签名法双通道可用。题17 登录后从 API 拿字体文件即可秒解
+
+## 码上爬防护架构图谱（auto_block.js 逆向，题四配套）
+- **防护分层**：auto_block.js（7.8KB 混淆）= **webdriver 检测 + 鼠标行为记录**（解码串：record1/record2/mousemove/isTrusted/click/chrome）——记录 isTrusted 事件判真人；base.js = 分页 UI；crypto-js = 签名库
+- 题四"无限 debugger"不在静态页面——**运行时动态触发**（DevTools 打开时构造）或需登录后数据请求触发
+- **码上爬全站 JS 清单**：jquery/auto_block/base/crypto-js（公共）+ 各题专属（题11/5=wasm、13=jqueryxhr、14=xhr、16=PcSign、18=actoken）
+- **hex 转义字符串提取坑**：shell/python 转义地狱（\x 被多层解释）——用 `str.split(chr(39))` 手动解析引号串 + `bytes.fromhex(s.replace(chr(92)+'x',''))` 解码，别用正则 `\\x`
