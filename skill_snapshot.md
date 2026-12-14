@@ -160,3 +160,10 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - 题2 headers 验证：带 Referer+X-Requested-With 也只给元数据（数据要登录）——"headers 验证"指登录后的数据请求头
 - 题17 字体加密：页面无静态字体引用（font-family 空）——**字体文件动态下发在数据响应里**，登录后从 API 响应/cookie 找 woff/ttf
 - 语雀配套文档（码上爬题解）多为截图（CDN 图片）——文本量少时直接蒸馏标准方法论更快
+
+## 字体反爬破解方法论（题17 备战，fontTools 实战验证）
+1. **下载字体**：数据响应/cookie/HTML @font-face 里找 woff/ttf（动态下发时在 API 响应）
+2. **解析 cmap**：`TTFont(path).getBestCmap()` → {unicode: glyph_name} 映射表（页面源码里的乱码 unicode 在此查字形）
+3. **字形轮廓签名法**（映射恢复核心）：`RecordingPen` draw 每个字形 → 坐标序列 hash——**同字形恒等、异字形可分**（实测 Arial zero≠one）；用标准字体（Arial 数字）建签名库 → 反爬字体字形签名对照 → 恢复 unicode→真实数字映射
+4. **code map 替换**：页面乱码按映射表替换成真实数字
+- fontTools 4.69 已装；演示验证 cmap+签名法双通道可用。题17 登录后从 API 拿字体文件即可秒解
