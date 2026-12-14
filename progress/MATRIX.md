@@ -40,7 +40,7 @@
 ## 线6 结构化挑战平台（评分/分页/边界）
 | 题号 | 站点 | 考点 | 状态 | 蒸馏 |
 | ---- | ---- | ---- | ---- | ---- |
-| SC1 | https://www.scrapingcourse.com/ | 分页器×4（POST/cursor/hash/Link header）+CSRF+无限滚动+CF/Turnstile | ✅ 2026-12-15 |IAB过Turnstile+dashboard数据 |
+| SC1 | https://www.scrapingcourse.com/ | 分页器×4（POST/cursor/hash/Link header）+CSRF+无限滚动+CF/Turnstile | ✅ 2026-12-16 |五分页器全过: query/post/js/cursor+Turnstile |
 | TU1 | https://testingurl.dev/ | HTTP 边界（双 iframe/CSRF+honeypot/429/302环/ETag/NDJSON/Range） | ✅ 2026-12-15 |Range206/15产品 |
 | MS1 | https://magicscraper.app/demo/ | Shadow DOM/五表分页/十层链接链，每页可判卷 | ✅ 2026-12-15 |12页侦察+table50行 |
 | C108 | https://practice.scrapingcentral.com/challenges | 闭合 Shadow DOM/Canvas/10k 虚拟 DOM/GraphQL persisted/HMAC（官方称未全交付） | ✅ 2026-12-15 |可用部分:tables25行 |

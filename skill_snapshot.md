@@ -138,6 +138,7 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 ## 线6 SC1 分页器图谱（scrapingcourse）
 - **5 种分页协议端全测**：query（?page=N 直翻 130 产品）、offset、**cursor（cursor=base64("o:N") PHP 序列化 offset，c_ 前缀剥掉再 b64decode）**、POST（form method=post 翻页）、js（SSR 25 产品）
 - cursor 链采集模板：`root.xpath('//a[contains(@href,"cursor=")]/@href')` 取尾链接循环
+- [SC1 五分页器全过]（scrapingcourse）：query（?page=N 130 产品）、post（form POST {_token,page} 26 产品）、**js/htmx fragment（GET /xx/fragment?page=N+HX-Request:true 头→div.product-item 144 产品）**、cursor（base64("o:N")）、Turnstile（IAB 自动过）。**fragment 分页识别法：页面源码搜 `fragment?page=`；fragment 的产品 class 与首页不同（product-item vs product-card）——首查 fragment 空时 dump 结构看真实 class**
 - CF/Turnstile/antibot 三关留浏览器（真 Chrome 扩展通道）
 
 ## SC1 Turnstile 实战（IAB 自动过，2026-12-15）
