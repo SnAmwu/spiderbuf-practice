@@ -139,3 +139,18 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - **5 种分页协议端全测**：query（?page=N 直翻 130 产品）、offset、**cursor（cursor=base64("o:N") PHP 序列化 offset，c_ 前缀剥掉再 b64decode）**、POST（form method=post 翻页）、js（SSR 25 产品）
 - cursor 链采集模板：`root.xpath('//a[contains(@href,"cursor=")]/@href')` 取尾链接循环
 - CF/Turnstile/antibot 三关留浏览器（真 Chrome 扩展通道）
+
+## wasm 逆向方法（码上爬题 5/11 考点，已实战验证）
+1. **协议端直取 wasm**：`.wasm` 文件通常无鉴权可直接 GET（码上爬 /static/wasm/encrypt.wasm 仅 229B）
+2. **wasmtime-python 执行**：`pip install wasmtime`；`Module.from_file` + `Instance` + `exports['encrypt']`——wasm 函数可直接 Python 调用测试（比 JS 补环境简单 10 倍）
+3. **黑盒找规律**：构造参数矩阵（a,b 0-5 双循环）打印增量矩阵 → 肉眼识别公式（如 encrypt=base+a+b//3）
+4. **字节码确认**：hex 尾部 `41 03 6d`（i32.const 3; i32.div_s）验证 b÷3——wasm 指令集：41=i32.const, 6a=add, 6b=sub, 6d=div_s, 71=and, 73=or
+5. **随机数验证公式**：10000 内随机 5 组对比 wasm 输出 vs Python 公式（本次 5/5 通过）
+- wasmtime 调用模板：`enc = Instance(store, Module.from_file(store.engine, 'xx.wasm'), []).exports(store)['fn']`；**黑盒矩阵法是 wasm 逆向最快路径**（229B 小 wasm 5 分钟破）
+
+## 码上爬预研结论（免登录 JS 全部可读，2026-12-15）
+- **题面 JS 无鉴权**：/problem-detail/<n>/ 页面直接泄露各题加密 JS 路径（题11/5=wasm、13=jqueryxhr、14=xhr、16=PcSign、18=actoken）——**先免费预研再注册**
+- **题16 PcSign.js（460KB）= 京东 h5st 风控模拟**：核心 `sign=btoa(sdnmd(R).h5st + String(sdnmd(R).t))`，但 sdnmd 是 **JSVMP 虚拟机**（switch-case 解释器+控制流扁平化，27+ case 字节码）——静态逆向不现实，**运行时 hook**（浏览器执行后劫持 sign 函数/Prototype 导出）是唯一解
+- **题13 jqueryxhr.js**：XHR hook 模式——`setRequestHeader('s', mmm(...)) + setRequestHeader('t', ...)`（签名藏 header 而非参数）；破法=hook setRequestHeader 抓样本逆 mmm
+- **题18 actoken.js（216KB）**：轻混淆（27 case），同 JSVMP 家族
+- **JSVMP 类题通用打法**：不静态解→浏览器/Node 执行→hook 出口函数（sign/mmm）拿输入输出对→回归出公式或直接调 JS
