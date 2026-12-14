@@ -1,0 +1,13 @@
+{
+ "requests": {
+  "ja3": "a48c0d5f95b1ef98f560f324fd275da1",
+  "http": "HTTP/1.1"
+ },
+ "curl_cffi_chrome": {
+  "ja3": "e34e8b7a598f58ac1d4af1aa96788c9b",
+  "http": "h2"
+ },
+ "curl_cffi_safari": {
+  "ja3": "ecdf4f49dd59effc439639da29186671"
+ }
+}

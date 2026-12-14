@@ -1,0 +1,11 @@
+headers: {'status': 200, 'head': '{\n  "headers": {\n    "Accept": "*/*",\n    "Accept-Encoding": "gzip, deflate, br, zstd",\n    "Host": "httpbin.org",\n    "'}
+cookies_set: {'status': 302, 'head': '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">\n<title>Redirecting...</title>\n<h1>Redirecting...</h1>\n<p>You sho'}
+cookies_get: {'status': 200, 'head': '{\n  "cookies": {}\n}\n'}
+ip: {'status': 200, 'head': '{\n  "origin": "182.89.224.117"\n}\n'}
+ua: {'status': 200, 'head': '{\n  "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/'}
+redirect: {'status': 302, 'head': '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">\n<title>Redirecting...</title>\n<h1>Redirecting...</h1>\n<p>You sho'}
+status_404: {'status': 404, 'head': ''}
+base64: {'status': 200, 'head': 'test data'}
+delay3: {'status': 200, 'head': '{\n  "args": {},\n  "headers": {\n    "Accept": "*/*",\n    "Accept-Encoding": "gzip, deflate, br, zstd",\n    "Host": "httpb'}
+gzip: {'status': 200, 'head': '{\n  "args": {},\n  "headers": {\n    "Accept": "*/*",\n    "Accept-Encoding": "gzip, deflate, br, zstd",\n    "Host": "httpb'}
+json_echo: {'status': 200, 'head': '{\n  "slideshow": {\n    "author": "Yours Truly", \n    "date": "date of publication", \n    "slides": [\n      {\n        "ti'}

@@ -1,0 +1,46 @@
+{
+ "/demo/": {
+  "err": "HTTPSConnectionPool(host='magi"
+ },
+ "/demo/catalogue": {
+  "status": 200,
+  "rows": 0,
+  "title": "Product catalogue scraping: paginated ca"
+ },
+ "/demo/table": {
+  "status": 200,
+  "rows": 50,
+  "title": "Price list table scraping: an HTML table"
+ },
+ "/demo/scroll": {
+  "err": "HTTPSConnectionPool(host='magi"
+ },
+ "/demo/awkward": {
+  "status": 200,
+  "rows": 10,
+  "title": "Clearance list scraping: a value outside"
+ },
+ "/demo/shadow": {
+  "status": 200,
+  "rows": 0,
+  "title": "Shadow DOM scraping: products inside a w"
+ },
+ "/demo/iframe": {
+  "status": 200,
+  "rows": 0,
+  "title": "Iframe table scraping: stock levels insi"
+ },
+ "/demo/feed": {
+  "err": "HTTPSConnectionPool(host='magi"
+ },
+ "/demo/reviews": {
+  "err": "HTTPSConnectionPool(host='magi"
+ },
+ "/demo/stock": {
+  "err": "HTTPSConnectionPool(host='magi"
+ },
+ "/demo/returns": {
+  "err": "HTTPSConnectionPool(host='magi"
+ },
+ "shadow_page_len": 12969
+}

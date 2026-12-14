@@ -1,0 +1,21 @@
+1|car insurance quotes|1350.2|135000|high|Insurance|Google Ads Keyword Planner
+2|personal injury lawyer|740.16|74000|high|Legal Services|SEMrush
+3|mortgage refinance rates|605.31|60500|medium|Finance|Ahrefs
+4|online mba programs|219.71|22000|high|Education|Google Ads Keyword Planner
+5|cloud computing services|179.99|18000|medium|Technology|SEMrush
+6|credit card processing|270.73|27100|high|Finance|Ahrefs
+7|cybersecurity solutions|147.95|14800|medium|Technology|Google Ads Keyword Planner
+8|luxury real estate|99.09|9900|high|Real Estate|SEMrush
+9|business voip services|121.14|12100|medium|Telecommunications|Ahrefs
+10|dental implants cost|331.12|33100|high|Healthcare|Google Ads Keyword Planner
+11|life insurance policies|495.21|49500|high|Insurance|SEMrush
+12|mesothelioma attorney|80.83|8100|high|Legal Services|Ahrefs
+13|home equity loans|404.65|40500|medium|Finance|Google Ads Keyword Planner
+14|data analytics courses|150.69|15100|high|Education|SEMrush
+15|enterprise software solutions|131.98|13200|medium|Technology|Ahrefs
+16|small business loans|300.88|30100|high|Finance|Google Ads Keyword Planner
+17|managed it services|164.94|16500|medium|Technology|SEMrush
+18|commercial real estate|180.92|18100|high|Real Estate|Ahrefs
+19|telemedicine services|201.13|20100|medium|Healthcare|Google Ads Keyword Planner
+20|erp software|140.89|14100|high|Technology|SEMrush
+cpc_avg=315.88

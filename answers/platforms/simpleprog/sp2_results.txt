@@ -1,0 +1,20 @@
+{
+ "limited_p1": {
+  "status": 200,
+  "retry_after": null,
+  "len": 818
+ },
+ "limited_p2": {
+  "status": 200,
+  "retry_after": null,
+  "len": 809
+ },
+ "flaky": {
+  "status": 200,
+  "attempts": 1
+ },
+ "products": {
+  "count": 12,
+  "first": "Tundra Monitor Stand"
+ }
+}

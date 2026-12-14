@@ -1,0 +1,11 @@
+cpc_sum=333.00
+1|life insurance policies|45.6|49500|high|Insurance|SEMrush
+2|mesothelioma attorney|55.3|8100|high|Legal Services|Ahrefs
+3|home equity loans|37.25|40500|medium|Finance|Google Ads Keyword Planner
+4|data analytics courses|33.15|15100|high|Education|SEMrush
+5|enterprise software solutions|30.7|13200|medium|Technology|Ahrefs
+6|small business loans|28.4|30100|high|Finance|Google Ads Keyword Planner
+7|managed it services|26.85|16500|medium|Technology|SEMrush
+8|commercial real estate|24.6|18100|high|Real Estate|Ahrefs
+9|telemedicine services|21.9|20100|medium|Healthcare|Google Ads Keyword Planner
+10|erp software|29.25|14100|high|Technology|SEMrush

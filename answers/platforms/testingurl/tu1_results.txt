@@ -1,0 +1,6 @@
+etag_present: False
+range_206: True
+redirect: 200
+/http/ndjson: {'status': 404, 'ct': 'text/html; charset=UTF-8'}
+/http/stream: {'status': 404, 'ct': 'text/html; charset=UTF-8'}
+laptops_products: 15

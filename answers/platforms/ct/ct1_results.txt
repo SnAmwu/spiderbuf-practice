@@ -1,0 +1,23 @@
+desktop_h1=Consistent H1 Header Group A 1
+mobile_h1=Consistent H1 Header Group A 1
+
+测试分类:
+status_codes: 67 个测试页
+canonical_tags: 58 个测试页
+urls: 45 个测试页
+robots_protocol: 29 个测试页
+redirects: 28 个测试页
+javascript: 27 个测试页
+content: 27 个测试页
+mobile: 24 个测试页
+links: 20 个测试页
+other: 19 个测试页
+titles: 18 个测试页
+encoding: 13 个测试页
+description_tags: 10 个测试页
+url: 5 个测试页
+social_tags: 5 个测试页
+one: 4 个测试页
+path: 2 个测试页
+: 1 个测试页
+infinite: 1 个测试页

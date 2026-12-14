@@ -1,0 +1,52 @@
+User Agent (Old) | 
+WebDriver (New) | present (failed)
+WebDriver Advanced | failed
+Chrome (New) | missing (failed)
+Permissions (New) | 
+Plugins Length (Old) | 
+Plugins is of type PluginArray | 
+Languages (Old) | 
+WebGL Vendor | 
+WebGL Renderer | 
+Broken Image Dimensions | 
+navigator.cookieEnabled | document.write(navigator.cookieEnabled);
+navigator.doNotTrack | document.write(navigator.doNotTrack);
+navigator.msDoNotTrack | document.write(navigator.msDoNotTrack);
+navigator.sendBeacon | document.write(navigator.sendBeacon());
+navigator.cookieEnabled | document.write(navigator.cookieEnabled);
+navigator.userAgent | document.write(navigator.userAgent);
+navigator.appName | document.write(navigator.appName);
+navigator.vendor | document.write(navigator.vendor);
+navigator.appCodeName | document.write(navigator.appCodeName);
+navigator.getUserMedia | document.write(navigator.getUserMedia());
+navigator.sayswho | document.write(navigator.sayswho);
+navigator.javaEnabled | document.write(navigator.javaEnabled());
+navigator.plugins | document.write(JSON.stringify(navigator.plugins));
+screen.width | document.write(screen.width);
+screen.height | document.write(screen.height);
+screen.colorDepth | document.write(screen.colorDepth);
+navigator.language | document.write(navigator.language);
+navigator.loadPurpose | document.write(navigator.loadPurpose);
+navigator.platform | document.write(navigator.platform);
+navigator.mediaDevices | const med = document.getElementById('media1');
+              ( async () => {
+                let devices = await navigator.mediaDevices.enumerateDevices();
+
+                let str = "";
+                devices.forEach(function (device) {
+                  str += device.kind + ": " + device.label + " id = " + device.deviceId + "<br/>";
+                });
+
+                med.innerHTML = str;
+
+              } )();
+navigator.getBattery details | const battery1 = document.getElementById('battery1');
+              ( async () => {
+                const b = await navigator.getBattery();
+                battery1.innerHTML = "Charging: " + b.charging + "<br/>Level: " + b.level;
+              } )();
+Canvas1 | 
+Canvas2 | 
+Canvas3 (iframe sandbox) | 
+Canvas4 (iframe sandbox) | 
+Canvas5 (iframe) | 

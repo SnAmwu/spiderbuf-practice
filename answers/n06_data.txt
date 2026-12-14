@@ -1,0 +1,19 @@
+字段|name|值
+用户名|username|Spiderbuf
+密码|password|spiderbuf
+邮箱|email|spiderbuf@126.com
+网站|website|http://www.spiderbuf.cn
+生日|date|2021-06-20
+时间|time|00:01:01
+数量|number|
+滑块|range|
+颜色|color|
+搜索|search|
+gender|gender|male
+gender|gender|female
+interest|interest|python
+interest|interest|html
+interest|interest|css
+interest|interest|javascript
+interest|interest|golang
+country|country|Silvers Rayleigh

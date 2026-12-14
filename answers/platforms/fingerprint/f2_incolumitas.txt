@@ -1,0 +1,146 @@
+Curated List of Bot / Headless Chrome Detection Tests
+
+🚀 v0.6.3 (6th June 2024) 🚀 [Changelog]
+
+Use with Puppeteer
+Use with Playwright
+Use with Google Chrome
+Use with Advanced Bot
+Use with Selenium
+
+This page attempts to detect if you are a Bot or Not. The tests are constantly kept up to date, please check the changelog here.
+
+Table of Contents
+Behavioral Classification
+More Sources and Links
+Bot Challenge
+New Detection Tests
+Old Detection Tests
+IP Address API
+Proxy/VPN Detection Tests
+Http Headers
+TCP/IP Fingerprint
+TLS Fingerprint
+Browser Fingerprint
+Canvas Fingerprint
+WebGL Fingerprint
+Web Worker
+Service Worker
+Browser Data
+Behavioral Bot Classification
+
+The test behavioralClassificationScore gives a rating between 0 (Bot) and 1 (Human) based on advanced behavioral heuristics. A score below 0.5 means that you are most likely a bot.
+
+The first score is computed after 1,5 seconds of browsing on this site. Then, the behavioral score is updated after 4 seconds, 7 seconds, 10 seconds and 15 seconds.
+
+Don't worry if you are browsing this page and you are given a score between 0.7 and 1.0, the behavioralClassificationScore consist of 30+ individual classificators and it is normal that there are false positives.
+
+In order to test your bot with a real world problem, your bot has to solve the challenge below.
+
+Your Behavioral Score: ...
+More Sources/Information
+Expand all Sources / Links
+Bot Challenge
+
+Your bot has to fill out the form below and submit it. Then you are prompted to confirm the pop-up dialoge. After confirmation, you will see a table with basket items and prices. Update the prices of this table and scrape the data as a final step.
+
+Completing all those steps provides enough behaviroal information in order to classify you as BotOrNot.
+
+Show Code to Solve The Bot Challenge
+Bot Challenge
+Username
+
+Email
+
+Number of Cookies
+One Cookie
+Two Cookies
+Three Cookies
+I want all the Cookies
+ I agree to the terms and conditions
+ I like Cats  I like big Cats
+
+Submit
+New Detection Tests [1] [2] [3] [4]
+{
+  "puppeteerEvaluationScript": "OK",
+  "webdriverPresent": "OK",
+  "connectionRTT": "OK",
+  "refMatch": "OK",
+  "overrideTest": "OK",
+  "overflowTest": "OK",
+  "puppeteerExtraStealthUsed": "OK",
+  "inconsistentWebWorkerNavigatorPropery": "OK",
+  "inconsistentServiceWorkerNavigatorPropery": "FAIL"
+}
+Old Bot Detection Tests (Intoli.com tests + additions, Fingerprint Scanner tests)
+{
+  "intoli": {
+    "userAgent": "OK",
+    "webDriver": "OK",
+    "webDriverAdvanced": "OK",
+    "pluginsLength": "OK",
+    "pluginArray": "OK",
+    "languages": "OK"
+  },
+  "fpscanner": {
+    "PHANTOM_UA": "OK",
+    "PHANTOM_PROPERTIES": "OK",
+    "PHANTOM_ETSL": "OK",
+    "PHANTOM_LANGUAGE": "OK",
+    "PHANTOM_WEBSOCKET": "OK",
+    "MQ_SCREEN": "OK",
+    "PHANTOM_OVERFLOW": "OK",
+    "PHANTOM_WINDOW_HEIGHT": "OK",
+    "HEADCHR_UA": "OK",
+    "WEBDRIVER": "FAIL",
+    "HEADCHR_CHROME_OBJ": "OK",
+    "HEADCHR_PERMISSIONS": "OK",
+    "HEADCHR_PLUGINS": "OK",
+    "HEADCHR_IFRAME": "FAIL",
+    "CHR_DEBUG_TOOLS": "OK",
+    "SELENIUM_DRIVER": "OK",
+    "CHR_BATTERY": "OK",
+    "CHR_MEMORY": "OK",
+    "TRANSPARENT_PIXEL": "OK",
+    "SEQUENTUM": "OK",
+    "VIDEO_CODECS": "OK"
+  }
+}
+IP Address API [1] [2]
+
+I maintain a public IP API that can also be used to check whether an IP address belongs to a data center IP address range such as Azure, AWS, Digitalocean, Google Cloud Platform and many other cloud providers. Please read the full blog article for more a thorough introduction.
+
+{
+  "ip": "182.89.224.122",
+  "hostname": null,
+  "is_bogon": false,
+  "company": "China Unicom GuangXi province network",
+  "asn": "AS4837 CHINA UNICOM China169 Backbone",
+  "city": "Yufeng",
+  "region": "Guangxi",
+  "country": "China",
+  "lat": 24.31828,
+  "lon": 109.45278,
+  "timezone": "Asia/Shanghai",
+  "docs": "https://ipapi.is/free-tier.html?ref=api"
+}
+Proxy/VPN Detection Tests
+
+Visit the Proxy/VPN detection Test Page
+
+The Proxy/VPN detection test can be found on a dedicated page because the large test battery would otherwise clog this detection page. Those techniques are:
+
+Latency Test: Compare ping from browser to server with ping from web server to external IP address
+WebRTC Test: Check if WebRTC leaks the real IP address
+TCP/IP Fingerprint Test: Compare the OS induced from the TCP/IP fingerprint with the OS advertised by the User-Agent
+Open Ports Test: Check if the host connecting to the web server has open ports
+Datacenter IP Test: Check if the IP address belongs to a datacenter
+DNS Leak Test: Check if the DNS server of the client leaks any data
+IP Timezone vs Browser Timezone Test: Compare the IP geolocation timezone with the browser timezone
+HTTP Proxy Headers Test: Look for suspicious proxy headers in the HTTP headers
+And many other tests that are constantly being updated!
+HTTP Headers
+zardaxt.py - Passive TCP/IP Fingerprint [1]
+
+Several fields such as TCP Options or TCP Window Size or IP Fragment Flag depend heavily on the OS type and version. Detecting ope

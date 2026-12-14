@@ -1,0 +1,11 @@
+avg=322.76
+{"symbol": "AAPL", "name": "Apple Inc.", "price": 245.67, "market_cap": "3.72T", "volume": "45.2M", "change": 1.23, "source": "Yahoo! Finance"}
+{"symbol": "MSFT", "name": "Microsoft Corporation", "price": 420.15, "market_cap": "3.11T", "volume": "22.8M", "change": -0.45, "source": "Yahoo! Finance"}
+{"symbol": "GOOGL", "name": "Alphabet Inc.", "price": 175.89, "market_cap": "2.15T", "volume": "30.1M", "change": 0.87, "source": "Yahoo! Finance"}
+{"symbol": "AMZN", "name": "Amazon.com, Inc.", "price": 208.34, "market_cap": "2.18T", "volume": "41.5M", "change": 2.11, "source": "Yahoo! Finance"}
+{"symbol": "NVDA", "name": "NVIDIA Corporation", "price": 135.22, "market_cap": "3.35T", "volume": "210.3M", "change": 3.45, "source": "Yahoo! Finance"}
+{"symbol": "TSLA", "name": "Tesla, Inc.", "price": 420.76, "market_cap": "1.34T", "volume": "98.7M", "change": -1.89, "source": "Yahoo! Finance"}
+{"symbol": "META", "name": "Meta Platforms, Inc.", "price": 595.12, "market_cap": "1.50T", "volume": "15.6M", "change": 0.56, "source": "Yahoo! Finance"}
+{"symbol": "JPM", "name": "JPMorgan Chase & Co.", "price": 225.45, "market_cap": "645.8B", "volume": "8.9M", "change": 0.33, "source": "Yahoo! Finance"}
+{"symbol": "V", "name": "Visa Inc.", "price": 290.67, "market_cap": "560.2B", "volume": "6.7M", "change": -0.12, "source": "Yahoo! Finance"}
+{"symbol": "MA", "name": "Mastercard Incorporated", "price": 510.34, "market_cap": "475.1B", "volume": "2.4M", "change": 0.78, "source": "Yahoo! Finance"}

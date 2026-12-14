@@ -1,0 +1,25 @@
+KEYWORD|CPC|SEARCH|COMPETITION|INDUSTRY|SOURCE
+auto accident attorney|47.8|6100|high|Legal Services|Ahrefs
+health insurance plans|41.35|55000|high|Insurance|Google Ads Keyword Planner
+investment advisory services|36.5|12100|medium|Finance|SEMrush
+coding bootcamp|34.2|18100|high|Education|Ahrefs
+digital marketing agency|27.95|22100|high|Marketing|Google Ads Keyword Planner
+cosmetic surgery cost|23.7|25100|high|Healthcare|SEMrush
+crm software|30.1|16100|high|Technology|Ahrefs
+divorce lawyer|44.9|40100|high|Legal Services|Google Ads Keyword Planner
+student loan refinancing|38.65|27100|medium|Finance|SEMrush
+online therapy services|22.45|19100|medium|Healthcare|Ahrefs
+wealth management services|35.8|13100|high|Finance|Google Ads Keyword Planner
+tax preparation services|26.3|30100|high|Finance|SEMrush
+executive mba programs|33.95|8100|high|Education|Ahrefs
+business insurance quotes|40.2|15100|high|Insurance|Google Ads Keyword Planner
+it consulting services|28.75|14100|medium|Technology|SEMrush
+workers compensation lawyer|46.5|7100|high|Legal Services|Ahrefs
+fertility treatment cost|21.8|16100|medium|Healthcare|Google Ads Keyword Planner
+cloud storage solutions|29.6|12100|medium|Technology|SEMrush
+retirement planning services|34.4|18100|high|Finance|Ahrefs
+online accounting software|27.2|13100|high|Finance|Google Ads Keyword Planner
+
+ahrefs_cpc_sum=249.40
+semrush_cpc_sum=183.50
+total=432.90

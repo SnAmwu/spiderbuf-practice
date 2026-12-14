@@ -1,0 +1,30 @@
+1|MacBook Air (M4)|13.6"|M4|16GB|256GB|999|USD|起始价，适合学生和日常使用
+2|MacBook Air (M4)|13.6"|M4|16GB|512GB|1199|USD|适合轻度创作和多任务处理
+3|MacBook Air (M4)|13.6"|M4|24GB|512GB|1399|USD|适合开发和中度创作
+4|MacBook Air (M4)|15.3"|M4|16GB|256GB|1299|USD|适合办公和娱乐
+5|MacBook Air (M4)|15.3"|M4|16GB|512GB|1499|USD|适合多任务处理
+6|MacBook Air (M4)|15.3"|M4|24GB|512GB|1699|USD|适合创作和开发
+7|MacBook Air (M4)|13.6"|M4|16GB|256GB|949|EUR|起始价，适合学生和日常使用
+8|MacBook Air (M4)|13.6"|M4|16GB|512GB|1149|EUR|适合轻度创作和多任务处理
+9|MacBook Air (M4)|13.6"|M4|24GB|512GB|1349|EUR|适合开发和中度创作
+10|MacBook Air (M4)|15.3"|M4|16GB|256GB|1249|EUR|适合办公和娱乐
+11|MacBook Air (M4)|15.3"|M4|16GB|512GB|1449|EUR|适合多任务处理
+12|MacBook Air (M4)|15.3"|M4|24GB|512GB|1649|EUR|适合创作和开发
+13|MacBook Pro (M4)|14.2"|M4|16GB|512GB|1599|USD|适合日常使用和轻度创作
+14|MacBook Pro (M4)|14.2"|M4|24GB|512GB|1799|USD|适合开发和中度创作
+15|MacBook Pro (M4)|14.2"|M4|16GB|512GB|1499|EUR|适合日常使用和轻度创作
+16|MacBook Pro (M4)|14.2"|M4|24GB|512GB|1699|EUR|适合开发和中度创作
+17|MacBook Air (M5)|13.6"|M5|8GB|256GB|1099|USD|入门款，轻薄便携，适合学生与日常办公
+18|MacBook Air (M5)|13.6"|M5|16GB|512GB|1299|USD|平衡配置，适合多任务与轻度创作
+19|MacBook Air (M5)|15.3"|M5|16GB|256GB|1399|USD|大屏便携，适合长时间办公与娱乐
+20|MacBook Air (M5)|15.3"|M5|24GB|512GB|1699|USD|更大内存，适合视频剪辑与多窗口工作
+21|MacBook Pro (M5)|14.2"|M5|16GB|512GB|1799|USD|专业入门，适合创作者与开发者
+22|MacBook Pro (M5)|14.2"|M5|24GB|1TB|2099|USD|更高性能与存储，适合中等负载创作
+23|MacBook Pro (M5)|16.2"|M5|32GB|1TB|2499|USD|大屏高配，适合专业视频和图形工作流
+24|MacBook Pro (M5)|16.2"|M5|32GB|2TB|2899|USD|高存储高性能，适合大型项目与数据处理
+25|MacBook Air (M5)|13.6"|M5|16GB|1TB|1599|USD|大容量存储，适合大量本地文件与照片库
+26|MacBook Air (M5)|15.3"|M5|8GB|512GB|1299|USD|价格亲民的大屏选项，适合媒体消费
+27|MacBook Pro (M5)|14.2"|M5|8GB|256GB|1599|USD|低配 Pro，适合预算有限但想要更专业外壳和接口的用户
+28|MacBook Pro (M5)|16.2"|M5|24GB|4TB|3499|USD|顶配存储与高内存，面向专业影视制作与大规模数据项目
+
+目标行数=11 均价=2026.27

@@ -1,0 +1,11 @@
+avg=33.36
+{"keyword": "car insurance quotes", "cpc_usd": 138179, "monthly_search_volume": 135000, "competition": "high", "industry": "Insurance", "source": "Google Ads Keyword Planner"}
+{"keyword": "personal injury lawyer", "cpc_usd": 78788, "monthly_search_volume": 74000, "competition": "high", "industry": "Legal Services", "source": "SEMrush"}
+{"keyword": "mortgage refinance rates", "cpc_usd": 58130, "monthly_search_volume": 60500, "competition": "medium", "industry": "Finance", "source": "Ahrefs"}
+{"keyword": "online mba programs", "cpc_usd": 23542, "monthly_search_volume": 22000, "competition": "high", "industry": "Education", "source": "Google Ads Keyword Planner"}
+{"keyword": "cloud computing services", "cpc_usd": 18969, "monthly_search_volume": 18000, "competition": "medium", "industry": "Technology", "source": "SEMrush"}
+{"keyword": "credit card processing", "cpc_usd": 25208, "monthly_search_volume": 27100, "competition": "high", "industry": "Finance", "source": "Ahrefs"}
+{"keyword": "cybersecurity solutions", "cpc_usd": 13085, "monthly_search_volume": 14800, "competition": "medium", "industry": "Technology", "source": "Google Ads Keyword Planner"}
+{"keyword": "luxury real estate", "cpc_usd": 12110, "monthly_search_volume": 9900, "competition": "high", "industry": "Real Estate", "source": "SEMrush"}
+{"keyword": "business voip services", "cpc_usd": 10163, "monthly_search_volume": 12100, "competition": "medium", "industry": "Telecommunications", "source": "Ahrefs"}
+{"keyword": "dental implants cost", "cpc_usd": 35150, "monthly_search_volume": 33100, "competition": "high", "industry": "Healthcare", "source": "Google Ads Keyword Planner"}

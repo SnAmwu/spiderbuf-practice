@@ -1,0 +1,6 @@
+captcha1: {'init': True, 'weak_login': True}
+captcha2: {'init': True, 'weak_login': True}
+captcha3: {'init': True, 'weak_login': True}
+captcha4: {'init': True, 'weak_login': True}
+captcha5: {'init': True, 'weak_login': True}
+captcha6: {'init': True, 'weak_login': True}

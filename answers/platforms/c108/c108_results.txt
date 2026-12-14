@@ -1,0 +1,8 @@
+{
+ "tables_simple": 25,
+ "pagination_numbered": {
+  "rows": 0,
+  "pages": 7
+ },
+ "pagination_3pages_rows": 0
+}

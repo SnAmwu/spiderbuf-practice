@@ -1,0 +1,3 @@
+飞书《明天学姐PYthon爬虫大纲》：文档主体=1张 3000x1670 蓝底思维导图（internal-api-drive-stream 预览图，需会话 cookie 浏览器内 fetch 导出 outline.png 500KB）。
+本机 OCR（RapidOCR/ddddocr）均无法识别（彩色底小字思维导图）。图片已存 outline.png 供需要时人工查看。
+大纲实质内容与 ProcessOn 导图一致（图灵课程体系），以 processon_outline.txt 为准。

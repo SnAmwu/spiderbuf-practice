@@ -1,0 +1,5 @@
+1|MacBook Air (M4)|13.6"|M4|16GB|256GB|999|USD|起始价，适合学生和日常使用
+2|MacBook Air (M4)|13.6"|M4|16GB|512GB|1199|USD|适合轻度创作和多任务处理
+3|MacBook Air (M4)|15.3"|M4|16GB|256GB|1299|USD|适合办公和娱乐
+4|MacBook Air (M4)|15.3"|M4|16GB|512GB|1499|USD|适合多任务处理
+5|MacBook Pro (M4)|14.2"|M4|16GB|512GB|1599|USD|适合日常使用和轻度创作

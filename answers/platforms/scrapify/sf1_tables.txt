@@ -1,0 +1,15 @@
+Rank|Country|Capital|Population (M)|Region
+1|India|New Delhi|1428.6|Asia
+2|China|Beijing|1412.2|Asia
+3|United States|Washington, D.C.|333.3|Americas
+4|Indonesia|Jakarta|277.5|Asia
+5|Pakistan|Islamabad|240.5|Asia
+6|Brazil|Brasília|216.4|Americas
+7|Nigeria|Abuja|223.8|Africa
+8|Bangladesh|Dhaka|172.9|Asia
+9|Russia|Moscow|144.2|Europe
+10|Mexico|Mexico City|128.5|Americas
+11|Japan|Tokyo|124.5|Asia
+12|Ethiopia|Addis Ababa|126.5|Africa
+13|Philippines|Manila|117.3|Asia
+14|Egypt|Cairo|112.7|Africa

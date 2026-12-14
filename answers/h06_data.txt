@@ -1,0 +1,11 @@
+ranking|passwd|time_to_crack_it|used_count|year
+1|password|< 1 Second|4929113|2022
+2|123456|< 1 Second|1523537|2022
+3|123456789|< 1 Second|413056|2022
+4|guest|10 Seconds|376417|2022
+5|qwerty|< 1 Second|309679|2022
+6|12345678|< 1 Second|284946|2022
+7|111111|< 1 Second|229047|2022
+8|12345|< 1 Second|188602|2022
+9|col123456|11 Seconds|140505|2022
+10|123123|< 1 Second|127762|2022

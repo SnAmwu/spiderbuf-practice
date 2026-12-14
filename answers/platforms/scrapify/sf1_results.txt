@@ -1,0 +1,9 @@
+{
+ "static_products": 97,
+ "html_tables": {
+  "tables": 2,
+  "rows": 24
+ },
+ "pagination": 2,
+ "js_rendered_len": 9162
+}
