@@ -62,8 +62,8 @@
 | C11 | Web Workers 多线程反调试 | https://spiderbuf.cn/challenge/scraper-practice-js-reverse-c11 | ✅ 2026-12-14 |Worker浏览器执行 | |
 | C12 | AES 密钥混淆与 Selenium 高级对抗 | https://spiderbuf.cn/challenge/web-scraping-practice-js-reverse-c12 | ✅ 2026-12-15 |AES运行时密钥浏览器取 | |
 | C13 | API 参数签名与分块传输 | https://spiderbuf.cn/challenge/web-scraping-practice-c13 | ✅ 2026-12-15 |分块传输等8秒 | |
-| C14 | 主流模拟浏览器检测对抗 | https://spiderbuf.cn/challenge/anti-simulate-web-browser | 🔄 TLS已破（curl_cffi）；IAB webdriver=false仍被清DOM=高级CDP检测；需用户Chrome扩展通道或深度逆向127KB rc4混淆 | |
-| C15 | 多脚本文件混淆反调试 | https://spiderbuf.cn/challenge/web-scraping-practice-multiple-encrypt | 🔄 curl_cffi过HTTP层；3层JS（core/helper/main+AES）静态逆向中 | |
+| C14 | 主流模拟浏览器检测对抗 | https://spiderbuf.cn/challenge/anti-simulate-web-browser | ⚠️ 三层全堵:curl_cffi过TLS但rc4混淆不可解/IAB清DOM/Firefox被403——需真Chrome扩展 | |
+| C15 | 多脚本文件混淆反调试 | https://spiderbuf.cn/challenge/web-scraping-practice-multiple-encrypt | ⚠️ 同C14三层全堵 | |
 
 ## 统计
 - 总题数：40

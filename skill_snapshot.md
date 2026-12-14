@@ -140,6 +140,18 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - cursor 链采集模板：`root.xpath('//a[contains(@href,"cursor=")]/@href')` 取尾链接循环
 - CF/Turnstile/antibot 三关留浏览器（真 Chrome 扩展通道）
 
+## SC1 Turnstile 实战（IAB 自动过，2026-12-15）
+- **流程**：IAB 打开页面 → Turnstile JS 自动执行 8 秒生成 token（`[name="cf-turnstile-response"]` hidden input 自动填值）→ 填账密提交 → dashboard 数据
+- **Demo 凭据在页面提示里**（Email: admin@example.com | Password: password）——先读页面提示再猜
+- **教训**：IAB 的 CDP 特征没有被 Turnstile 检测（和 C14 不同——Turnstile 只验 token 不查浏览器指纹）
+- 登录成功跳 /dashboard 有认证保护数据（商品列表）
+
+## C14/C15 终态判定（三层通道全堵，2026-12-16 深挖终结）
+- **spiderbuf 屏蔽 Firefox 指纹**：真 Firefox 直连 403（不止 requests TLS——Firefox 的 TLS/HTTP2 指纹也被拉黑，只认 Chrome 系）
+- 三层通道实测：①curl_cffi 过 TLS(200) 但 127KB rc4 混淆不可静态解 ②IAB(Chromium) JS 层被检测（清 DOM+清函数+无 API 请求——检测发生在任何网络请求前）③Firefox 403
+- **浏览器指纹检测分级**：Turnstile（只验 token 不查指纹）＜ CreepJS(38%判 headless) ＜ pixelscan(判 Bot) ＜ spiderbuf C14（JS 检测+清 DOM+Firefox TLS 拉黑三层）
+- 解此题需：真 Chrome+Browser Bridge 扩展（用户装）或人工。**教训：反爬可让所有自动化通道全堵，此时唯一出路是非 CDP 的真实浏览器通道**
+
 ## wasm 逆向方法（码上爬题 5/11 考点，已实战验证）
 1. **协议端直取 wasm**：`.wasm` 文件通常无鉴权可直接 GET（码上爬 /static/wasm/encrypt.wasm 仅 229B）
 2. **wasmtime-python 执行**：`pip install wasmtime`；`Module.from_file` + `Instance` + `exports['encrypt']`——wasm 函数可直接 Python 调用测试（比 JS 补环境简单 10 倍）
