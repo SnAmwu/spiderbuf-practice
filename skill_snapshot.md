@@ -173,3 +173,14 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - 题四"无限 debugger"不在静态页面——**运行时动态触发**（DevTools 打开时构造）或需登录后数据请求触发
 - **码上爬全站 JS 清单**：jquery/auto_block/base/crypto-js（公共）+ 各题专属（题11/5=wasm、13=jqueryxhr、14=xhr、16=PcSign、18=actoken）
 - **hex 转义字符串提取坑**：shell/python 转义地狱（\x 被多层解释）——用 `str.split(chr(39))` 手动解析引号串 + `bytes.fromhex(s.replace(chr(92)+'x',''))` 解码，别用正则 `\\x`
+
+## 大厂签名参数方法论图谱（线8 蒸馏，京东文档+PcSign 实战交叉验证）
+### h5st（京东）—— JSVMP 虚拟机保护
+- **参数五件套**：appid（应用标识）/ body（请求体哈希）/ functionId（接口标识）/ t（时间戳防重放）/ h5st（签名本体）
+- **生成特征**：SHA256 算法+时间戳+自定义加密；代码混淆+压缩+**控制流平坦化**（JSVMP）
+- **破法**（码上爬 PcSign 同款实战验证）：`sign=btoa(h5st+String(t))` 出口可 hook → JSVMP 静态不可解但运行时可劫持 → 输入输出回归
+### a_bogus（抖音/头条）& anti_content（拼多多）
+- 定位：DevTools Network 非常规参数 → Initiator 栈回溯 → webpack 模块号定位 → 扣 chunk 补环境或 hook
+### 通用流程（全部大厂签名）
+1. 拿样本（浏览器抓真实参数）2. hook 出口函数 3. 构造参数矩阵回归 4. 复刻（Python/Node 调 JS）5. 样本对比验证
+- **实弹红线**：大厂站只做方法学习+小样本验证，不批量请求（风控+法律风险）
