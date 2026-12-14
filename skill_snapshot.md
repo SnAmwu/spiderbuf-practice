@@ -154,3 +154,9 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - **题13 jqueryxhr.js**：XHR hook 模式——`setRequestHeader('s', mmm(...)) + setRequestHeader('t', ...)`（签名藏 header 而非参数）；破法=hook setRequestHeader 抓样本逆 mmm
 - **题18 actoken.js（216KB）**：轻混淆（27 case），同 JSVMP 家族
 - **JSVMP 类题通用打法**：不静态解→浏览器/Node 执行→hook 出口函数（sign/mmm）拿输入输出对→回归出公式或直接调 JS
+
+## 码上爬免登录侦察补充（2026-12-15 二轮）
+- 全 18 题 API 扫描：题1/2/3/17 免登录返回题目元数据（含 tags/difficulty/总页数 20）；题4+ 返回空/需登录——**题面 JS 无鉴权可先读，数据 API 登录锁**
+- 题2 headers 验证：带 Referer+X-Requested-With 也只给元数据（数据要登录）——"headers 验证"指登录后的数据请求头
+- 题17 字体加密：页面无静态字体引用（font-family 空）——**字体文件动态下发在数据响应里**，登录后从 API 响应/cookie 找 woff/ttf
+- 语雀配套文档（码上爬题解）多为截图（CDN 图片）——文本量少时直接蒸馏标准方法论更快
