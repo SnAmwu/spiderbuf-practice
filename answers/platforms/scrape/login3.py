@@ -26,6 +26,6 @@ while offset < 9200:
 with open('login3_books.txt', 'w', encoding='utf-8') as f:
     f.write('id|name|authors\n')
     for b in rows:
-        authors = ','.join(b.get('authors', []))
+        authors = ','.join(b.get('authors') or [])
         f.write(f"{b.get('id')}|{b.get('name')}|{authors}\n")
 print(f'共 {len(rows)} 本图书（JWT jwt 前缀）')
