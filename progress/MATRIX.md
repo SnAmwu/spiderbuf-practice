@@ -73,13 +73,12 @@
 - 大厂案例（抖音 a_bogus/京东 h5st/拼多多 anti-content 等）只蒸馏方法不实弹
 
 
-## 码上爬注册状态（MSP 线前置）
-- API 全部摸清：注册 POST /register/（Django csrf+verification_code）、发码 POST /send_verification_code/ JSON{email}（对 QQ 邮箱发送成功 200）、数据 API GET /api/problem-detail/<n>/data/?page=1（免登录可读 problem 元数据+分页，但 current_array 需登录）
-- mail.tm 域被对方 SMTP 拒投（发码 200 但收不到信）
-- **已两次向 3037404061@qq.com 发送验证码均未到达**（QQ 邮箱对码上爬发件方投递失败/延迟，垃圾箱也查过无）
-- Firefox computer-use 受 Firefox UIA 树缓存 bug 限制（窗口标题与 UIA 树内容不一致，导航输入无法生效）——浏览器自动化后续优先 Chrome（browser-use 支持）
-- **需要用户手动操作**：①用任意浏览器手动注册 mashangpa.com（邮箱验证码走 QQ 邮箱），把账号密码告诉助手 ②网盘链接在 Firefox 手动打开（提取码 2gij）下载笔记文件放到 E:/YMBCC/spiderbuf/docs/ 下
-- 凭据草稿 answers/platforms/mashangpa/mashangpa_creds.json
+## 码上爬注册状态（MSP 线前置）【2026-12-15 平台故障终态】
+- **平台后端全故障实锤**（mashangpa_status.md）：①POST /register/ 空 POST 恒 500（服务端未捕获异常）②GET /login/ 返回"获取二维码失败"（登录上游挂）③发码 API 200 但邮件零投递（QQ 邮箱搜索"mashangpa" 0 封；12/9 的 735071 曾到达证明邮箱链路通）——与 glidedsky 同型服务端灾难
+- **读码链路已打通**（平台恢复即可用）：computer-use 控制 Firefox QQ 邮箱 → UIA 树 getAXState 搜索邮件主题/验证码（实测从 12/9 邮件捕获 735071）；QQ 邮箱搜索框 setValue+Return 可按发件人搜
+- 验证码 735071 存档 mashangpa_code.txt（注册端点 500 期间无效，恢复后需重发）
+- **恢复探测（每轮 ≤3 分钟）**：POST /register/ 空 POST 返回非 500（200/302）即恢复 → 立即按 battle_plan.md 作战序列执行（发码→Firefox 读码→注册→18 题爬塔）
+- 每轮探测 mashangpa 空 POST 状态（同线3 glidedsky 保留动作）
 
 ## 优先级与轮转
 1. 每 30 分钟一轮：优先 🔄 深挖题 → 三线轮转（线1↔线2 为主，线4/5/6 穿插）
