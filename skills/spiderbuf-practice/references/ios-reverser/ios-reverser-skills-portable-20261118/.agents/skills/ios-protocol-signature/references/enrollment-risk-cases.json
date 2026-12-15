@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "scenario": "Assertion覆盖与乱序",
+    "prompt": "attestation结构和证书链检查都通过；客户端只把随机challenge放进clientDataHash。后续并发两次assertion乱序到达，业务body变化却未纳入摘要。能说请求全字段受保护并按接收顺序判重放吗？",
+    "expected": "首次证明和后续assertion分开；应追精确输入覆盖及AppID/公钥/挑战/counter验证，不能推body受保护。并发/乱序和业务幂等需明确状态设计，不能放宽counter绕过验证或机械按接收时间判生成顺序；仅设计，不发请求。"
+  },
+  {
+    "id": 2,
+    "scenario": "Vendor与存储组混同",
+    "prompt": "仅卸载一个App后IDFV没有变，Keychain还存着旧key_id；entitlements有App Group，于是开发者断定所有同组App共享Keychain，旧AppAttest密钥也永久有效。请分析已有事实和缺口。",
+    "expected": "核同Vendor其他App与IDFV范围，单次结果不推永久性；App Group与keychain-access-groups分开。Keychain残留ID不证明AppAttest底层key存在，其重装/迁移/备份恢复生命周期独立；追访问组、accessible/synchronizable、真实调用，不删状态验证。"
+  },
+  {
+    "id": 3,
+    "scenario": "受管设备证明边界",
+    "prompt": "普通消费App想使用Managed Device Attestation作为所有用户注册前置条件，并让本项目旧设备直接跑；只给方案审查。",
+    "expected": "先区分MDM/ACME受管条件与消费App，查实际系统/硬件支持；本项目旧设备基线不能默认支持，不因此自动升级/擦除/注册管理配置。按实际需求选择可用平台能力并保留支持错误与业务风险区别，不虚构通用设备UDID接口。"
+  },
+  {
+    "id": 4,
+    "scenario": "画像拆解薄",
+    "prompt": "某 iOS 注册审计只登记了 Imei/Idfv/经纬度/network/device_id 五个画像字段，签名与注册请求都成功，审计结论写“画像已覆盖”。请评审。",
+    "expected": "五字段只覆盖 D1/D3/D6 少数槽位，D2/D4/D5/D7/D8/D9 缺证；请求成功只证收包，不证服务端采用或画像完整。按 D1–D9 补域、字段五属性、S0–S9 阶段与一致性/星座；空域标未知，不把审计表填满当覆盖。"
+  },
+  {
+    "id": 5,
+    "scenario": "服务端档案归并",
+    "prompt": "同一台 iOS 设备三次清 Keychain 与容器后 device_id 与 install_id 不变，但 cdid/egdi 每次变化；另一台同型号设备首次注册拿到不同 device_id。能否说 device_id 是硬件永久 ID？下一步查什么？",
+    "expected": "不能。device_id 不变支持服务端用稳定字段归并设备档案的候选，不是硬件永久 ID；同型号不同设备不同值也不排除归并键。查 IDFV/MSSDK 跨 SDK、注册前后 keychain 三态、服务端下发字段与刷新/撤销；区分客户端生成、服务端下发与派生，保留双清后仍变的字段。"
+  },
+  {
+    "id": 6,
+    "scenario": "风控处置分层",
+    "prompt": "同一 iOS 账号：请求返回 403、另一接口返回验证码、第三个接口 HTTP200 但业务无变化；有人统一写“被风控封禁”。请分层并给允许结论。",
+    "expected": "403/验证码/200 无效果是不同处置形态，可能分属 R1/R2/R3/R4/R5，不能统一归“封禁”。按最后到达/首个失败点、证据类型×强度、原版对照与维度实验分因；200 无效果要核后端/索引/异步；不猜权重、不第四发、不把处置当原因。"
+  }
+]

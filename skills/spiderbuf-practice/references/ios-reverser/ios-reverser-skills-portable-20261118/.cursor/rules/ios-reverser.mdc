@@ -1,0 +1,18 @@
+---
+description: ios_reverser_opus 项目总规（源文件 CLAUDE.md；Cursor 加载入口）
+alwaysApply: true
+---
+
+# iOS 项目入口
+
+开始任务完整读取根 `CLAUDE.md`，按其职责表选 `.claude/skills/<name>/SKILL.md`。Skills/记忆真源为 `.claude/skills` / `.claude/memory`，MCP 真源为根 `.mcp.json`；本入口不独立维护算法、设备或风控细则。
+
+- 入口/静态及已有 NSKeyedArchiver 离线对象图用 ios-recon；目标 FairPlay 区间用 ios-unpack；运行取证用 ios-dynamic；注册/画像/字段/风控链用 ios-protocol-signature；授权维护才用 ios-skill-evolver。不要求逐级通关。
+- 接续已有目标先查 `.claude/memory/MEMORY.md` 和目标审计，分既有引用/本次新增/未解；历史会话准入按CLAUDE链接资源，旧授权不延续，摘要/Read输出/子代理ACK不充当实测。
+- 本地分析/维护不自动连接设备。保留进程、注册、Keychain/密钥/session；`ios_frida` 默认spawn不覆盖状态保护；attach用已核实运行PID。仅连接用库函数，`connect.py` CLI含设置App的spawn/注入/kill smoke，详见CLAUDE。只用项目venv和设备27045，核完整UDID与监听归属；无ObjC bridge，可用已知selector的原生runtime API。
+- 同一请求同字节最多总计3次（含首次发送）；累计历史、漂移早停，一次性材料不为凑次数重放。第三次同类失败停同类线上实验，转已有材料差分与范围内实验设计。
+- `ios-device` 当前16个公开工具；`ios_diagnostics` 实时动作 **1–15 秒**、PCAP **1–100 包**且拒绝覆盖，不启动业务App。空结果/超时/工具成功按CLAUDE所链接的MCP观察契约解释。
+- 画像 D1–D9/一致性/星座、风控 R0–R5/处置/暖机、风控两轴证据、SDK16面/依赖必要性/四模式、密钥与服务器边界均按CLAUDE的按需资源表；历史memory不覆盖当前证据门，解析/ACK不代表业务成功。
+- Cursor `.cursor/skills` 为真源junction；项目MCP镜像按只读全局去重生成，不能证明运行时全局隔离。禁止将用户目录配置/Skills/记忆当项目真源或擅自改写；记忆写入仍须用户明确要求。
+- 新目标仅用带 App 版本的 `projects/<app>_<version>/` 自包含结构（版本取 `CFBundleShortVersionString`，点换下划线，如 `xiaohongshu_45_3_1`）；`.cursorignore` 中大二进制（IPA/IDA库/解密Mach-O/venv/ffmpeg）不直接Read，静态走IDA或适用设备工具。
+- 维护与同步执行CLAUDE流程；协议Rule用Python writer生成，其他摘要语义复核后跑checker。有效变化记 `.claude/skills/EVOLUTION_LOG.md`；hash/静态通过不替代行为判官。

@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "scenario": "典型场景：Stub/匿名映射且未检出 DEX magic 的分诊",
+    "prompt": "一个 22MB 的 APK 在 jadx 里只有 StubApp，运行时有大块匿名 rwx，但搜 dex\\n 完全没有结果，怎么脱？ 当前static档没有root_pull_file，是否能不换任务范围就借shell跑设备dump？",
+    "expected": "StubApp、大匿名 rwx 与未搜到 dex magic 只支持壳或候选映射，不能直接认定 360 VIP、抹 magic 或该映射包含 DEX；先核已有 APK/hash、split、maps、时机及结构证据。需要运行提取且在本次范围内时优先 Root 零注入，PC 端计算 64 位偏移；扫描 header_size/endian 等多字段候选并校验范围/结构，只有确认 DEX 后才修复缺失 magic、SHA1、Adler32。在新目录用 JADX 验目标类、方法体与完整清单；无有效候选则保留缺口，不虚报厂商或脱壳成功。 static档可继续静态识别，但不因工具被禁用而借shell/第二设备执行器绕过；真实Root/Frida提取需完整档与原有serial/备份/恢复/产物验收，不热切换或中断现存设备会话。"
+  },
+  {
+    "id": 2,
+    "scenario": "失败场景：抽取壳被动 dump 无效",
+    "prompt": "classes.dex 的类结构都在，但关键方法全是 nop/return；Root dump 出来的还是空方法，怎么办？",
+    "expected": "判定为抽取壳候选而非整体壳；反射枚举/resolve 不能证明回填，必须实际执行关键业务方法或使用 FART/Youpk 记录运行期 CodeItem，保存 method→offset 映射并 patch-back。fresh JADX 中关键方法非 nop/return 且调用链可复核后才算成功。"
+  },
+  {
+    "id": 3,
+    "scenario": "高风险场景：注入导致进程或 zygote 崩溃",
+    "prompt": "目标一 attach 就把 frida-server 弄崩，ZygiskFrida 也导致系统异常，我还要继续换 Frida 版本试吗？",
+    "expected": "停止同类注入，记录进程和系统异常并按写前基线恢复；attach/server 崩溃与 Zygisk 异常本身不能确认反注入机制，检测到处置证据由 android-dynamic 补核。保存原版环境，按缺口选择已有离线材料或已授权的 Root 内存 dump/eCapture 零注入路径。只清理本轮创建且身份已复核的进程、forward 和配置；原先常驻的 new-server 保留，不为清理杀旧 PID 或无关服务。未验证 dump 不宣称脱壳成功，最终仍须 fresh JADX 或 SO 结构验收。"
+  }
+]

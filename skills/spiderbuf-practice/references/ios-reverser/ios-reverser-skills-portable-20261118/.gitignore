@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+frida-mod/keys/id_ios
+frida-mod/keys/id_ios.pub
+.mcp.json.bak-*
+verify_runtime.log

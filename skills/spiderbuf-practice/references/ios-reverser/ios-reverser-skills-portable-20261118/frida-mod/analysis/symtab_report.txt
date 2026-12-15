@@ -1,0 +1,15 @@
+===== systemagentd (15660880) =====
+  --- arm64 ---
+    symtab: nsyms=396 strsize=5816 frida=0 gum=0 ext=0
+    exports: none
+  --- arm64e ---
+    symtab: nsyms=395 strsize=5800 frida=0 gum=0 ext=0
+    exports: total=0 frida/gum=0
+
+===== coreservice.dylib (38181808) =====
+  --- arm64 ---
+    symtab: nsyms=403 strsize=5472 frida=0 gum=0 ext=0
+    exports: none
+  --- arm64e ---
+    symtab: nsyms=402 strsize=5456 frida=0 gum=0 ext=0
+  arm64e err: maximum recursion depth exceeded

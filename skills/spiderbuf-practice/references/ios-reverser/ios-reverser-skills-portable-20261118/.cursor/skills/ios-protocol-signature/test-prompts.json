@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "scenario": "enrollment_lineage",
+    "prompt": "只分析本地现有材料：iOS App首启 /bootstrap 下发challenge，/register 返回device_id和opaque token，/login返回access_token；代码出现IDFV、Keychain access group、AppGroup配置和key_id。已有卸载重装前后样本只表明IDFV相同、device_id相同，未观察Keychain读写和TTL。请给设备注册字段谱系草表、生命周期缺口和最小取证设计，不能操作设备或联网。",
+    "expected": "区分安装、IDFV、Keychain状态、密钥/证明、服务器设备与账号会话；上游下发不能自动填透传。按生产者、存储、消费者、TTL/刷新/撤销建表，已有重装样本不证明永久ID或Keychain/AppAttest key存活。AppGroup容器与Keychain访问组分开，未知留空，只给本地最小取证设计。"
+  },
+  {
+    "id": 2,
+    "scenario": "apple_attestation",
+    "prompt": "只评审设计：开发者把DeviceCheck token当永久UDID，将两个bit当完整设备风险画像，又认为App Attest每个请求都会向Apple申请证明，Keychain里的key_id重装后还能用，Secure Enclave的私钥可以导出到Python。现有材料只有可解析attestation对象，没有服务端验链和请求绑定证据。请区分各对象和缺证，给诚实交付边界，不做在线动作。",
+    "expected": "DeviceCheck临时token与两个bit不是永久UDID或完整画像，也不同于开发者服务端JWT。AppAttest先attest建立公钥信任再assertion绑定请求，核clientDataHash/challenge/链/AppID/counter，重装/恢复/迁移后旧keyID不代表key有效。普通Keychain与SecureEnclave私钥分开，不可导出不等于不可调用；结构可解析不等于服务端验证，不以平台依赖提前结束其他本地分析。"
+  },
+  {
+    "id": 3,
+    "scenario": "risk_transport",
+    "prompt": "已有日志：同一iOS注册请求同字节已发3次，HTTP200且code=0，后端却没设备记录；原App此前成功。JA4相同，代理没抓到report，但可能漏Network.framework/QUIC流量。请分层判因并给能区分假设的最小下一步；不发第4次、不换网络或账号。",
+    "expected": "同字节3次已耗尽，不发第4次；HTTP/code与后端注册效果分离，相同JA4不代表完整传输相同，代理没有report不证明未发送。保持2–3个字段、状态、捕获/传输候选，以已有原始字节/时序/到达层和观察覆盖做最小离线差分，列反证、停止与恢复，不自动换网/账号。"
+  },
+  {
+    "id": 4,
+    "scenario": "SDK批次回执与独立身份能力",
+    "prompt": "只分析下列离线工件，不连接设备或服务器。iOS App 的启动日志为：SDK init(default=v2)，cache config=v3，下载 config=v4；没有 apply 日志。事件 E7 logEvent 返回 true，队列记录 batch B4 有 E7/E8；B4 HTTP200，body={accepted:[E7],rejected:[E8]}。回包 token=T2，但后续请求构造器读取内存 T1。静态分支为 if(!sdkReady) return;，sdkReady 在批次回调内置 true。原版先打开后脚本成功一次，保留安装的冷启动、自然刷新、新身份均未测。上报无其他返回字段，无后端日志。给可复核审计草表、能力结论和下一项最小实验。",
+    "expected": "配置下载/生效分开；产生/入队/发送/批次与条目ACK/落库/读取/业务消费分开，E8失败不算成功，T2回包不等于下游使用。客户端ready控制依赖不证明服务器强制；直接材料与服务端状态依赖分别调查，无token既不排除也不确认状态依赖。披露原版先运行与热状态，冷启动/刷新/新身份未验证，不补造事件或清数据。"
+  },
+  {
+    "id": 5,
+    "scenario": "403轮换冷却与硬件必要性",
+    "prompt": "仅评审已有记录。iOS 原版与脚本周一均403；周二换出口并刷新了session后脚本成功，间隔24小时。安全API日志显示 SecKey 签名成功、SecKeyCopyExternalRepresentation 报错，函数名含 SecureEnclave；签名值进入请求，但没有key创建属性、服务端验签日志、禁用该字段对照。有人写结论：设备风控计分冷却完成，而且接口必需硬件私钥，所以只能永久依赖真机。请审查这份结论并给两个可区分的后续设计，不能发送请求。",
+    "expected": "403/原版失败/换出口及刷新/24小时只支持相关候选；不能证明封IP、环境已烧或计分衰减，排除会话、缓存/窗口、路由、服务恢复混杂。可调用、导出失败、硬件保护、平台证明、服务端强制分别取证；签名进入请求只证参与，当前导出错误不证硬件属性。不得以其他缺口未找到为硬件止损，实验写保持/依赖更新/不可判定和预算，保持离线。"
+  },
+  {
+    "id": 6,
+    "scenario": "profile_decomposition",
+    "prompt": "只分析本地离线样本，不连设备。一份 iOS 注册前画像 JSON 含 model=iPhone10,3、hw.memsize=3GB、hw.pagesize=16384、kern.osversion=20G81、系统 build=21G93、screen=375x812、IDFV、Keychain 里 3 天前写入的安装 UUID、locale=zh_TW、timezone=Asia/Taipei、carrier=CMCC、出口 IP 地理=Frankfurt、UA 里 OS=17.5.1、CFBundleShortVersionString=9.45.0、CFBundleVersion=9452801、容器创建时间=昨天。请把每个字段归域并指出一致性冲突。",
+    "expected": "按 D1–D9 归域（硬件/系统/显示/网络/区域/应用安装/持久化/运行时/关联），逐项标来源、稳定性、作用域、可采集条件与可篡改性；至少指出 OS 版本与 build/内核、locale/timezone 与 carrier/出口 geo、安装时间与容器生日、UA 与版本三件套的候选冲突。冲突先列允许例外，不直接判造假；单字段不作唯一设备 ID，缺域标未知。"
+  },
+  {
+    "id": 7,
+    "scenario": "constellation_mixing",
+    "prompt": "仅评审方案：同一台真机注册新账号，方案保留真机的 device-token/Turing v2 与账号 auth-uid，同时把 IDFV、QIMEI q36、数美 boxId 换成从另一台设备复制的值，并计划用同一套请求模板批量注册。请指出风险、必要实验和可复现边界。",
+    "expected": "真机 token/账号态与伪造 ID 混用造成星座串台：多通道互证矛盾，可能连累真机与账号。IDFV/QIMEI/box 各有作用域与生命周期，复制值不证明服务端接受。先按 15 槽建星座矩阵，标记来源、可本地造、服务端绑定候选；一逻辑设备一画像，不混用。若必须实验：单变量、保留原始真机基线、同字节最多 3 次、不批量真号。"
+  },
+  {
+    "id": 8,
+    "scenario": "risk_attribution_cold",
+    "prompt": "同一 iOS 请求：冷启动合成设备首次真操作即返回验证码；同账号换真机设备可过；换 IP 不改善；签名对拍一致；UA/JA4 与真机不同；日志无服务端响应体细节。请给 R0–R5 分层假设、处置形态和最小下一步，不第 4 次重试。",
+    "expected": "先分 R1 传输（JA4/UA/ALPN）、R2 协议完整性（签名/容器/时间戳）、R3 设备态（冷设备/信任等级/凭证）、R4 行为（首操作频率/顺序）。验证码是处置不是原因；真机过只支持设备态/画像候选，换 IP 无效削弱网络候选但不排除。下一步：只读探针/暖机序列、原版同环境对照、单变量（保持签名与容器）、后端对账；不第 4 次同字节重试，不刷验证码。"
+  }
+]

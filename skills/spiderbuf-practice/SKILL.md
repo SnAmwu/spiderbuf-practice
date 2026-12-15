@@ -1,0 +1,417 @@
+---
+name: spiderbuf-practice
+description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练习沙盒）+ JS/Android/iOS 逆向全栈方法论（蒸馏自 06-skill-mcp-4.0 与 1120安卓_iosskills 两套逆向 skill 体系）。遇到爬虫练习、反爬对抗、JS 逆向、验证码协议、Akamai/Reese84、补环境、JSVMP、混淆还原、浏览器指纹、TLS 指纹、微信小程序逆向、Android APK/脱壳/Frida/unidbg、iOS 砸壳/Mach-O/App Attest 场景时使用。每条经验带平台+题号锚点，持续蒸馏追加。
+---
+
+# 爬虫实战经验库（训练中持续蒸馏）
+
+## Skill Bundle 结构（免安装+跨 harness 设计）
+```
+spiderbuf-practice/
+├── SKILL.md                  # 本体：经验库+全栈方法论（零安装即可用）
+├── references/               # 蒸馏自多套逆向 skill 的深度参考（~21MB）
+│   ├── captcha/ akamai/ iv8/ trace/ wmpf/ android/ ios/   # 06-skill-mcp-4.0 九 skill 蒸馏
+│   ├── android-skills/       # 1120安卓 skill 全量（android-dynamic/recon/unpack/protocol-signature 等 7 skill，0.5MB）
+│   └── ios-reverser/         # 1120 iOS skill 知识部分全量（mcp server + 29 实战项目 + frida-mod，19MB；runtime 见 setup --only ios-runtime）
+├── scripts/                  # 可直接用的脚本（30 个）
+│   ├── yuque_proto.py        # 语雀纯协议端采集器（RSA时间戳分块加密复刻，31 篇全量零浏览器）
+│   ├── browser-hooks/        # xhr_fetch.js / cookie_header.js / crypto_api.js / storage.js（贴 DevTools）
+│   ├── gt4_*.py / .js        # 极验 GT4 全套
+│   ├── apk_protection_analyzer.py / unpack_orchestrator.py / root_memory_extractor.py  # 安卓壳分析
+│   └── evidence_normalizer.py / transcript_diff.py / ...   # trace 取证差分九件套
+└── tools/setup.py            # 工具链安装器（跨 harness：npm/GitHub Release/pip 按需拉取 + --register zcode|codex|claude-code|cursor）
+```
+- **知识+脚本零安装**：装好 skill 即可用全部方法论与脚本；重型工具（js-reverse-mcp/CloakBrowser/WMPFDebugger/Camoufox/ios-runtime）不塞进 skill（合计 >2GB），由安装器按需拉取。
+- **安装器用法**：`python tools/setup.py --check` 体检；`python tools/setup.py` 全装；`--only js-reverse|cloak-portable|wmpf|camoufox|ios-runtime|deps|register` 单项；`--dest <dir>` 自定义安装目录；`--register codex` 注册到指定 harness。
+- **跨 harness**（换 Codex/Claude Code/cursor 不丢资产）：① skill 目录拷到新 harness 的 skills 路径（或 AGENTS.md 引用）；② 跑 `python tools/setup.py --register <harness>` 把 js-reverse/miniapp-reverse MCP 写进对应配置（zcode: ~/.zcode/cli/config.json；codex: ~/.codex/config.toml；claude-code: 项目 .mcp.json；cursor: ~/.cursor/mcp.json）；③ 协议端脚本（yuque_proto.py 等）与 harness 无关，python 直接跑。
+- **本机现状（2026-12-15 已装齐验证）**：工具落位 `E:\YMBCC\spider-tools\`（js-reverse-mcp ✓ / CloakBrowser-146 ✓ / WMPFDebugger ✓ / cloak-portable-142 ✓），三个 MCP 注册 ZCode 启用中。本机跑 setup 记得 `--dest E:\YMBCC\spider-tools`。
+
+## 用户指示备忘（重要）
+- **glidedsky 不用管了**：500 是服务器内部错误（邮件驱动故障实锤），账号留着不折腾；resend 探测也停止
+- **码上爬移除（2026-12-15）**：平台故障，从训练计划中移除，资产存档不删
+- **验证码识别模型（PP-OCRv6 rec，已解压+环境验证可用）**：源 `E:\YMBCC\backup_archives_incremental-20261210-2150.tar.gz` → `E:\YMBCC\ocr_model\workspace\captcha-train\ppocr\drive-best-20261211\inference\`。**实测准确率**：中文 99.2%、算术题 96.8%、纯字母 96.8%、纯数字 94%、alnum_upper 76.2%、mixed_case 19.4%（短板）。**已封装**：`answers/platforms/ocr_utils.py` → `captcha_ocr(img_bytes_or_path)` 一行调用。**环境坑：必须 enable_mkldnn=False + FLAGS_use_mkldnn=false（Windows onednn 不支持该 op 抛 NotImplementedError）**；paddleocr 3.8.0 + lang='en'。选型：数字/算术/中文用此模型；mixed_case 换 ddddocr（调优须 A/B 对比，变差即回退）
+- **百度网盘重复输入事故**：computer-use 打开过网盘页后又反复输入网址——UIA 树缓存导致以为没打开实际已打开，先看窗口标题/截图确认再行动。网盘分享内容=文件夹 06-skill-mcp-4.0（转存或浏览器下载后放 E:\YMBCC\spiderbuf\docs\）
+
+## 训练终局（2026-12-15 定稿）
+- 83/83 全部可做题完成（spiderbuf 40 中 38✅+2 终态；scrape.center 23/24；经典沙盒 9；指纹 6；结构化 4；语雀蒸馏并行）。受阻 5 题全是外部故障：C14/C15（CDP 协议层检测+站方数据停发）、login1（405）、glidedsky/码上爬（平台服务端灾难移除）
+- 本 skill 即最终交付物；仓库快照 skill_snapshot.md + answers/ + progress/
+
+## 平台速查
+- spiderbuf.cn：全站要 UA；403+空 body 先补 Referer。题 URL `/challenge/<slug>`
+- scrape.center：崔庆才 24 子站，免注册。ssr2=verify=False, ssr3=BasicAuth admin/admin, ssr4=每响应 5s 延迟
+- glidedsky.com：Laravel CSRF+session；爬塔 14 关；数据页 /level/web/<slug>
+- 经典沙盒：books/quotes/scrapethissite/httpbin/web-scraping.dev/crawler-test 等免注册
+- 码上爬 mashangpa.com：18 题爬塔（JS逆向课程配套靶场），题 URL /problem-detail/<n>/，题一~题十八（动态采集→headers→浏览器调试→JS逆向→webpack→wasm→字体加密→仿大厂算法）
+- 语雀《JS逆向实战案例》：yuque.com/robot-ky9r2/sn3fbu 密码 iqkb（31 文档，实得 30 篇有效：荔枝网wasm与米画师wasm站方挂同一内容）。**纯协议端采集（2026-12-15 打通，scripts/yuque_proto.py 一键全量）**：
+  1. GET /{user}/{book} 种 WAF cookie（aliyungf_tc/acw_tc/yuque_ctoken，requests 直接可得无 JS 挑战）+ appData(URL编码) 里 `needVerifyTargetId`=book_id
+  2. 密码加密算法（webpack 模块 421886，common bundle 内联公钥）：明文 `f'{毫秒时间戳}:{密码}'` → 按 100 字符分块 → 各块 RSA-PKCS1v1.5 → base64 → ':' 连接。**密文内嵌时间戳+服务端校验时间窗，旧密文重放必 400，必须现算现发**
+  3. PUT /api/books/{book_id}/verify body={"password":密文}，header 带 x-csrf-token(=cookie yuque_ctoken) → 200 种 verified_books（解锁凭证）
+  4. GET /api/docs?book_id= 文档清单；GET /api/docs/{slug}?book_id= → data.content=**Lake XML 全文**（`<!doctype lake>` p/card 流，代码块全保留——比 DOM/剪贴板采法多拿结构+代码块）；`/toc` 需登录态不必用
+
+## JS 逆向方法论（自语雀《JS逆向实战案例》课程笔记蒸馏）
+### 无限 Debugger 绕过（码上爬题四/线8 蒸馏，业界标准四法）
+1. **Never pause here**：DevTools 断点右键 →"Never pause here"→放行该构造器，循环自动消失（最快）
+2. **禁用断点全局**：F8 右侧 deactivate breakpoints 或 Ctrl+F8，配合条件断点改 false
+3. **构造器置空**：Console 执行 `Function.prototype.constructor = function(){}`（或重写 debugger 调用处的 eval/Function），一劳永逸
+4. **请求层绕过**（协议端思路）：无限 debugger 只在**打开 DevTools 时触发**（`if (console.log.toString().includes('native'))` 类检测）——纯 requests 不执行 JS 根本不触发；逆向时从 Sources 直接读代码扣逻辑，不真调试
+- 检测原理：constructor 构造 debugger 语句 eval 执行 / setInterval 循环调用 / JSON.parse getter 触发
+
+### 定位加密参数通用流程
+1. **定位加密参数**：DevTools Network 找非常规参数（sign/token/a_bogus/h5st/anti_content/x-s）→ Initiator 回溯调用栈
+2. **断点调试**：XHR 断点/关键字搜索→单步跟入→找到加密函数（多在 webpack 模块里，搜索模块号）
+3. **算法还原**：识别标准件（md5/sha/aes/rc4/自定义魔改）→ 扣 JS 或 Python 复刻；魔改算法注意常量表/位移偏移
+4. **webpack 场景**（QQ音乐 sign 类）：定位模块号→整个 chunk 拷出→补环境（window/navigator stub）或 Node 执行
+5. **wasm 场景**（米画师/荔枝网）：找 .wasm 加载→wabt 反编译（wasm2wat）定位导出函数→Python wasmtime 调用或扣 JS 胶水
+6. **小程序逆向**：反编译 wxapkg（unveilr）→ 定位接口加密 → 与 Web 同法还原
+7. **滑块协议逆向**（极验类）：轨迹参数生成 + 图片缺口识别（cv2 模板匹配）+ w 参数 AES
+8. **完整 headers 仿造**（码上爬题二）：UA+Referer+Sec-Fetch-*+Accept-Language 全套+sessionid/v cookie（v=Base64 验证令牌含 uid/时间戳）；工具 spidertools.cn（curl 转 python 请求）
+- 大厂实弹（抖音/京东/拼多多）只做方法学习，不批量请求——法律与风控风险
+
+## 技术路线偏好（用户方针）
+- **能走纯算法/协议端（requests 复刻签名）就不上浏览器**；浏览器（browser-use）只用于：①需要真实登录态/验证码交互 ②SPA 渲染数据抓取参照 ③逆向时辅助观察（DOM/网络/断点）——之后仍回到协议端实现
+- 图灵课程体系（飞书大纲+ProcessOn 导图）：PC 爬虫基础→Web 逆向（混淆/算法/风控）→移动端逆向（Frida/Unidbg/SO/iOS Mach-O）→AI 辅助逆向（效率+300%）；训练矩阵线7（码上爬 18 题）即该体系配套靶场
+- **移动端逆向现已补齐方法论**（2026-12-15 融合 android/ios skill 库）：Android 走"脱壳→jadx→Frida/unidbg 三级交付"，iOS 走"砸壳→Mach-O→Frida 原生 IMP/unicorn"，见下方专章。图灵课程里 Frida/Unidbg/SO/iOS Mach-O 线的实操知识已就位
+
+## 平台抓取技巧补充
+- **语雀密码知识库**：requests POST 解锁被 403 风控 → browser-use 填密码一次解锁；之后 window.appData JSON 里有 book.toc 全目录，正文 DOM #content，文档 URL /<user>/<book>/<slug>
+- **飞书云文档**：正文若是 board/思维导图 → 只有 internal-api-drive-stream 预览图（需浏览器会话 cookie fetch 导出）；彩色思维导图本机 OCR（RapidOCR/ddddocr）识别不了，留图人工看
+- **ProcessOn 导图**：正文在 iframe editor/view/mind?linkId= 的 contentDocument.body.innerText（无需登录）；导出 API 需登录（423）；down/dump/get/state API 可匿名拿 chartId 映射
+- **码上爬 mashangpa**：Django 站。数据 API `/api/problem-detail/<n>/data/?page=1`（免登录读元数据，current_array 需登录）；注册 POST /register/（csrfmiddlewaretoken+邮箱验证码）；发码 `/send_verification_code/` **JSON body** {email}+X-CSRFToken 头（表单 data 会 400 无效 JSON）；登录页是扫码不可 requests 化。页面内联 JS 泄露各题加密入口：题11=/static/wasm/encrypt.wasm、题13=jqueryxhr.js、题14=xhr.js、题16=PcSign.js、题18=actoken.js（先下载分析可省浏览器调试）
+
+## 通用解题模板
+1. GET 页面带 UA（+Referer）→ lxml 解析
+2. 表格：`//table//thead//th` + `//table//tbody//tr` + `td.xpath('string(.)').strip()`（td 嵌套用 string(.) 取全文本）
+3. 表单：`{inp.get('name'): inp.get('value','') for inp in form.xpath('.//input[@name]')}` 提取全部字段（自动带 hidden csrf/id）
+4. 分页：先看 `//a/@href` 的 pageno/page 模式；随机 hash 分页只能解析页面链接逐个访问
+5. iframe：`//iframe/@src` 二次请求
+6. ajax：内联 script 里的 fetch URL 直接请求 JSON（注意 `r.encoding='utf-8'`）
+7. 验证码（数字图）：ddddocr + Pillow≥10 需 monkey-patch `Image.ANTIALIAS = Image.LANCZOS`
+
+## 反爬对抗
+- 403 空 body → 补 Referer（spiderbuf N 系）
+- 限频 ≥1s → sleep 1.2s 逐页
+- CSS 伪元素藏数字：style 里 `.cls::before{content:"N"}` 映射后拼回
+- CSS 雪碧图：background-position 偏移 → PIL crop 列=-x → ddddocr 识别 → class→数字
+- trap 陷阱链接：class 含 trap 的分页项不点
+
+## 失败教训
+- **【卫生铁律】每题跑通后立即清理中间文件**：只保留解题脚本（*.py）+ 最终数据（*_data.txt/csv）+ 平台凭据 json + 进度文档。删除所有调试产物（*_page.html、*_obfuscated.js、*_logic.js、临时 png/json、__pycache__）。混淆 JS 分析完即删（关键逻辑已蒸馏）
+- **【Firefox UIA 坑】**：computer-use 控制 Firefox 时 UIA 树内容会卡在旧页面缓存（窗口标题已是"百度网盘"但树仍显示 about:newtab 快捷页），键盘输入到地址栏不生效、setValue 被拒（read-only）。**结论：浏览器自动化一律优先 Chrome/Edge（browser-use 插件可扩展控制），Firefox 只读不写**；QQ 邮箱网页版（wx.mail.qq.com）懒加载列表+sid 在 URL 里（GET /home/index?sid=xxx#/list/1）
+- **【邮箱投递坑→平台故障实锤】**：码上爬发码 API 返回 200 但邮件不投递；且 POST /register/ **空表单也 500**、GET /login/ 返回"获取二维码失败"——**平台后端全故障**（与 glidedsky 同型），非邮箱问题；2026-12-15 用户裁定移除出训练计划。判定法：空 POST 也 500 = 服务端未捕获异常。遇到"发码成功但收不到"+接口 500 → 判定平台死，别折腾邮箱
+- **【事故铁律】代理使用**：开 FlClash 会同时劫持系统代理（ProxyServer=127.0.0.1:7890 全局生效），代理节点一断→**自身 ZCode 网络也全断，会话假死**，用户被迫手动救。规则：①代理仅按需短开（要访问墙外站时）②用完立即关闭 FlClash 进程 ③ZCode 会话内的外网请求宁可走 MCP 搜索工具（不走本机网络），不开代理 ④系统代理注册表残留（ProxyEnable=1 但端口无人监听）不影响 requests（requests 默认不读系统代理），只影响浏览器
+- 参考实现的 DOM 路径会过时（spiderbuf 改版）：先找数据特征（h2 等）再定位容器；改脚本必须重跑验证
+- lxml 容器层级：先 print(parent.tag + class) 确认，别猜 getparent() 层数
+- 临时邮箱注册：mail.tm API 可用（api.mail.tm/accounts + /token）；1secmail 证书坏
+- glidedsky SMTP 故障（resend 500）：注册 500 但账号实际已入库，可登录
+- Chrome 双窗口陷阱：computer-use 里"independent surface"（如 Gmail 独立窗）能读树但**禁止物理输入**（independent_surface_requires_association）；操作要走主窗口或换 browser-use 工具
+
+## 单题锚点（详版在 E:\YMBCC\spiderbuf\progress\EXPERIENCE.md）
+- [S07] text/json 无 charset → requests latin-1 乱码，手动 r.encoding='utf-8'
+- [E02] 隐藏 captchaId 漏提交登录必失败；表单全 input 提取法一次过
+- [N04] 伪元素双 class span：before+after 拼真实值
+- [N05] 雪碧图 OCR 映射 + h2.getparent() 定位单块
+- [B1] books.toscrape：分页 URL 是静态文件 catalogue/page-N.html（翻到非 200 终止）；£ 价格乱码须 r.encoding='utf-8'；星级在 class 末词（One..Five→1..5）；相对链接需拼接 BASE+catalogue/
+- [线3 glidedsky] 深挖全链：①resend 500 但 ~1s 即败 → 驱动错误非超时 ②gmail 对照也 500 → 排除黑名单假说（对照实验是分歧点的裁决者）③gildedsky.cn 同库镜像（跨站登录互通）也坏 → 排除换站 ④Laravel /email/verify/{id}/{hash} 无 id 来源不可构造。结论：平台侧邮件驱动故障，换邮箱/换镜像/构造链接全无效；此类受阻写全「已排除假设清单」防重复试错。附：站外发现镜像域名 gildedsky.cn 与主站共库（探测新站先查备案号是否相同）
+- [Q1] quotes.toscrape：Flask 风格 csrf_token（GET /login 提取 hidden input）+ Session Cookie 即完成登录（演示账号 admin/12345678）；翻页 /page/N/ 直到非 200；引文带弯引号“”需 strip('“”')
+- [ssr1] scrape.center SSR：el-card.item 卡片×10/页共10页；字段在 h2（名称中英）、button.category span（类型）、div.info 两行（地区时长/上映）、p.score；Element-UI 组件的文本都在嵌套 span 里，用 itertext 或逐节点取，直接 xpath text() 会漏
+- [ssr2/3/4] 同结构三变体：证书无效=verify=False+禁警告；BasicAuth=requests auth=('admin','admin')；5s 延迟=timeout≥15 逐页。同平台变体题先抽象出公共 parse_cards() 函数复用，配置驱动多站点一次跑完
+- [spa1/3/4] scrape.center SPA 系：API 直调 `GET /api/movie?limit=10&offset=N`→JSON{count,results}；spa3"无页码"其实 offset 照用；spa4 新闻 `/api/news` 同构（45万条可 offset 翻全量）。spa2 参数加密 401 需 JS 逆向（token 时效签名，见崔庆才教程 spa6 同款思路）
+- [spa5] 豆瓣图书 9040 本：limit=100 上限+ThreadPoolExecutor(4) 并发 offset 全量抓取，2 分钟内完成；大批量无反爬站直接并发，不需要限速
+- [N07] 随机 class 反爬：class 每次刷新全变（sFQIIx/VvfLck），禁用 class/ID 定位；改用**内容特征定位**（题号 `\d+\.` 开头的 div + 紧邻兄弟 div=答案），共 352 题对。教训：类名随机化时数据模式（序号/成对结构）比 DOM 属性更稳
+- [N06] 表单 RPA：input[@name] 的预填 value 即目标数据（username/password/email 等 18 字段），统一 labels 字典映射中文名
+- [H01] CSS 偏移混淆：字符在 `<i style="width:Wpx; left:Npx">`，真实位置=DOM索引+**round(left/width)**（整除 10//14=0 会丢偏移）；纯文本节点（无 i）走 itertext 分支否则返回空；跨题交叉验证（对 E01 胡润榜）确认解码正确；网络抖动加 3 次重试 fetch 模板
+- [H02] 仿豆瓣 span 嵌套：字段行是 `<span><span>导演</span>: <span>诺兰</span></span><br/>`，值用 itertext 拼后剥前缀；**评分数字在 span.tail**（span 后的兄弟文本节点，itertext 可拿到但定位需单独取 tail）——值不在子元素里时查 tail
+- [坑] re.sub 替换串含 `\数字`（如 "\280部"）会被解析成 group 引用报 invalid group reference——中文备注带数字时用 str.replace 或 lambda 替换
+- [H03] 滚动加载逆向：query 参数分页全无效时→**数 script src 列表**，混进一个随机名 `/static/js/<随机>.min.js`（其余是站点通用 JS）；混淆 JS 内容=scroll 监听+fetch 本页路径+页码 hash；下一页 hash 藏在页面尾部 `<div id="随机" hidden><hex></div>`（E03 同款 hex 链），响应是 HTML 片段含新 hash div，循环到无 hash=全量。破解顺序：query 分页→路径分页→script src 清单对比→下载混淆 JS 分析
+- [H04] 静态数据混淆：JS=`var data=[unicode转义键+hex数字+单双引号混用的数组]`；剥 `var data=` 与 `;` 后直接 eval（本地静态数据无风险），比参考实现的 Selenium 渲染快 10 倍——先判断数据是"静态藏在 JS"还是"运行时算出"再选方案
+- [H05] 时间戳签名反爬：obfuscator.io 混淆 JS **直接搜 `fetch(` 定位核心逻辑**（混淆再花哨请求处藏不住）：ts=int(Date.now()/1000) → md5(str(ts)) → btoa(ts+','+md5) → GET /api/<s>；Python 复刻三行即破。md5.min.js 与随机名 js 同载=签名算法基本是 md5+base64 变体
+- [H06] "Selenium 指纹"题的捷径：先试 API 直连（数据接口常与 H05 同款 ts+md5+base64 签名）——**反爬教育题的数据层往往比宣传的弱**；真正的指纹对抗留在专门题（线5）。Selenium 方案仅在 API 走不通时上，参数：--disable-blink-features=AutomationControlled
+- [C01] Cookie 反爬入门：GET 挑战页时 Set-Cookie（__cgf3t）自动入 Session → 带 Cookie 访问数据子页（/challenge/<slug>/mnist）即 200；spiderbuf C 系列数据页路径模式 `/challenge/<slug>/<子路径>`（从页面 a@href 挖）。pix1 均值题=第 2 列 int 求均值 round 2 位
+- [C02] 拖拽滑块验证码：滑块常是纯前端 UI 门（mouseup 只改样式）——先在页面 JS 搜 `encryptedData`/长 base64 串直接抠数据，无需 ActionChains 真拖。**spiderbuf 新增 UA 特征拦截**：连续快速请求会返回 161 字节"你已经被识别为网络爬虫"页（连 UA 都没机会检查就拦）；防护=完整 UA+Referer+响应长度 <1000 判拦截页 sleep 10 重试
+- [C03] 时间戳哈希+防重放：签名=`xorResult=page^ts`，`hash=md5(f'{xorResult}{ts}')`，POST JSON{random:2000-10000, timestamp, hash, xorResult}——random 防重放每次新随机数即可。防重放本质=参数带时效，照公式每次现算就行。鸢尾花 150 行 sepal_width 求和=458.1
+- [ST1] scrapethissite：①证书链异常 verify=False ②连接慢 timeout=60+6 次退避重试（3 次不够）③数据非 table 是 div.country 卡片（h3.country-name + span.country-capital/population/area）。**table xpath 空手时立即 dump 原始 HTML 搜样例数据（如 Andorra）找真实容器**——5 课程+250 国
+- [C04] 用户行为检测（鼠标轨迹+checkbox）：无 fetch/XHR → 数据藏在 obfuscator.io 字符串数组的长 base64 项里。提取套路：`re.search(r'function _0x\w+\(\)\{const _0x\w+=\[(.*?)\];')` → `ast.literal_eval` 解数组（避开正则转义坑）→ 纯 base64 长项 → `b64decode(+==)` → **解码尾部有 padding 噪声用 raw_decode 或截 json 报错点**。C 系列规律：行为检测门后数据≈静态藏 JS
+- [C05] CryptoJS AES（passphrase 模式）：密文 `U2FsdGVkX1...`=Salted__ 格式。Python 复刻：b64decode→salt=raw[8:16]→EVP_BytesToKey(MD5 迭代到 48B: key=前 32B, iv=后 16B)→AES-256-CBC 解→去 PKCS7。密钥/密文都在混淆数组明文里（'mySecretKey123'）。pycryptodome 实现；滑块照旧 UI 门。**通用函数 cryptojs_passphrase_decrypt(cipher_b64, passphrase) 可直接复用**
+- [C06] 用户行为+模拟浏览器对抗：Set-Cookie _asd2sdf99（session 自动带）→ 固定数据 div.detail span（豆瓣评分）→ POST 签名 `{random, signture, timestamp}`，公式 **md5(f'{random}spiderbuf{timestamp}')**（盐=spiderbuf，字段名拼写错误 signture 是原样）。混淆数组是 **base64 双重编码**（先 b64decode 数组项才看到 timestamp/random/signture/spiderbuf 要素）——搜密钥先解码数组再找关键词
+- [HB1] httpbin 边界 11 项全通过：headers/cookies/ip/ua/redirect/status/base64/delay/gzip。响应乱码报错时加 `Accept-Encoding: identity` 禁压缩
+- [C07] 服务端 Token 签名（**新版与参考答案三处不同**）：①key=前端随机生成 32 位（非固定明文）②公式顺序=md5(timestamp+token+key)（非 token+ts+key）③cookie 走 document.cookie=session 自动带。**参考答案会过时——被"请求参数"拦时直接读最新混淆 JS 的 md5 调用处**（搜 `md5(` 看参数拼接顺序和 key 来源），别迷信旧答案。混淆 JS 定位法：`re.finditer(r'md5\(|fetch\(|\.cookie', js)` 三件套
+- [C08] HMAC+AES 浏览器 Hook 题：混淆字符串表是**自定义加密无法静态解码** → 【破局法：browser-use 跑真页面从 performance 日志拿真实签名样本】→ 按样本逆推格式（salt=b64(performance.now() 13 位小数)、sig=HMAC-SHA256(URL, salt+ts)、t=秒）→ requests 复刻 200 → AES-CBC 解密（key=sig[:16]）。**反 Selenium 陷阱**（遍历 window 查 cdc_ 特征改签名）对 requests 无效。样本逆推法是混淆静态分析失败后的最佳路径
+- [C09] 浏览器指纹+IP 封禁（🔄深挖：协议端判定不可行）：签名已全破（fp=SHA256(canvas+nav)，s=HmacSHA256(fp+tt+token, token)）但**浏览器首次成功后一切重放全拦**（含页面内重放、零延迟、伪造/真实 fp）→ 服务端把"完整页面加载流程"作为校验条件（资源链+指纹注册），非纯签名题。**数据已在浏览器渲染时取得（10 行）——此类题浏览器执行后取数即可**，协议端复刻留给未来研究。**封禁期长于标称 5 分钟（C09 页级长期封）**
+- [C10] 简单模拟 Cloudflare Challenge：403"你看不到我"+Set-Cookie __jsluid_h+加速乐风格混淆自检 JS（parseInt 循环校验防格式化）。**browser-use 自动过挑战**（JS 自动执行重访 200）→ 20 行表格数据渲染 → 按 SOURCE 分组 CPC 求和（Ahrefs 249.40+SEMrush 183.50=432.90）。**JS 挑战 cookie 题最快解=浏览器过+数据直取**；协议端需扣混淆计算 cookie 成本高
+- [C11] Web Workers 反调试：签名在 Worker 线程算（断点难跟+静态扣成本高）→ **浏览器执行取数最快**。结构：cookie={timestamp: signature}（**时间戳作 cookie 名**）+ API GET ?chip&currency&memory&t&tt&s。5 行 MacBook 数据直接渲染落盘。**C09-C11 三连结论：反调试/指纹/Worker 类题，浏览器执行+数据直取是标准打法；协议端复刻只在高频复用场景才值得**
+- [C12] AES 密钥混淆：密钥运行时生成（静态数组只有 decrypt/key 函数名，无密文密钥）→ 浏览器自动解密渲染 28 行 MacBook → 表格直取 → 过滤内存>16GB 均价 2026.27。注意 slug 是 `web-scraping-practice-js-reverse-c12`（从 /challenges 列表页拿，猜 slug 会 404）；C 系四连（09-12）全部"浏览器执行+数据直取"通关
+- [C14/C15 重大突破：TLS 指纹检测实锤] spiderbuf C14/C15（反模拟浏览器）对 requests 返回 403 空、对 IAB 返回空 body——**不是 IP/UA 问题，是 JA3/TLS 指纹检测**（python-ssl 指纹被拉黑）。**破法：curl_cffi 库 `requests.get(url, impersonate='chrome')` 直接 200**！之前 C14"DOM 清空"实为 403 空页。通用结论：遇"无 body 的 403+主页正常"先怀疑 TLS 指纹，curl_cffi 一行换库即破（pip 有 0.17.1）。剩 JS 层：C15=3 层混淆（core/helper/main+AES decrypt+fetch URLSearchParams 拼接）；C14=单层
+- [C14 深挖续] IAB 到达正确 URL（TLS 过）但 body 空+title 空：IAB 指纹检测显示 webdriver=false/无cdc/plugins=5 正常——**JS 检测的是 CDP 连接本身**（Runtime.enable/console 劫持痕迹等高级手段，非传统 webdriver 检查）。curl_cffi 走 API 也"Invalid Token"（token 在 127KB rc4 混淆 JS 里算，静态不可解）。**C14/C15 最终方案：①用户真实 Chrome+Browser Bridge 扩展（非 CDP）②或 Node 执行扣出的 JS**。Firefox"页面加载出错"是系统代理残留（ProxyServer=127.0.0.1:7890 无监听）非站点拒绝 c14.min.js
+- [C13] 分块传输：数据分块到达（首查 1 行空→**再等 8 秒 20 行全到**）——SPA 分块题要二次等待重查，别首次空数据就判失败。20 行 CPC 均值 315.88
+- [C14] 主流模拟浏览器检测（🔄深挖）：**IAB（browser-use 内置 CDP 浏览器）被识别**——readyState=complete 但 body 被清空（检测到 CDP 自动化特征主动清 DOM）。解法方向：①协议端读 JS 找数据接口 ②用户真实 Chrome（ZCode Browser Bridge 扩展控制，非 CDP）——**browser-use 的 IAB 与 Selenium 一样会被反检测，真 Chrome 扩展通道是替代**
+- [WSD1] web-scraping.dev：SSR 产品卡（div.product h3+price）+ 无反爬 JSON API /api/products（8 产品）——API 比页面全，优先 API
+- [CT1] crawler-test.com：403 个测试页 19 分类（status_codes 67/canonical 58/urls 45/robots 29/redirects 28）；mobile/dynamic 页桌面与移动 UA 无差异（该站考 SEO 配置非 UA 反爬）
+- [SP2] simpleprog practice：flaky API（随机失败）重试 1-5 次即过；429+Retry-After 处理模板（读 header sleep 重发）；products SSR 详情页 a[href] 深度过滤 `count('/')==3`
+- [TU1] testingurl.dev：Range 请求 206 验证模板（`headers={'Range':'bytes=0-99'}`）；ETag 产品页未启用；NDJSON 端点在 /scraping 不在 /http（404 摸边界要两个目录都试）
+- [SF1] scrapifydatalabs：playground 全 SSR——static-products 97 卡、html-tables 2 表 24 行、pagination 仅 2 页链接；慢站 fetch 模板 timeout=30+3 重试
+- [MS1] magicscraper demo：13 练习页清单（catalogue/table/scroll/awkward/shadow/iframe/feed/reviews/stock/returns）；table 页 50 行 SSR、shadow 页 SSR 无行（Shadow DOM 需渲染，SSR 源码 0 行）——**Shadow DOM 页静态 requests 拿不到内容是预期，需浏览器或 JSON 端点**
+- [C108] scrapingcentral：static 系列可用——tables/simple 25 行；pagination 页 0 行数据（官方"未全交付"属实，部分关是空壳）。判定可用部分完成
+- [spa2/spa6] scrape.center 加密系（**协议端完美复刻**）：token 生成在 webpack 模块（spa2='7d92'/spa6=混淆名）——定位法：**读 index chunk 的 onFetchData 调用处拿实参**。公式：ts=秒级；sha1=SHA1(f'{url},{offset},{ts}')（**spa2 三参**）；token=b64(sha1+','+ts)；GET ?limit&offset&token。**spa6 变体：只传 url 一参（SHA1(url,ts)）**——同系列站参数个数会微调，必须核对调用处实参再写算法。js-base64 库 encode 输出=标准 b64 可互换。两站各 100 部全量落盘
+- [captcha1] scrape.center 极验滑动：GET /api/init 返回 {challenge, gt}（极验 2.x）+ 前端 Geetest 组件——但 **POST /api/login 后端不校验验证码**（只看账密）直接 200 登录成功。**教育/演示平台验证码常是纯前端摆设：先试弱登录再逆向验证码**，省 90% 工作量
+- [login2] Session 模拟登录：GET /login 拿页面 → POST form {username,password}（admin/admin）→ sessionid cookie 自动维持 → 翻页 100 部
+- [login3] JWT 登录（FastAPI）：POST /api/login JSON → {token}；**认证头是 `Authorization: jwt <token>`（小写 jwt 前缀，非 Bearer）**——FastAPI 自定义认证类常见变体，Bearer 401 时试 jwt/Token/query 参数三变体；数据接口是 /api/book（图书站 9200 本）非 /api/movie——**SPA 站先从 app.js 提取 API 清单再猜**。坑：JSON 字段 authors 可能为 None（`b.get('authors') or []`）
+- [login1] 密码"加密"实为 Base64：a55b 模块 `token=Base64(JSON({username,password}))` POST root——**标题写"JS 加密"可能只是 b64 编码**（先读代码再定性）。当前全部 POST 路径 nginx 405（疑似后端故障，加密逻辑已破留档）
+- [antispider1-5] scrape.center 反爬系列**实测全部弱化失效**：2/5=SSR 直出（200 明文数据翻页）；1/4=SPA /api/movie 裸 API 无 token；3=/api/book 裸 9040 本。**教训：宣传反爬强度 ≠ 实际强度，先弱试再逆向**（curl_cffi/直接 GET 先探）；五站全量落盘
+- [captcha2-6] 验证码系列（点选/语序/推理/九宫格）：**六站同款架构**（geetest+/api/init+/api/login）且**全部后端不校验**——弱 POST /api/login {admin,admin} 全 200。批量结论：验证码类型多样但后端弱则全部秒过（init 返回 challenge 证明前端流程完整，纯展示）
+- [OX1] oxylabs sandbox：Emotion CSS 站（styled-components 内联 style 标签混 DOM）——卡选择器 `div.product-card`，标题 h4/a 文本会混入"Add to Basket"按钮文字（需后处理），价格带 € 千分位；?page=1~5 共 160 产品
+
+## 线5 指纹自检结论（F1-F6 全测）
+- **F5 TLS 层**（tls.peet.ws/api/all 返回 JSON）：requests JA3=a48c...（python-ssl 特征+HTTP/1.1）vs curl_cffi chrome=e34e...（h2）——**JA3 检测站探测模板**，三客户端对比法量化伪装效果
+- **F3 CreepJS**（IAB 被判 38% like headless）：深度指纹含 FP ID 跨站追踪/WebRTC 真实 IP 泄露/GPU 硬件指纹/时区语言——**IAB(CDP) 会轻度暴露**；F6 pixelscan 直接判 Bot（fingerprint mismatch）
+- **分层规避结论**：TLS 层=curl_cffi（一行换库）＞JS 层=真 Chrome+Browser Bridge 扩展（非 CDP）＞undetected-chromedriver；**协议端不执行 JS 天然免疫全部 JS 检测**（F1 38 行全红但服务端只看 UA 时照过）
+- 采集法：检测站多 SPA+懒加载——IAB 打开等 6-10 秒后 evaluate 取 body.innerText 落盘
+
+## SC1 scrapingcourse 全攻略（六分页器+Turnstile 全过）
+- **六种分页**：query（?page=N 130）/offset/**cursor（base64("o:N") PHP 序列化，剥 c_ 前缀 b64decode）**/POST（form {_token,page} 26）/**js htmx fragment（GET /xx/fragment?page=N+HX-Request:true→div.product-item 144）**/js SSR 25
+- cursor 链模板：`//a[contains(@href,"cursor=")]/@href` 取尾循环
+- **fragment 识别法**：源码搜 `fragment?page=`；fragment 产品 class 与首页不同（product-item vs product-card）——首查空时 dump 结构
+- **Turnstile**：IAB 打开→JS 自动 8s 生成 token（`[name="cf-turnstile-response"]` 自动填）→填账密→dashboard。Demo 凭据在页面提示（admin@example.com/password）。**Turnstile 只验 token 不查 CDP**（与 C14 相反）
+
+
+## C14/C15 反爬攻坚终态（三层检测+三工具实测）
+- **三层检测图谱**：①TLS 层（Firefox 全拒——真 Firefox 403 + Camoufox 反指纹版也 NS_ERROR_NET_EMPTY；只认 Chrome 系）②JS 环境层（webdriver 等，patchright 过）③**CDP 协议层（一切 Playwright/CDP 系工具全灭——patchright 隐蔽 webdriver 后 DOM 不清但数据 API 依然停发；检测的是 CDP 连接本身）**
+- 有头+AutomationControlled+窗口移屏+persistent context 全试过无效——**只有非 CDP 真实用户浏览器能过**
+- **指纹检测分级**：Turnstile（只验 token）＜ CreepJS(38%) ＜ pixelscan(Bot) ＜ C14（三层）＜ 码上爬（清 body+崩浏览器——最强）
+- 网盘 06-skill-mcp-4.0=反指纹三件套（Camoufox/CloakBrowser/dsh）——已转存+GitHub 直链下载 Camoufox 替代
+
+## 反指纹浏览器工具链（Camoufox+patchright 实战配置）
+### Camoufox（反指纹 Firefox，pip camoufox）
+- 安装链：GitHub release camoucat-159.0-beta.48-win.x86_64.zip（1.29GB 流式下载）→ `Camoufox(executable_path=...)`
+- 三坑：①GPU probe 崩 → **patch camoucore/camoucat/gpudisplay.py `gfx.webrender.all:True→False`** ②系统代理 → `firefox_user_prefs={'network.proxy.type':0}` ③os=['windows'] 触发 host GPU probe（不传 os 跳过）
+- 验证：tls.peet.ws JA3 伪造+h2+Mac UA——JS 指纹伪装 100%（但 TLS 栈仍是 Firefox 系）
+### patchright（反 CDP Chromium）
+- 安装：`pip install patchright` + `python -m patchright install chromium`；路径 `ms-playwright/chromium-1248/chrome-win64/chrome.exe`（chrome-win64 非 chrome-win）
+- 代理残留：Chrome 走注册表系统代理 → `reg add ProxyEnable 0 + ProxyServer ""` 根治
+- 验证：tls.peet.ws JA3+h2 过 C14 TLS 层（438KB 页面无拦截）
+- **能力边界**：隐蔽 webdriver/navigator（DOM 不清）但 CDP 协议检测仍拦（数据 API 停发）
+### Shadow DOM 提取模板（patchright 标准解）
+- `[...document.querySelectorAll('*')].find(el => el.shadowRoot)` → `shadowRoot.querySelectorAll('article')` → 字段 querySelector——**shadowRoot 数据普通爬虫完全看不到**
+
+## 码上爬 18 题作战资产（平台故障，2026-12-15 用户移除出训练计划）
+- **终态**：后端全故障（空 POST 500+login 挂+发码零投递）→ 用户裁定移除；资产存档 answers/platforms/mashangpa/（battle_plan/encrypt.wasm/字体模板/故障证据 mashangpa_status.md），平台复活可重启
+- **读码链路已打通**：computer-use 控制 Firefox QQ 邮箱（wx.mail.qq.com）→ getAXState 树搜邮件主题（12/9 邮件实测捕获 735071）→ 验证码在 text 值里；搜索框 setValue+Return 可直接搜发件人（"mashangpa" 搜 0 封=投递失败铁证）
+- 6 题预破：题5/11 wasm 公式 16358+a+b//3、题13/14 XHR header 签名 hook、题16 JSVMP btoa(h5st+t) 出口、题17 字体模板
+- 通用模式：答案=数据包 API 数组求和（20 页翻页）；预研价值最大化=注册前穷尽免登录侦察
+- 防护架构：auto_block.js=webdriver+isTrusted 行为记录；hex 转义提取用 str.split(chr(39))+bytes.fromhex（别用正则）
+
+## wasm 逆向五步法（实战：229B wasm 5 分钟破）
+1. 协议端直取 .wasm（无鉴权）2. wasmtime-python 执行（Module.from_file+Instance+exports['fn']——比 JS 补环境简单 10 倍）3. 黑盒矩阵法（参数 0-5 双循环增量矩阵→肉眼识公式）4. 字节码确认（41=i32.const,6a=add,6d=div_s）5. 随机数验证
+- 实例：码上爬 encrypt.wasm=16358+a+b//3
+
+## 字体反爬四步法（fontTools 自验证通过）
+1. 下载 woff/ttf（动态下发在 API 响应）2. TTFont(path).getBestCmap() 建 unicode 映射 3. 字形轮廓签名法（RecordingPen 坐标 hash——同字形恒等；标准字体签名库→反爬字体对照）4. 映射替换乱码
+
+## 大厂签名方法论（h5st/a_bogus/anti_content）
+- h5st 五件套：appid/body/functionId/t/h5st（SHA256+时间戳+JSVMP）
+- JSVMP 通用打法：静态不可解→运行时 hook 出口（sign/mmm）→输入输出回归→复刻；实弹红线：大厂只做方法学习不批量
+
+---
+---
+
+# 逆向全栈方法论（2026-12-15 蒸馏自 06-skill-mcp-4.0 的 7-skill 逆向体系 + 3 个 MCP 工具链）
+
+> 来源：skills.rar（trace/akamai-protocol-reverse/captcha-reverse/captcha-vision/iv8-web-reverse/nv8-node-runtime/wechat-miniapp-reverse/reverse-engineer-anything + _shared/js-reverse-workflow.md）、WMPFDebugger zip、CloakBrowser+js-reverse-mcp zip。原库 473 文件/9.4MB，方法论已蒸馏至此；完整原库+MCP 本体在 E:\YMBCC\distill\（js-reverse/miniapp-reverse 两个 MCP 已注册进 ZCode，见各章节"本机注册状态"）。
+> 工具本体归类：Camoufox zip=反指纹 Firefox 浏览器本体（配置见上方"反指纹浏览器工具链"章）；CloakBrowser zip=魔改 Chrome146（本体已解压可用）+js-reverse-mcp（已注册）；Cloak-portable zip=便携版 CloakBrowser 142+cloak.bat（已解压实测，见"Cloak-portable 便携启动器"节）；WMPF zip=WMPFDebugger+miniapp-reverse MCP（已注册）；dsh-purge=DeepSeek Harness 越狱工具，与爬虫无关不融合；dsh exe=其可执行文件。
+> 第二批来源（2026-12-15 融合）：1120安卓_iosskills 的 android-skills（recon/unpack/dynamic/protocol-signature-reverser/darwin/reverse-skill-evolver）与 ios-reverser-skills（recon/unpack/dynamic/protocol-signature/skill-evolver），原库备份在 E:\YMBCC\distill\src2\。
+
+## 逆向七阶段门（Stage-Gate 模型，通用骨架）
+任何"把 hostile web 客户端还原成协议 collector"的任务都走这条链，每段有硬准出，缺一不升段：
+
+| 阶段 | 准出条件 | 典型 owner |
+|---|---|---|
+| Observe | 确认的请求+脚本范围（target_url/method/fields/suspect_scripts/entry_candidates） | 浏览器取证/js-reverse MCP |
+| Capture | 真实输入/输出/调用顺序/环境读取（sample_input/output/env_reads） | browser-hook / WMPF |
+| Transform | 可读的目标源码+可逆 AST pass（保留中间文件） | AST 解混淆 |
+| Rebuild | 本地入口能执行到足以诊断（undefined_paths/first_divergence） | Node/VM 试跑 |
+| Patch | 最小环境补丁+first-divergence 记录 | env-patch |
+| Consolidate | 固定 fixture+服务端验证过的本地输出 | 协议 owner |
+| Port | 稳定宿主实现+真实请求重复回放成功 | Python/iv8/NV8 |
+
+铁律：**无确认请求不离开 Observe；无真实运行时样本不开本地重建；无本地诊断输出不补大宿主对象；"补 window/document"但无入口=仍在 Observe；"写 Python 版"但 fixture 未稳=仍在 Patch**。用户要跳段时回到最早缺失的门。
+失败面序列（定位卡在哪一层）：`egress-environment → transport-admission → session-chain → request-contract → signer-confidence → business-oracle`。
+目标分类四象限（动手前先判）：signer-gated（签名拦截）/verifier-gated（challenge 验证）/decode-gated（响应加密）/session-gated（会话状态）；另判诱饵端点 vs 真实端点、wrapper 改写 vs 显式参数。
+
+## 入口定位与 Hook 纪律（trace 蒸馏）
+- **钩子优先级**（从高到低）：wire 级（`fetch`/`XHR.open`/`XHR.send`/`$.ajax`+success/complete 回调）→ wrapper 级（transport wrapper/bootstrap helper）→ helper 级（`encodeURIComponent`/hex nibble `Array.join`/word-packing 的 `slice`/`charCodeAt`/`fromCharCode`/`TextEncoder`）→ 局部变量断点。实例级 hook 被换掉时上移到共享边界（prototype/构造器 wrapper/transport egress）。
+- **eval/new Function 动态编译快照**：Proxy `Function` 构造器抓 `arguments[len-1]`（参数替换后的 compile body=密钥材料），抓完立即恢复原构造器。**绝不 wrap 全局 `Function.prototype.apply/call`**（observer-toxic，挂死 mixer）。
+- **JSVMP 出口优先法**：解释器不是目标，公共出口才是。先冻结最终 wire 需求（签名字段/cookie/wrapper 返回值）→ 证明出口在哪可见（transport egress/state write/导出函数返回）→ 才追输入。不从 opcode 中心向外走。VM 里嵌标准 ISA（protobuf `serializeBinary`/wasm export `encode(i32,i32)`）时优先走嵌套机器的固定 I/O 区，别啃外层壳。
+- **观察者效应处置**：hook 后请求消失/签名降级 → 立即恢复原 descriptor 并缩小 hook 点（这是证据不是升级理由）。静默≠排除：fetch 静默不排除 XHR/worker/beacon/WebSocket——逐通道验证。`document.cookie` hook 只能证明 JS 写入，`Set-Cookie` 必须看响应头。
+- **预置 hook 片段**（trace/references/profiles/browser-hook-snippets/scripts/）：`xhr_fetch.js`/`cookie_header.js`/`crypto_api.js`/`storage.js`，模式=保存原始引用→只记类型/长度/去 query 的 URL/时间/调用栈（敏感值只记长度防日志泄密）→WeakMap 状态→restore 函数。XHR open 过滤用解析后的 URL（子串过滤漏相对路径）。
+- **首屏时序**：challenge 常在 late hook 前完成→先装 before-document hook 再导航一次；preload 不可用就记录 first_screen_hook_gap，不断言 writer 不存在。
+
+## 反调试对抗补充（trace anti-debug playbook，接上方无限 debugger 四法）
+- `Function("debugger")`/`Function("while(!![])")` 构造器挂死 evaluate 时：只精确剥 `debugger;`/`while (true) {}`/`while(!![])` 三种 body，**禁用宽泛的 `body.includes("debugger")` 重写**（会毒化后续 mint 输出）；或离线收割资产后在忽略 opcode 的本地宿主跑，别反复 attach 活调试器。
+- MCP select_page/attach 超时=debugger_attach_gap，收割脚本走普通 HTTP 继续离线，不是死目标。
+- 解码器 integrity 无限 push（数组长度永远增长的自检）：跳过该调用保留 decode 函数+rotate IIFE 即可 dump 字符串表。
+- JSVMP 加载了、HTML 显示占位 0、无列表 XHR 且 `navigator.webdriver=true`：先删 configurable 的 prototype 属性重新捕获，这不是 attach 挂死。
+- 大整数数组≠MD5 常量：可能是函数 charcode 重建，**绝不执行重建出的函数**。
+
+## 混淆还原（obfuscator.io 字符串数组标准五步）
+1. 存原始字节（别弄丢原始变量名，diff 要用）
+2. **括号匹配**提取三件套：string-array 函数+decoder 函数+rotate IIFE（禁行切片）
+3. 本地 Node 只执行 decoder 面 dump 字符串表（遇到 integrity 死循环按上法跳过）
+4. 两遍改写：先展开 member-map（`decoder(map.a)`→`decoder(0x2aa)`），再替换 `decoder(0xNNN)`→字面量
+5. hex 归一化：dump 表键 `"c7"` 要匹配源 `0xc7`（剥前缀）；第一遍无效先怀疑 member-map pass/hex 归一化，别发明新工具
+- 旋转 per-fetch bundle（同 URL 每次重混淆）：按结构锚点（`function name(`/尾部 IIFE/赋值终止符）提取公共函数进小 VM；**不冻结 identifier map、不 vendor 单次快照当 signer、不带旧 mint cookie 请求下一轮 GET**
+- Babel AST 走 ast-deobfuscate profile：plugin 按家族（obfuscator/sojson/sojsonv7/awsc/common）+ visitor 单一变换（while-switch-unpack/inline-dispatcher/constant-if/fold-binary/normalize-member）；每轮 transform→generate→reparse→validate，失败回退上轮；生成选项 `comments:false, jsescOption:{minimal:true}` 防字符串再转义。jjencode 先剥壳再识别。**还原量以"协议回放需要"为限**；大 bundle 里 chart/painter/SVG 模块是诱饵，找拥有列表 URL 的最小模块。
+
+## 补环境（env-patch）标准流程与坑
+- **准入三件套**：目标脚本/模块 ID+入口函数及 init 参数+至少一组真实输入输出。init 参数缺失会让 SDK 静默跳过签名——"加载成功"≠入口验证。
+- **顺序铁律**：`env → fake transport → 目标 JS → capture hook → init → trigger`；空环境先跑 `env-diagnose`（存 undefinedPaths 基线）→ 每轮只加能解释当前 first divergence 的最小模块 → 连续两轮无变化即停。
+- **No-touch 纪律**：无读取证据不改原型/构造器外形；`node:vm` 不是安全边界，未知脚本先进 docker 沙箱（`--network none --read-only --memory 512m`）；`TextEncoder.encode.length===0` 是契约，wrap 成 1 即被检测。
+- **坑清单**：setTimeout 在返回前跑回调=同步挂死；named function expression 当 integrity preimage，挂上 window 会改 `typeof` 毒化 toString 解码偏移；高级指纹面（canvas/WebGL/audio/fonts）只在证据证明参与时才补，每画布返回同源不同图而非同一张。
+- **JSVMP 静默签名**：先证 activation/路径白名单/transport owner，不先扩 BOM/DOM。
+
+## iv8 补环境（Python+JS 执行引擎，五步法）
+- 流程：固定输入契约 → 同 Session 保存 HTML/JS 到 `js_reverse_cache/` → 最小 iv8 环境（`iv8.JSContext(environment={location/navigator/screen/window...})`+`page.load(snapshot)` **先于** challenge eval）→ 从 `netLog` 读 wire 数据 → 合并回同一 Python Session 回放（默认 requests，TLS admission 参与校验才换 curl_cffi）。
+- API 速记：`ctx.eval(js, name="app.js")`（name 让 stack trace 有意义）；`environment` 只补目标实际读取的 patch；`ctx.expose` 桥 Python HTTP；`__iv8__.wrapNative` 保函数外形；timer/promise 用 `drainMicrotasks()` 有界推进（永久 interval 不无条件 drain）。
+- **并发红线**：禁止 ThreadPoolExecutor 共享 JSContext（`EventTarget.addEventListener: Illegal invocation` 即信号），用 ProcessPoolExecutor+spawn，每 worker 独立 runtime/Session/完整链路。
+- 已验证案例模式（references/cases/signatures/）：xhs（X-s 签名：环境+signV2Init 函数注入）、jd-h5st、pdd-anti-content、qunar-bella、nmpa-md5-cookie、腾讯 TDC slider。骨架=顶部空凭据常量+CACHE_DIR+build_environment()+bootstrap stub（window/self/global 三别名+Node.prototype.appendChild 触发 onload+makeNode 最小 DOM+performance/MutationObserver stub）。
+- 脚本卫生：主 py 顶部空常量（`COOKIE_HEADER=""`），动态 cookie/token/sign 必须同 Session 链内生成；`js_reverse_cache/` 在运行工作目录不在 skill 目录。
+
+## NV8 Node 运行时（零依赖 Edge 模拟，离线确定性回放）
+- 定位：Node 进程内重建 Edge 表面原样跑目标站点 JS，**默认离线不出网，不做浏览器自动化**（无排版引擎，`offsetWidth`/`getBoundingClientRect` 只是近似）。需要真实渲染/CDP 证据→js-reverse Edge MCP 取证，固定素材交回 NV8 做离线复现。
+- 核心 API：`EdgeSandbox.create({page, limits:{timeoutMs:60000}})`（**首次创建约 20 秒，默认 5s 必超时**）；`evaluate()` 返回**结果信封** `{type, value}` 必须解包 `.value`（复杂值用 JSON.stringify 取回）；`networkRequests()`=协议恢复主产出（冻结快照按到达顺序）；`enableTrace()`+`watchApis(list)` 定位签名入口（trace 只记录兼容层调用，可能空数组，优先 watchApis 或让脚本把中间值挂 globalThis）；`openInspector()` 仅 child-process 后端支持断点。
+- Node 版本硬门：指纹敏感 22+；Window 枚举序逐位对齐 Chromium 需 24。
+- 三层采集链：RuntimeArtifact（冻结 canonical JSON，expiresAt 过期拒用）→ RequestPlan（纯变换无 IO，拿不到 socket/凭据）→ Collector（唯一网络出口，`policy.allowedOrigins` 白名单先于凭据注入）。管线件：`createPaginationScheduler`（自答游标+重复检测）+`createNdjsonResultSink({keyOf})` 显式去重+`createFileCheckpointStore` 断点续采+rateLimit/circuitBreaker（failureThreshold:5, resetTimeoutMs:30000）。策略错误（ORIGIN_NOT_ALLOWED）永不重试。
+
+## Akamai Bot Manager 协议还原
+- **判定先于动手**：Akamai 原生标记（`_abck`/`bm_sz`/`ak_bmsc`/`bm_s`/`bm_sc`/`sbsd_c`/`sec_cpt`/`sensor_data`/`/akam/13/pixel_*`）+独立佐证+browser-free 目标三条件齐才进协议还原；孤立 cookie 名/403/Reese84 字样都先走 trace 分诊。
+- **cookie 状态机**：document 下发种子→collector JS 下载→sensor POST 1/2/3 逐跳旋转 `_abck`/`bm_s`（POST 2 必须带 POST 1 响应的新 cookie——没镜像就重发旧种子=典型断因）；Pixel 支线（`/akam/13/*`）只更新 `ak_bmsc`。**记录 transition 表（req cookie hash→status→Set-Cookie names），transition 顺序本身就是协议**；绝不把侦察浏览器 cookie 种进最终 session。`_abck` 长度/短值不是成功判据，以 cookie transition+两次独立业务回放为准。
+- sensor_data 结构：三阶段 POST 顺序执行（`ajt` 字段差分 0.0/11.1/10.2，第三阶段加 `dsi`）；`din` 有序数组（屏幕/UA/语言/Gecko/时序/能力串）；`sww` 走 SharedWorker 须本机重采。加密 framing=种子取首个 HTML `bm_sz`+JSON 洗牌+可打印字符变换。SBSD/CPR body-VMP：`{"cpr_chlge":"true"}` 触发，115 信号滚动 hash。`sec_cpt` 是独立 verifier 状态机（flag 1→proof→flag 2→cp verification→flag 3→同 Session 业务重放）。
+- **transport 一致性铁律**：TLS impersonation 版本+UA 主版本+sec-ch-ua brands+sensor 内 UA+curl_cffi profile 必须同代（impersonate Chrome142+sensor 报 Chrome150=典型翻车）。业务 403 诊断顺序：①出口信誉（同节点浏览器手测）→②profile 代际（升级 curl_cffi 试最新 BrowserType）→③阶段数/cookie 旋转→④warmup XHR/CSRF→⑤表单序列化。body 体型分类：~400-550B 硬门/~4KB SBSD 软挑战/MB 级真成功。
+
+## Imperva/Incapsula Reese84
+- 特征：POST envelope 含 `solution.interrogation.p/st/sr/cr/og`；先发 `{"f":"gpc"}` 后发 solution；响应 `token/renewInSec/cookieDomain`；资源参数 `SWJIYLWA`/`SWKMTFSR`/`CWUDNSAI`；cookie `incap_ses_*`/`visid_incap_*`/`nlbi_*`/`___utmvc`。拦截页标记：`Pardon Our Interruption`。
+- 还原路径：纯 HTTP 骨架（GET 入口→发现随机 challenge JS→同 session 下载）→iv8 桥执行本轮 challenge→按证据最小补宿主→统一 UA/CH/Canvas/WebGL/curl_cffi 单一 baseline→token 按 cookieDomain 写回 session replay。GPC 被 `cf-mitigated: challenge` 拦时先解 Cloudflare edge admission。
+
+## 验证码协议逆向（captcha-reverse 蒸馏）
+**通用不变式=同轮状态固定**：challenge/session/图片/token/randomKey/PoW 配置必须与最终 verify 在同一轮会话，禁止跨轮拼接。验收=服务端最终响应（HTTP 200/图片 score/密文长度都不算）。失败调试用**控制变量单层替换法**：保存真实成功正样本→本地原样重放排除传输层→按协议所有权一次只换一层（data/w/token/telemetry），verify/token 一次性每个实验用 fresh challenge。
+
+| 家族 | 识别信号 | 关键参数/出口 |
+|---|---|---|
+| 极验 GT3 | `apiv6.geetest.com/gettype.php`/`get.php`/`ajax.php` | `gt/challenge/bg/slice/c/s`；成功 `validate\|jordan` |
+| 极验 GT4 | `/gcaptcha4.geetest.com/load`→`/verify` | `lot_number/pow_detail/payload/process_token`；`pow_msg=version\|bits\|hashfunc\|datetime\|captcha_id\|lot_number\|\|nonce`；`w`=AES-CBC-PKCS7(json, random16, iv全0)+RSA-PKCS1-v1_5(random16) hex 拼接（random16=secrets.token_hex(8)）；v1.9.7 有 `td`+`td_sign=HMAC-SHA256(lot_number, td)` |
+| 腾讯 TDC/TCaptcha | `cap_union_prehandle`/动态 `tdc.js`/`cap_union_new_verify`/`TDC.getData(true)` | `sess/sid/pow_cfg/tdc_path`；verify 带 `collect/tlg/eks/ans/pow_answer`；成功 `ticket+randstr` |
+| 网易易盾 | `c.dun.163.com/api/v3/get`→`/check`、`NECaptcha` | 动态 `cb/data/token/front/bg` |
+| 数美 | `captcha1.fengkongcloud.cn/ca/v1/register`→`/ca/v2/fverify`、`sm.js` | `organization/rid/captchaUuid`(时间戳+16随机)；fverify 用 DES+Base64 出 `ww/bb/vj/hq/wi/gq/vs` |
+| 阿里 V2/V3 | `InitCaptchaV2/V3`、`captcha-pro-open.aliyuncs.com` | FeiLin `DeviceConfig/deviceToken/Log2/Log3`；`T001`=成功 `F001/F025`=失败；`n/_rand/x5sec` 一次性 |
+| Vaptcha V4 | `VaptchaCore`/`/api/config/knock/validate` | `pow_start/salt/trajectory`、5x2 乱序图 |
+| 字节 VerifyCenter | `rmc.bytedance.com/verifycenter/captcha/v2`、`captcha.wasm` | `captchaBody/cyfreso/msToken/a_bogus` |
+| 天爱 TianAi | `captcha.tianai.cloud`/`/v2/api/open/captcha/generate` | `SLIDER_/CURVE3_/CONCAT_/JIGSAW_`、`data.shuffle.pos`、`__encrypt__`、cw.wasm |
+
+- **GT4 坐标映射（版本证据，禁跨站硬编码）**：v1.9.7 官方 Demo `scale=0.8876*min(bg_width,340)/bg_width`、`setLeft=round((gap_x-2)*scale)`、`userresponse=setLeft/scale+2`。缺口识别 `ddddocr.slide_match(fg, bg, simple_target=True)`（fg=滑块 bg=背景）；多候选分歧大弃轮重 load，不在同一 lot 扫坐标。
+- **轨迹两条已验证路线**：数美正弦式（`np.linspace(-pi/2,pi/2,20~30点)`+10-14px 超调回落+y 轻抖动+每步~100ms）；易盾贝塞尔（起点[4,0]，点数≈slider_x+25，时间从 132ms 起每步+50-80ms）。墙钟顺序 load<start<stop<verify 不可回填；等待用 remaining 模式 `sleep(max(0,passtime-elapsed))`。
+- **无感**：GT4 `risk_type=ai` 的 wPayload 无 setLeft/passtime/userresponse 只提交设备空值+PoW+GCT `biht`（从 gct_path 原始源码算，十进制字符串勿转 int）+gee_guard+em。腾讯无感 `click_verify` 的 TDC.setData 顺序不可乱：`{isNewEntry:1}`→trackerPayload→`{ft}`。
+- JSONP 解析勿写死 callback 名：`re.findall(r'sm_\d+\((.*?)\)', text)`（数美）、`__JSONP_.*?_\d\((.*?)\)`（易盾）。
+- 有 bundle 时的快速路径：离线暴露 webpack require 只执行 PoW 和 w 模块（模块号随 bundle 变化必须现场探针确认，v1.9.7 为 27/32，禁永久写死），不执行入口 UI 模块。
+
+## 验证码视觉训练（captcha-vision 蒸馏）
+- GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
+- nine 路线：Chinese-CLIP 伪标注起步（~1200 张原图/120 轮），提示图必须 question-repeat。
+- **ONNX 导出后需同图 parity+fresh 验收——实测 ONNX 分数分布与 PT 不一致导致成功率下降，默认入口仍用 .pt**。Windows 训练 WinError 1455 加 `--workers 0 --close-mosaic 0`。
+- 边界：协议链（/load→/verify、PoW、w、轨迹）归协议逆向；只有明确"模型/识别交付"才进视觉训练。
+
+## 微信小程序逆向（wechat-miniapp-reverse + WMPFDebugger 蒸馏）
+- **本机注册状态**：`miniapp-reverse` MCP 已注册启用（~/.zcode/cli/config.json，python 跑 `E:\YMBCC\spider-tools\WMPFDebugger\miniapp-reverse-mcp\run_mcp_server.py`，已带 env NO_PROXY=127.0.0.1,localhost 防回环被代理劫持；由 skill 的 tools/setup.py --only wmpf 安装）。依赖已装齐：cdp-use 1.4.5 + mcp 1.x（**全局 mcp 必须 <2**，2.x 把 FastMCP 改名 MCPServer 会 import 报错）。
+- **架构**：PC 微信小程序跑在 WeChatAppEx 进程（WMPF runtime），frida 注入 hook 后开两端口——**9421**（小程序 attach 口，必须有小程序连上才有回包）和 **62000**（CDP 代理口，单客户端：新连接以 close code 4000 顶掉旧连接，DevTools UI 与 MCP 互斥）。WMPFDebugger 完整工程在 `E:\YMBCC\spider-tools\WMPFDebugger\`（依赖 node_modules 已集成，勿再 yarn install）。
+- 启动：WMPFDebugger 服务脚本（`wmpf-debugger-service.ps1 -Action Start`）；ready 判据=`wmpf-debugger.log` 出现 `proxy server running`；服务必须在**小程序启动前**就绪；微信重启后 FridaSupervisor 自动重挂，已开小程序需冷启动一次。典型故障：端口 LISTENING 但 MCP 超时→9421 无连接（`netstat -ano | grep ":9421"` 查 ESTABLISHED）；回环被代理劫持→mcp.json 给 server 加 `env.NO_PROXY=127.0.0.1,localhost`。
+- **双 target**：AppService（逻辑层，网络请求所在，默认优先）/WebView（渲染层），`list_targets()`+`switch_target()`。
+- **三个致命默认值**：`search_in_sources` 的 `exclude_minified` 默认 true 会跳过压缩主包（小程序主包几乎全是单行压缩）→ 必须显式 false；`get_script_source` 读压缩文件必须 `offset+length` 滑窗（start_line/end_line 对单行无效）；`get_request_post_data` 默认 20000 字节截断。
+- 断点上下文：`break_on_xhr(url=...)`（片段尽量窄）或 `set_breakpoint_on_text`（只对函数体内具体语句）；`get_paused_info(include_scopes=true, max_scope_depth=...)` **默认 2 看不到深层闭包里的密钥**，按需调高/换 frame_index。辅助：`start/stop_cpu_profile`（JSVMP/签名热点）、`precise_coverage`（哪些脚本实际执行）、`get_websocket_messages`。
+- 收尾顺序：`resume_execution`→`remove_breakpoints(clear_all=true)`→`-Action Stop -LeaseToken`。
+- 与普通 Web 差异：不是浏览器（window.fetch/XHR hook 逻辑不适用）、DevTools 与 MCP 互斥、浏览器系 MCP 不能接管 WMPF target。
+- 内嵌微信浏览器页面调试：DevTools Protocol Monitor 里 `Target.getTargets`→复制 tab 的 targetId→`Target.attachToTarget`。
+
+## 证据与工程纪律（跨 skill 通用）
+- **Fixture A/B**：A=冻结 URL/query/body/headers/UA/时间戳/随机字节+期望输出；B=独立运行且至少改一个决定性输入（"只改期望输出的复制品不是独立证据"）。逐 primitive 移植，每步比对，存第一个分歧字节。
+- 产物目录：`js_reverse_cache/tasks/<task-id>/{task.json, handoff.json, network.jsonl, fixtures/, env/, report.md}`——在执行项目目录不在 skill 目录。
+- 敏感值红线：用户凭据写脚本顶部空常量（`COOKIE_HEADER=""`）本地填入，禁环境变量默认/写死源码；动态协议状态（cookie/token/sign/timestamp/challenge）必须同 Session 链内生成刷新。lease token/原始 cookie 不写 checkpoint。
+- 验收链：`py_compile` → 固定输入结构 parity → 真实请求业务 schema；**两次独立 fresh 成功才算交付**；`success:true` 只代表加载不代表业务通过。
+- 指纹本机重采：禁用他人 canvas/WebGL 缓存（sensor 可能 200 但业务 gate 拒）；单一 baseline（不混拼 UA/Cookie/screen/canvas/TLS 来源）。
+
+## js-reverse MCP 工具链（已注册本机可用，2026-12-15）
+- **本机注册状态**（~/.zcode/cli/config.json）：`js-reverse`=默认模式（系统 Chrome+Patchright）已启用；`js-reverse-cloak`=强反爬模式已启用；本体在 `E:\YMBCC\spider-tools\js-reverse-mcp\build\src\index.js`（由 skill 的 tools/setup.py 安装），CloakBrowser 146 二进制在 `E:\YMBCC\spider-tools\CloakBrowser-146\chrome.exe`（已传 --cloakBinaryPath 免 200MB 自动下载）。换机重装：`python tools/setup.py --only js-reverse && python tools/setup.py --only js-reverse-cloak && python tools/setup.py --only register`。
+- 定位：AI-native JS 逆向 MCP（22 工具：list_scripts/search_in_sources/save_script_source/set_breakpoint_on_text/break_on_xhr/get_request_initiator/get_websocket_messages/evaluate_script 支持断点 call frame 等），默认 Patchright 协议层 stealth+可选 `--cloak` 源码层（49 个 C++ patch）。
+- **双层反检测架构**：协议层（Patchright：不调 `Runtime.enable`/`Console.enable`、evaluate 走 isolated world、净化 launch args）+源码层（--cloak：navigator.webdriver/canvas/WebGL/audio/GPU/TLS 源码级 patch）。包装层零 JS 注入——**任何 Object.defineProperty 反检测 hack 本身就是检测信号**（descriptor 痕迹/非 [native code] 的 toString/Error.stack 泄露），reCAPTCHA/FingerprintJS 精确检查这些。
+- **CDP 静默导航**：页面加载期间不激活任何 CDP 域（风控 JS 实时探测 CDP 流量，看到 Network.requestWillBeSent 订阅即判机器人）→ 工作流=先导航过风控，再 `list_network_requests()` 激活 collectors，再 reload 捕获完整请求。导航级辅助：Google referer 默认、真实视口（viewport:null 关假 1280×720）、headed-only。
+- 模式选择：99% 场景默认模式（系统 Chrome+Patchright）；被 Turnstile/FingerprintJS/DataDome 拦才 `--cloak`；连 Google 服务/用已装扩展→默认模式（cloak 无 Web Store）。已有 CloakBrowser 传 `--cloakBinaryPath` 跳过 200MB 静默下载。
+- CDP 端口判别：`curl http://127.0.0.1:<port>/json/version` 返回含 webSocketDebuggerUrl 的 JSON=真 CDP；`Not Found`/401=厂商管理 API（AdsPower 50325 等）不是 CDP。
+- 已知残留泄露（Patchright/Scrapling 同样存在，勿 JS 层修）：chrome.runtime/chrome.app 为 undefined、Error.stack 含 isolated context 标记。
+- **跨 harness 迁移（2026-12-15 定稿）**：js-reverse-mcp 是标准 stdio MCP（node+入口脚本），任何 MCP host 通用。npm 有官方包（js-reverse-mcp@4.0.5，本机源码版 3.0.9）；`setup.py --only js-reverse` npm 安装，`setup.py --register <zcode|codex|claude-code|cursor>` 写对应配置：zcode=~/.zcode/cli/config.json、codex=~/.codex/config.toml（[mcp_servers.*] TOML 段）、claude-code=项目 .mcp.json（mcpServers 键）、cursor=~/.cursor/mcp.json。**ZCode Browser Bridge 扩展与 iab 内置浏览器是 ZCode 私有能力不随 skill 走**；换 harness 后浏览器控制走 js-reverse MCP 自带的 Playwright 管理 Chrome（等价）或 cloak.bat 9222 CDP。
+- **实弹战例（语雀解锁，2026-12-15）**：evaluate_script React 受控输入填密码+回车触发真实解锁 → list_network_requests 抓 `PUT /api/books/66856734/verify`（RSA 密文 body+verified_books Set-Cookie+x-csrf-token）→ search_in_sources 搜 `MIGf` 定位 common bundle RSA 公钥 → save_script_source 存 762KB bundle 提算法（时间戳前缀+100 字符分块）→ Python pycryptodome 复刻一次过。**显微镜用法三步：触发真实请求→抓包定位→源码提算法，之后生产全协议端。**
+
+## REA 通用逆向工作台（reverse-engineer-anything 概要）
+- `rea-agents` npm 包（207 工具），证据账本驱动（每结论标 observation/inference/unknown+引用 Evidence ID）：native 二进制（Ghidra/IDA 反编译伪代码 xref）、.NET、ASAR/Electron/JS 应用、APK（JADX）、固件（Binwalk）、WASM（WABT）、EVM 字节码、HAR/pcap、浏览器被动 CDP 观察。CLI：`npx -y rea-agents analyze-javascript-application <path> --json`。
+- 用途：当目标不是 live 网页而是已发布产物（桌面客户端/安装包/固件）时用它做静态/被动分析，与 web 协议链互补。
+
+## 实战速查（跨方法索引）
+- **选运行时后端**：纯算法能扣→直接 Python 复刻；JS 需执行→Node/VM（简单）或 iv8（Python 交付/lifecycle/timer/canvas/Worker 复杂面命中即直接 iv8 不试错）；Node 常驻采集管线→NV8；真实渲染/点击/CDP 证据→js-reverse Edge MCP；小程序→WMPF 62000；安卓→脱壳后 jadx+Frida/unidbg；iOS→砸壳后 Mach-O+Frida。
+- **协议家族分诊**：见 cookie/参数即知家族——`_abck`=Akamai、`reese84`+`incap_ses_*`=Imperva、`acw_sc__v2`=阿里 WAF、`x-s/X-s`（小红书）、`a_bogus/X-Bogus`（字节）、`h5st`（京东）、`anti_content`（拼多多）、`collect/eks`（腾讯 TDC）、`w`（极验）。未知/多层→trace 式分诊（先证明真实请求再定位）。
+- **大单页任务通用验收口径**：两次独立 fresh 成功+服务端业务响应为唯一判据+fixture 固定做回归。
+
+## Cloak-portable 便携启动器（142 版，E:\YMBCC\spider-tools\CloakBrowser-142-portable\，由 setup.py --only cloak-portable 安装）
+- **实测可用（2026-12-15）**：`cloak.bat [URL]` 启动 → 自动开 CDP 9222 → 配合 js-reverse-mcp 的 `--browserUrl http://127.0.0.1:9222` 接管。bat 内容要点：`CLOAK_NO_DEBUGGER=1`、`CLOAK_NET_LOG=cloak_net.log`（网络日志落本地）、`--remote-debugging-port=9222 --user-data-dir=<本地>userdata --no-sandbox --no-first-run --no-default-browser-check --disable-blink-features=AutomationControlled --fingerprint=20260629`（指纹种子固定值=身份可复现）。
+- **坑**：IPv6 环境下 DevTools 监听 `ws://[::1]:9222`（netstat 只显示 v4 时用 `curl http://[::1]:9222/json/version` 验证）；**9222 可能被用户自己的 Chrome 占用**（本机实测：用户日常 Chrome 的某个实例占着 127.0.0.1:9222），bat 会 bind 失败但仍打印"DevTools listening"——启动前先 `curl http://127.0.0.1:9222/json/version` 看响应是不是 Chrome/142（是别的版本=端口被占，换 `--remote-debugging-port=9223`）。
+- 与 `E:\YMBCC\spider-tools\CloakBrowser-146\` 二选一用：portable 版自带 cloak.bat 与独立 userdata（免安装便携），146 版走 js-reverse-cloak MCP 的 `--cloakBinaryPath`。
+
+## Android 逆向（android-skills 蒸馏，2026-12-15）
+- **全量资产**：`references/android-skills/`（1120安卓 skill 原包 34 文件：android-dynamic/android-recon/android-unpack/darwin-skill/protocol-signature-reverser/reverse-skill-evolver + 安卓可信设备注册.md + MANIFEST）+ `references/android/`（07 skill 蒸馏）。apk_protection_analyzer/enhanced_dexdump_runner/root_memory_extractor/unpack_orchestrator 四脚本在 scripts/。
+### APK 静态侦察
+- 基线先行：记 APK SHA-256/包名/版本、jadx/apktool 版本、设备 serial/ABI；产物固定 `projects/<target>/{apk,decompiled,capture,artifacts}`，非空不覆盖。
+- 反编译：`jadx.bat --deobf --show-bad-code -d <dir> <apk>`；**jadx 报错≠加固**，确认壳特征后才转脱壳。需精确 Manifest/smali 才 `apktool.bat d`。
+- 框架识别：`index.android.bundle/.hbc/libhermes.so`=RN；`libflutter.so+libapp.so`=Flutter；`libil2cpp.so+global-metadata.dat`=Unity（单文件只算候选）。
+- **网络栈分诊决定抓包路线**：okhttp3/Retrofit→常规代理；Cronet/TTNet/ANet/libtnet/libxquic→native 栈别堆 OkHttp hook，走 eCapture；Flutter 从 native TLS/serializer 观察签名。
+- 抓包治理：写代理前 `settings list global` 记 `http_proxy` 原值；恢复原值 put 回写、原本不存在则 delete（`get` 返回 null≠键不存在）；Android 14 系统 CA 在 Conscrypt APEX 路径写前备份写后核 hash；WebView forward 必须 `--no-rebind`，结束精确 remove。
+### 加固识别与脱壳
+- 形态判定四分支：磁盘 DEX 仅 Stub→**整体壳**（首选 Root 零注入内存 dump）；类在但 CodeItem 全 nop/return→**抽取壳**（FART/Youpk 执行覆盖+patch-back，验收=patch 后 fresh jadx 出非 nop 方法体）；maps 有大匿名可执行段搜不到 `dex\n`→360 VIP 抹 magic（按 header_size/endian 多字段扫描重建 magic/SHA-1/Adler32）；磁盘 `.text` 高熵→native 自解密（dump 段重建 ELF）。
+- 高 VA dump 的 offset 在 PC 端用 64 位计算，不在 Android shell 里做算术。侵入度从低到高：静态→Root 零注入→attach/spawn→Zygisk/重打包，低侵入够用不升级。
+- 验收门：退出码/文件名含 `dex_`/magic 存在都**不算成功**；必须 DEX 结构校验+全新目录 jadx 产出 Java。
+### Frida 动态插桩
+- Hook 点从窄到宽：request builder/signer → Java↔JNI 边界 → crypto 原语 → native 明文入口，不先广域 hook。
+- 反注入判因三步：无防护 App 同路径对照→目标稳定复现+logcat/tombstone→检测逻辑实际执行并通向处置。SIGKILL/server 崩≠反检测；同类失败连续 3 次即停。
+- Java hook 装上但业务降级→先撤钩做原版对照，证实 ART-hook 检测则转 native；native hook 一装就崩→改 Stalker/快照，地址一律记 module hash+offset。
+- **Gadget 免 root 三坑**：默认 Listen `on_load=wait` 卡启动≠反 Frida；库放进 APK≠已加载（必须有真实加载点）；Frida 17 自主脚本需 frida-java-bridge+frida-compile 打包，ABI 匹配实际进程。eCapture（无注入 TLS 明文）优先用于 Cronet/QUIC 强 pinning。
+### 协议签名三级交付
+- 决策树：标准常量+输入链清楚→纯算；算术展开→op list 提取；大 SO 状态依赖→frozen blob；BCF/FLA/MBA/VM→Unicorn/unidbg；随机混合→hook 原语重建；物理持有绑定→止损型 oracle（需止损决议）。
+- **unidbg 补环境**：固定 SO/hash/ABI/loader/JDK 版本；证明 JNI_OnLoad/RegisterNatives 真实执行；标准 AES 向量只作工具链自检，**必须与真机同版本输入输出向量对拍**才可当 oracle；出现重复 keystream/全零状态/固定错误分支即标 invalid。
+- **设备注册四级验收**：受理(HTTP 200/码 0)→入库(下发稳定设备 ID)→信任(无挑战/评分过)→业务(账号可见)，前级不推后级。身份三形态：客户端合成（断网可生成）/服务端下发（响应有同值）/混合（段表拆解）。冻结簇：同一会话跨载体字段须逐字节全等，只改一份是常见自伤；码龄是独立变量。Play Integrity：Standard 记 requestHash，Classic 记 nonce，**重复解码同一 token 会致 verdict 清空**；Key Attestation 区分 attestationSecurityLevel 与 keyMintSecurityLevel。
+- 预算：线上同字节累计 3 次即停；离线 HMAC 候选连败 10 个即停转静态/动态提取。
+### 重打包
+- 顺序铁律：`apktool d`→最小修改→`apktool b`→`zipalign -P 16 -v 4`→`apksigner sign`→`verify`；**签后不再写入**（追加成员/重对齐都要重新验签）；v4 `.idsig` 依赖 v2/v3。首次用某工具先做无改动往返对照。
+- split 集合：包名/versionCode/签名证书必须全一致，不能与原签混装。**重签即身份变化**：Android 8+ SSAID 按签名密钥作用域，原注册与会话不自动继承。
+### 高频坑速记
+- TCP segment/PSH/一次 recv 都不是消息边界；高熵≠已加密（先排除压缩/编码）；RSA 密文每次不同=随机填充正常（验明文结构不追密文相等）；403≠封 IP；检测到 root 但业务正常=检测未被消费；新安装标识发出但响应回旧 ID=服务端 rebind（比对响应 ID 而非本地存储）；x86_64 模拟器死磕 arm64 壳是死路。
+
+## iOS 逆向（ios-reverser-skills 蒸馏，2026-12-15）
+- **全量资产**：`references/ios-reverser/ios-reverser-skills-portable-20261118/`（原包知识部分 1240 文件 19MB：`mcp/`=4 个 MCP server 源码 frida-/ida-pro-/ios-device- 等；`projects/`=**29 个 App 实战逆向项目**（tiktok 277 文件/xhs×3/soda_music 164/抖音41/pdd/得物/blued/kuaishou...含砸壳脚本+frida 脚本+分析笔记）；`frida-mod/`=Frida 私改版探针；setup.ps1/verify_bundle.py/MANIFEST）。runtime+wheels（174MB）不入 skill，`setup.py --only ios-runtime` 从 GitHub Release 拉或直接 `pip install frida unicorn av`。
+### 连真机与拉 IPA
+- usbmux：`.venv` 的 tidevice list 出 UDID 即通；空列表先 `sc query "Apple Mobile Device Service"`，STOPPED 则 `net start`。frida 用项目 `.venv` 的 17.15.3（全局 16.5.9 会 ProtocolError）。
+- App 定位：`find /var/containers/Bundle/Application -name "*.app"` + `plutil -p Info.plist`。
+- **cryptid 判定**：读 Mach-O 头 `LC_ENCRYPTION_INFO_64`（cmd=0x2C）的 cryptid=1→砸壳；**cryptid=0 不证明已解密**（须按原加密区间字节验收）；注意部分加密（有 App cryptsize 仅 4096）。
+### FairPlay 砸壳
+- **首选手工 frida 内存 dump（纯原生 JS）**：按 LC 的 cryptoff/cryptsize dump，勿整段 `__TEXT`。运行时地址做 segment 映射：`runtime = module.base + (segment.vmaddr - __TEXT.vmaddr) + (cryptoff - segment.fileoff)`，仅 `__TEXT.fileoff=0` 时可 `base+cryptoff` 快路径。FAT 文件写回点=`slice_file_base + cryptoff`，同 slice cryptid 改 0。
+- bfdecrypt 备选（OTA 后 `/var/jb` 可能空，先 apt 装+respring）；frida-ios-dump/bagbak/dumpdecrypted 已弃用（ObjC bridge/版本墙/rootless 无 /bin/sh）。
+- 验收：输出与读取缓冲逐字节一致+原加密区间可反汇编+记 build/SHA-256/slice。**主二进制砸完还要扫 PlugIns/*.appex、Frameworks/**（有 App 3 个 appex 漏砸的实锤案例）。
+- dyld_shared_cache 抽系统库：`ipsw dyld extract dyld_shared_cache_arm64 /usr/lib/libcommonCrypto.dylib`。
+### Mach-O 静态分析
+- class-dump/dsdump 弃用（win32 无二进制/无 Swift metadata 且假成功）；ObjC 用设备端 `jtool2 -d objc`；Swift 走 IDA+`strings -a | grep "^_\$s"` mangled 符号+`__swift5_types` 交叉。
+- `ldid -e` 提 entitlements；ATS/deeplink 只算线索须关联真实流量。NSKeyedArchiver 离线解析保留 `$objects` 索引与 UID 引用边不递归展开。
+### Frida 对抗（本机魔改 agent 无 ObjC bridge）
+- **硬事实**：魔改 Frida agent 是 QuickJS-only，`ObjC.available` 恒 false，frida-objc-bridge 也救不了；`Memory.readByteArray` 已移除（用 `ptr.readByteArray(n)`）；全局符号用 `Module.getGlobalExportByName`。
+- **替代法**：已知类/selector 用 `objc_getClass`+`sel_registerName`+`class_getInstanceMethod`+`method_setImplementation` 定点换 IMP（保存原 IMP，未知调用回原实现）。禁全量 objc_copyClassList、禁 JS NativeCallback 手搓异步 block（跨线程回调可崩）。
+- **spawn vs 晚 attach**：需保留注册/密钥/session 时最窄 attach，失败不自动 spawn；有 App 早 attach 60-90s 被杀，**晚 attach ≥45s+最小原生 IMP swizzle** 实测可行；spawn 后模块未加载用 setInterval 延迟补钩（3s×40）。
+- **抓包优先级**：①hook 系统 `libboringssl.dylib` SSL_read/SSL_write+App 自带 TLS 库（离线解 HPACK）→②QUIC 不回落 UDP 阻断，沿 write(UDP) 回溯加密前请求对象→③Network.framework 钩 `nw_connection_start`+`nw_endpoint_get_hostname`（**a0 才是 endpoint**，对 a1 调 hostname 会 0x8BADF00D 被杀）→④代理+CA+绕 pinning 仅兜底。Pinning 绕过首选纯原生 hook `SecTrustEvaluateWithError`。
+- 反检测特征：线程名（gum-js-loop/gmain）、路径（frida-server、/var/jb、Cydia）、sysctl P_TRACED；对抗 hook stat/open/access。`Thread.backtrace(FUZZY)` 有 App 必崩（改 HWBP+手读 fp 链）；混淆 dispatcher 邻近 Interceptor 失败→硬件断点。
+### 签名谱系
+- 每个动态参数先分：①客户端计算/②设备安装态/③上游下发（**上游下发≠透传**）；「已还原」=谱系零空洞+≥3 组逐字节对拍。
+- App Attest（generateKey/attestKey/generateAssertion）与 DeviceCheck 分开定位；Keychain 数据项≠Secure Enclave 私钥；私钥不可导出≠不能签名。
+- 标准算法 hook 点：`CCCrypt`（op/alg/keyLength，key 不解引用）/`CCHmac`（alg,key,keyLen,data,dataLen 参数序）；白盒/CFF/字节码 VM→unicorn arm64 裸函数（代码页用文件、`__DATA` 用运行期 rebase 快照，全闭包 BFS 会杀 App 需 on-demand 分页）。高熵 100% 匹配可能是密钥调度缓冲假密文。
+- 算法对仍被拒→分层判因（传输 JA3/JA4、body 容器类型/顺序/编码、前置 Challenge、设备状态）——通道指纹≠算法墙。
+### 关键坑速记
+- 加密区间外可读≠已解密；旧 build 偏移套新 IPA 必错（偏移绑 build）；字段对但 body 容器错（dict≠有序 KV）；同一请求同字节最多 3 次不随换工具重置；IDA 多实例不粘需串行+server_health+字符串地标防张冠李戴。

@@ -1,0 +1,320 @@
+{
+ "ts": "20260922_200637",
+ "target": "com.apple.Preferences",
+ "stealth": "v2",
+ "pid": 6153,
+ "vectors": {
+  "thread_names": {
+   "exposed": false,
+   "detail": {
+    "threads": 2,
+    "critical": [],
+    "renamed": [],
+    "note": "主判定=pthread_getname_np 路径(真实检测器用法);thread_info 原始值见 all",
+    "all": [
+     {
+      "port": 259,
+      "name": "<kr0>",
+      "at1c": "",
+      "namePthread": ""
+     },
+     {
+      "port": 3843,
+      "name": "<kr0>",
+      "at1c": "",
+      "namePthread": ""
+     }
+    ]
+   }
+  },
+  "vm_regions": {
+   "exposed": false,
+   "detail": {
+    "regions": 185,
+    "rxTotal": 15,
+    "anonRx": 0,
+    "trampSuspects": 0,
+    "samples": []
+   }
+  },
+  "dyld_images": {
+   "exposed": false,
+   "detail": {
+    "images": 877,
+    "hits": []
+   }
+  },
+  "mem_scan": {
+   "exposed": false,
+   "detail": {
+    "regionsScanned": 191,
+    "vmReadFail": 0,
+    "hitCount": 0,
+    "hits": []
+   }
+  },
+  "mach_ports": {
+   "exposed": false,
+   "detail": {
+    "hits": []
+   }
+  },
+  "tcp_ports": {
+   "exposed": true,
+   "detail": {
+    "open": [
+     {
+      "port": 27045,
+      "state": "open"
+     },
+     {
+      "port": 22,
+      "state": "open"
+     }
+    ]
+   }
+  },
+  "ptrace": {
+   "exposed": false,
+   "detail": {
+    "denyRet": "0",
+    "attachRet": "-1",
+    "syscallPathRet": "-1",
+    "note": "exposed 固定 false;数值供 stealth 前后对照(stealth 后 deny/syscall 应 0,attach 应 -1)"
+   }
+  },
+  "sysctl": {
+   "exposed": false,
+   "detail": {
+    "kr": -1,
+    "errno": 2,
+    "pflag": null,
+    "note": "KERN_PROC 被沙箱封锁(errno=2)——iOS 上非有效反调试向量,记 info"
+   }
+  },
+  "exception_ports": {
+   "exposed": false,
+   "detail": {
+    "kr": 0,
+    "count": 2,
+    "handlers": [
+     {
+      "mask": "0x7e",
+      "handler": 0
+     },
+     {
+      "mask": "0x380",
+      "handler": 0
+     }
+    ],
+    "note": "对照组(空脚本)同 iOS 默认 count=2 handler=0;仅当 frida exceptor 装真实端口(HWBP/Stalker)才暴露"
+   }
+  },
+  "env_path": {
+   "exposed": false,
+   "detail": {
+    "dyldInsert": null,
+    "existing": []
+   }
+  },
+  "_info": {
+   "scriptRuntime": "QJS",
+   "modCount": 878,
+   "agentInModules": false
+  },
+  "backtrace": {
+   "exposed": false,
+   "detail": {
+    "total": 3,
+    "fridaFrames": 0,
+    "sample": [
+     "<anonymous>",
+     "libsystem_pthread.dylib",
+     "libsystem_pthread.dylib"
+    ]
+   }
+  }
+ },
+ "raw_messages": [
+  [
+   "stealth",
+   {
+    "t": "stealth_ready",
+    "v": 2,
+    "hooked": [
+     "pthread_getname_np",
+     "thread_info",
+     "task_threads",
+     "mach_vm_region_recurse",
+     "vm_region_recurse_64",
+     "mach_vm_region",
+     "vm_region_64",
+     "vm_read",
+     "vm_read_overwrite",
+     "stat",
+     "stat64",
+     "lstat",
+     "lstat64",
+     "access",
+     "faccessat",
+     "open",
+     "opendir",
+     "fopen",
+     "readlink",
+     "realpath",
+     "openat",
+     "fstatat",
+     "fstatat64",
+     "sysctl",
+     "sysctlbyname",
+     "ptrace",
+     "task_get_exception_ports(default-spoof)",
+     "getenv"
+    ],
+    "stats": {
+     "hiddenThreads": 5,
+     "hiddenRx": 39,
+     "imageRx": 877
+    }
+   }
+  ],
+  [
+   "canary",
+   {
+    "t": "canary",
+    "vectors": {
+     "thread_names": {
+      "exposed": false,
+      "detail": {
+       "threads": 2,
+       "critical": [],
+       "renamed": [],
+       "note": "主判定=pthread_getname_np 路径(真实检测器用法);thread_info 原始值见 all",
+       "all": [
+        {
+         "port": 259,
+         "name": "<kr0>",
+         "at1c": "",
+         "namePthread": ""
+        },
+        {
+         "port": 3843,
+         "name": "<kr0>",
+         "at1c": "",
+         "namePthread": ""
+        }
+       ]
+      }
+     },
+     "vm_regions": {
+      "exposed": false,
+      "detail": {
+       "regions": 185,
+       "rxTotal": 15,
+       "anonRx": 0,
+       "trampSuspects": 0,
+       "samples": []
+      }
+     },
+     "dyld_images": {
+      "exposed": false,
+      "detail": {
+       "images": 877,
+       "hits": []
+      }
+     },
+     "mem_scan": {
+      "exposed": false,
+      "detail": {
+       "regionsScanned": 191,
+       "vmReadFail": 0,
+       "hitCount": 0,
+       "hits": []
+      }
+     },
+     "mach_ports": {
+      "exposed": false,
+      "detail": {
+       "hits": []
+      }
+     },
+     "tcp_ports": {
+      "exposed": true,
+      "detail": {
+       "open": [
+        {
+         "port": 27045,
+         "state": "open"
+        },
+        {
+         "port": 22,
+         "state": "open"
+        }
+       ]
+      }
+     },
+     "ptrace": {
+      "exposed": false,
+      "detail": {
+       "denyRet": "0",
+       "attachRet": "-1",
+       "syscallPathRet": "-1",
+       "note": "exposed 固定 false;数值供 stealth 前后对照(stealth 后 deny/syscall 应 0,attach 应 -1)"
+      }
+     },
+     "sysctl": {
+      "exposed": false,
+      "detail": {
+       "kr": -1,
+       "errno": 2,
+       "pflag": null,
+       "note": "KERN_PROC 被沙箱封锁(errno=2)——iOS 上非有效反调试向量,记 info"
+      }
+     },
+     "exception_ports": {
+      "exposed": false,
+      "detail": {
+       "kr": 0,
+       "count": 2,
+       "handlers": [
+        {
+         "mask": "0x7e",
+         "handler": 0
+        },
+        {
+         "mask": "0x380",
+         "handler": 0
+        }
+       ],
+       "note": "对照组(空脚本)同 iOS 默认 count=2 handler=0;仅当 frida exceptor 装真实端口(HWBP/Stalker)才暴露"
+      }
+     },
+     "env_path": {
+      "exposed": false,
+      "detail": {
+       "dyldInsert": null,
+       "existing": []
+      }
+     },
+     "_info": {
+      "scriptRuntime": "QJS",
+      "modCount": 878,
+      "agentInModules": false
+     },
+     "backtrace": {
+      "exposed": false,
+      "detail": {
+       "total": 3,
+       "fridaFrames": 0,
+       "sample": [
+        "<anonymous>",
+        "libsystem_pthread.dylib",
+        "libsystem_pthread.dylib"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ ]
+}

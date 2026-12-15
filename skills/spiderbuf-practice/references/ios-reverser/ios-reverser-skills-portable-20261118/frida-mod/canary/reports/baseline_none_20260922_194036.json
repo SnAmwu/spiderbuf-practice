@@ -1,0 +1,432 @@
+{
+ "ts": "20260922_194036",
+ "target": "com.apple.Preferences",
+ "stealth": "none",
+ "pid": 5570,
+ "vectors": {
+  "thread_names": {
+   "exposed": true,
+   "detail": {
+    "threads": 7,
+    "critical": [
+     "\u0010¤",
+     "#\u000b"
+    ],
+    "renamed": [
+     "ØS\u0001",
+     "Ðf\u0005",
+     "Ðp-"
+    ],
+    "all": [
+     {
+      "port": 259,
+      "name": "w",
+      "at1c": "",
+      "namePthread": ""
+     },
+     {
+      "port": 3331,
+      "name": "P7¾",
+      "at1c": "\u0001",
+      "namePthread": ""
+     },
+     {
+      "port": 3079,
+      "name": "ØS\u0001",
+      "at1c": "\u0001",
+      "namePthread": "pool-workerq"
+     },
+     {
+      "port": 4359,
+      "name": "\u0010¤",
+      "at1c": "\u0001",
+      "namePthread": "gmain"
+     },
+     {
+      "port": 4615,
+      "name": "Ðf\u0005",
+      "at1c": "\u0001",
+      "namePthread": "pool-corea"
+     },
+     {
+      "port": 4103,
+      "name": "#\u000b",
+      "at1c": "\u0001",
+      "namePthread": "gdbus"
+     },
+     {
+      "port": 3843,
+      "name": "Ðp-",
+      "at1c": "",
+      "namePthread": "ios-ui-loop"
+     }
+    ]
+   }
+  },
+  "vm_regions": {
+   "exposed": true,
+   "detail": {
+    "regions": 134,
+    "rxTotal": 21,
+    "anonRx": 21,
+    "trampSuspects": 5,
+    "samples": [
+     {
+      "addr": "4298358784",
+      "size": "81920",
+      "magic": "0xfeedfacf"
+     },
+     {
+      "addr": "4299866112",
+      "size": "16384",
+      "magic": "0xf94003f1"
+     },
+     {
+      "addr": "4299882496",
+      "size": "49152",
+      "magic": "0xfeedfacf"
+     },
+     {
+      "addr": "4300423168",
+      "size": "131072",
+      "magic": "0xfeedfacf"
+     },
+     {
+      "addr": "4300554240",
+      "size": "16384",
+      "magic": "0xaa0003f3"
+     },
+     {
+      "addr": "4300570624",
+      "size": "245760",
+      "magic": "0xd2800016"
+     },
+     {
+      "addr": "4311744512",
+      "size": "16384",
+      "magic": "0xa9bf7bfd"
+     },
+     {
+      "addr": "4311826432",
+      "size": "16384",
+      "magic": "0x1014010"
+     }
+    ]
+   }
+  },
+  "dyld_images": {
+   "exposed": false,
+   "detail": {
+    "images": 877,
+    "hits": []
+   }
+  },
+  "mem_scan": {
+   "exposed": null,
+   "detail": {
+    "err": "TypeError: not a function"
+   }
+  },
+  "mach_ports": {
+   "exposed": false,
+   "detail": {
+    "hits": []
+   }
+  },
+  "tcp_ports": {
+   "exposed": true,
+   "detail": {
+    "open": [
+     {
+      "port": 27045,
+      "state": "open"
+     },
+     {
+      "port": 22,
+      "state": "open"
+     }
+    ]
+   }
+  },
+  "ptrace": {
+   "exposed": false,
+   "detail": {
+    "denyRet": "0",
+    "attachRet": "-1",
+    "syscallPathRet": "-1",
+    "note": "exposed 固定 false;数值供 stealth 前后对照(stealth 后 deny/syscall 应 0,attach 应 -1)"
+   }
+  },
+  "sysctl": {
+   "exposed": false,
+   "detail": {
+    "kr": -1,
+    "errno": 2,
+    "pflag": null,
+    "note": "KERN_PROC 被沙箱封锁(errno=2)——iOS 上非有效反调试向量,记 info"
+   }
+  },
+  "exception_ports": {
+   "exposed": false,
+   "detail": {
+    "kr": 0,
+    "count": 2,
+    "handlers": [
+     {
+      "mask": "0x7e",
+      "handler": 0
+     },
+     {
+      "mask": "0x380",
+      "handler": 0
+     }
+    ]
+   }
+  },
+  "env_path": {
+   "exposed": true,
+   "detail": {
+    "dyldInsert": "/usr/lib/systemhook.dylib",
+    "existing": [
+     "/var/jb",
+     "/var/jb/usr/sbin/systemagentd",
+     "/var/jb/usr/lib/frida-2.0/coreservice.dylib"
+    ]
+   }
+  },
+  "_info": {
+   "scriptRuntime": "QJS",
+   "modCount": 878,
+   "agentInModules": true
+  },
+  "backtrace": {
+   "exposed": false,
+   "detail": {
+    "total": 3,
+    "fridaFrames": 0,
+    "sample": [
+     "<anonymous>",
+     "libsystem_pthread.dylib",
+     "libsystem_pthread.dylib"
+    ]
+   }
+  }
+ },
+ "raw_messages": [
+  [
+   "canary",
+   {
+    "t": "canary",
+    "vectors": {
+     "thread_names": {
+      "exposed": true,
+      "detail": {
+       "threads": 7,
+       "critical": [
+        "\u0010¤",
+        "#\u000b"
+       ],
+       "renamed": [
+        "ØS\u0001",
+        "Ðf\u0005",
+        "Ðp-"
+       ],
+       "all": [
+        {
+         "port": 259,
+         "name": "w",
+         "at1c": "",
+         "namePthread": ""
+        },
+        {
+         "port": 3331,
+         "name": "P7¾",
+         "at1c": "\u0001",
+         "namePthread": ""
+        },
+        {
+         "port": 3079,
+         "name": "ØS\u0001",
+         "at1c": "\u0001",
+         "namePthread": "pool-workerq"
+        },
+        {
+         "port": 4359,
+         "name": "\u0010¤",
+         "at1c": "\u0001",
+         "namePthread": "gmain"
+        },
+        {
+         "port": 4615,
+         "name": "Ðf\u0005",
+         "at1c": "\u0001",
+         "namePthread": "pool-corea"
+        },
+        {
+         "port": 4103,
+         "name": "#\u000b",
+         "at1c": "\u0001",
+         "namePthread": "gdbus"
+        },
+        {
+         "port": 3843,
+         "name": "Ðp-",
+         "at1c": "",
+         "namePthread": "ios-ui-loop"
+        }
+       ]
+      }
+     },
+     "vm_regions": {
+      "exposed": true,
+      "detail": {
+       "regions": 134,
+       "rxTotal": 21,
+       "anonRx": 21,
+       "trampSuspects": 5,
+       "samples": [
+        {
+         "addr": "4298358784",
+         "size": "81920",
+         "magic": "0xfeedfacf"
+        },
+        {
+         "addr": "4299866112",
+         "size": "16384",
+         "magic": "0xf94003f1"
+        },
+        {
+         "addr": "4299882496",
+         "size": "49152",
+         "magic": "0xfeedfacf"
+        },
+        {
+         "addr": "4300423168",
+         "size": "131072",
+         "magic": "0xfeedfacf"
+        },
+        {
+         "addr": "4300554240",
+         "size": "16384",
+         "magic": "0xaa0003f3"
+        },
+        {
+         "addr": "4300570624",
+         "size": "245760",
+         "magic": "0xd2800016"
+        },
+        {
+         "addr": "4311744512",
+         "size": "16384",
+         "magic": "0xa9bf7bfd"
+        },
+        {
+         "addr": "4311826432",
+         "size": "16384",
+         "magic": "0x1014010"
+        }
+       ]
+      }
+     },
+     "dyld_images": {
+      "exposed": false,
+      "detail": {
+       "images": 877,
+       "hits": []
+      }
+     },
+     "mem_scan": {
+      "exposed": null,
+      "detail": {
+       "err": "TypeError: not a function"
+      }
+     },
+     "mach_ports": {
+      "exposed": false,
+      "detail": {
+       "hits": []
+      }
+     },
+     "tcp_ports": {
+      "exposed": true,
+      "detail": {
+       "open": [
+        {
+         "port": 27045,
+         "state": "open"
+        },
+        {
+         "port": 22,
+         "state": "open"
+        }
+       ]
+      }
+     },
+     "ptrace": {
+      "exposed": false,
+      "detail": {
+       "denyRet": "0",
+       "attachRet": "-1",
+       "syscallPathRet": "-1",
+       "note": "exposed 固定 false;数值供 stealth 前后对照(stealth 后 deny/syscall 应 0,attach 应 -1)"
+      }
+     },
+     "sysctl": {
+      "exposed": false,
+      "detail": {
+       "kr": -1,
+       "errno": 2,
+       "pflag": null,
+       "note": "KERN_PROC 被沙箱封锁(errno=2)——iOS 上非有效反调试向量,记 info"
+      }
+     },
+     "exception_ports": {
+      "exposed": false,
+      "detail": {
+       "kr": 0,
+       "count": 2,
+       "handlers": [
+        {
+         "mask": "0x7e",
+         "handler": 0
+        },
+        {
+         "mask": "0x380",
+         "handler": 0
+        }
+       ]
+      }
+     },
+     "env_path": {
+      "exposed": true,
+      "detail": {
+       "dyldInsert": "/usr/lib/systemhook.dylib",
+       "existing": [
+        "/var/jb",
+        "/var/jb/usr/sbin/systemagentd",
+        "/var/jb/usr/lib/frida-2.0/coreservice.dylib"
+       ]
+      }
+     },
+     "_info": {
+      "scriptRuntime": "QJS",
+      "modCount": 878,
+      "agentInModules": true
+     },
+     "backtrace": {
+      "exposed": false,
+      "detail": {
+       "total": 3,
+       "fridaFrames": 0,
+       "sample": [
+        "<anonymous>",
+        "libsystem_pthread.dylib",
+        "libsystem_pthread.dylib"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ ]
+}

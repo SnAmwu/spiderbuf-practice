@@ -1,0 +1,35 @@
+---
+description: 项目长期记忆索引（与 .claude/memory 同步，任务相关时必读对应条目）
+alwaysApply: true
+---
+
+# 项目记忆（`.claude/memory/` 为准）
+
+详细条目在 `.claude/memory/`。`.zcode/memory` 是同一目录的 junction。先读取当前任务对应的 `.claude/skills/<skill>/SKILL.md`，再按需查相关记忆；历史案例不覆盖当前 Skill 的分诊、保留状态和验收门。不要再加 `.cursor/memory` 以免重复灌入，勿把历史机器状态当成当前探测结果。
+
+历史索引是检索候选，不是操作许可或完成判官。跨客户端复用按根 CLAUDE 的历史证据准入；同一原文的导入副本不增加证据强度，时间较新不自动推翻旧实验。仅本轮允许时读取稳定副本，不打开/修复活跃会话数据库。当前未覆盖的来源须明列。
+
+## 索引（操作高频）
+
+- `history-lessons-20261025.md` — 跨客户端覆盖、项目实战经验与未解边界的离线综合；原始证据仍须按版本复核
+- `ios-device-profile.md` — **iPhone X / iOS 16.7.15 / palera1n rootless**（2026-10-16 起；旧 7 Plus 已退役）/ frida 全源码 `coreservd@27045`（daemon `re.coreload.svc2`，旧名 systemagentd 已废；换 server 必须路径+label 双轮换）；换机依据见 `projects/tiktok/docs/NEWDEV_IPHONEX.md`
+- `ios-device-toolset.md` — 2026-08-11 OTA 清空 `/var/jb` 后重装；bfdecrypt/jtool2 等可能未装
+- `ios-toolchain-venv.md` — 只用项目 `.venv` frida 17.15.3
+- `modded-frida-deployed.md` — 只连 27045；**禁** `--set-default` 抢 27042
+- `modded-frida-no-objc-bridge.md` — 无 ObjC bridge；按 ios-dynamic 选原生 Interceptor、runtime C API 等最窄观察边界
+- `ios-mcp-ssh-jailbreak-dependency.md` — 历史 SSH 故障；当前先区分连接、鉴权、越狱与 openssh，证实缺口且范围允许才恢复
+- `frida-root-shell-bypass.md` — `ios_setup_auth` = mobile + sudo 推公钥
+- `windows-amds-flap-zombie-relay.md` — 历史 AMDS/relay 故障；当前连接身份、超时与恢复按 ios-recon/ios-dynamic，不因 hang 自动重启服务
+- `ios-frida-attach-suspend-quirk.md` — 历史 attach 超时案例；按 ios-dynamic 归因，保留会话，不自动 spawn
+- `frida-capture-fail-suspect-antidetect.md` — 历史抓包失败案例；先查工具、API、地址、线程、生命周期与观测层，失败不直接证明反检测
+- `ios-boringssl-h2-capture-method.md` — hook 系统 libboringssl + 离线 HPACK
+- `ida-mcp-parallel-instance-drift.md` — 禁并行 decompile；`select_instance` 不粘
+- `reverse-principles-v2.md` — 全局操作准则；同字节重试上限与归因程序
+- `reverse-signature-principles.md` — 历史签名分类；当前注册谱系、依赖与离线/业务判官以 ios-protocol-signature 为准
+- `ios-only-no-android.md` — 本仓库只动 iOS
+- `claude-zcode-memory-sync-procedure.md` — 用户目录只作增量来源
+- `cursor-context-bloat-and-encoding.md` — 历史上下文/编码问题；当前 alwaysApply 薄入口加载 CLAUDE.md，协议 Rule 按需引用现行 Skill
+
+完整索引：`.claude/memory/MEMORY.md`
+
+全局凭据（Apple ID 等）仅在用户 `~/.claude/`，**勿写入仓库**。历史条目可能含设备或会话敏感材料，不在规则、报告或新示例中复述；仅提取必要的脱敏结论与定位。

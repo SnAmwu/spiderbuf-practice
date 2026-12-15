@@ -1,0 +1,7 @@
+{
+  "enabledMcpjsonServers": [
+    "frida-mcp",
+    "ida-pro-mcp",
+    "ios-device"
+  ]
+}

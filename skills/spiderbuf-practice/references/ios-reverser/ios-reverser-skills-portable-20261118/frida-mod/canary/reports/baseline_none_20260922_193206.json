@@ -1,0 +1,218 @@
+{
+ "ts": "20260922_193206",
+ "target": "com.apple.Preferences",
+ "stealth": "none",
+ "pid": 5370,
+ "vectors": {
+  "thread_names": {
+   "exposed": null,
+   "detail": {
+    "err": "Error: can't decode byte 0xde in position 1"
+   }
+  },
+  "vm_regions": {
+   "exposed": false,
+   "detail": {
+    "regions": 0,
+    "rxTotal": 0,
+    "anonRx": 0,
+    "trampSuspects": 0,
+    "samples": []
+   }
+  },
+  "dyld_images": {
+   "exposed": false,
+   "detail": {
+    "images": 877,
+    "hits": []
+   }
+  },
+  "mem_scan": {
+   "exposed": false,
+   "detail": {
+    "regionsScanned": 0,
+    "vmReadFail": 0,
+    "hits": [],
+    "hitCount": 0
+   }
+  },
+  "mach_ports": {
+   "exposed": false,
+   "detail": {
+    "hits": []
+   }
+  },
+  "tcp_ports": {
+   "exposed": true,
+   "detail": {
+    "open": [
+     {
+      "port": 27042,
+      "state": "open"
+     },
+     {
+      "port": 27045,
+      "state": "open"
+     }
+    ]
+   }
+  },
+  "ptrace": {
+   "exposed": false,
+   "detail": {
+    "denyRet": "0",
+    "attachRet": "-1",
+    "syscallPathRet": "-1",
+    "note": "exposed=false 固定;数值供 stealth 对照"
+   }
+  },
+  "sysctl": {
+   "exposed": true,
+   "detail": {
+    "kr": -1,
+    "pflag": "-1",
+    "traced": true
+   }
+  },
+  "exception_ports": {
+   "exposed": false,
+   "detail": {
+    "kr": 4,
+    "count": -1
+   }
+  },
+  "env_path": {
+   "exposed": true,
+   "detail": {
+    "dyldInsert": "/usr/lib/systemhook.dylib",
+    "existing": [
+     "/var/jb",
+     "/var/jb/usr/sbin/systemagentd",
+     "/var/jb/usr/lib/frida-2.0/coreservice.dylib"
+    ]
+   }
+  },
+  "backtrace": {
+   "exposed": false,
+   "detail": {
+    "total": 3,
+    "fridaFrames": 0,
+    "sample": [
+     "<anonymous>",
+     "libsystem_pthread.dylib",
+     "libsystem_pthread.dylib"
+    ]
+   }
+  }
+ },
+ "raw_messages": [
+  [
+   "canary",
+   {
+    "t": "canary",
+    "vectors": {
+     "thread_names": {
+      "exposed": null,
+      "detail": {
+       "err": "Error: can't decode byte 0xde in position 1"
+      }
+     },
+     "vm_regions": {
+      "exposed": false,
+      "detail": {
+       "regions": 0,
+       "rxTotal": 0,
+       "anonRx": 0,
+       "trampSuspects": 0,
+       "samples": []
+      }
+     },
+     "dyld_images": {
+      "exposed": false,
+      "detail": {
+       "images": 877,
+       "hits": []
+      }
+     },
+     "mem_scan": {
+      "exposed": false,
+      "detail": {
+       "regionsScanned": 0,
+       "vmReadFail": 0,
+       "hits": [],
+       "hitCount": 0
+      }
+     },
+     "mach_ports": {
+      "exposed": false,
+      "detail": {
+       "hits": []
+      }
+     },
+     "tcp_ports": {
+      "exposed": true,
+      "detail": {
+       "open": [
+        {
+         "port": 27042,
+         "state": "open"
+        },
+        {
+         "port": 27045,
+         "state": "open"
+        }
+       ]
+      }
+     },
+     "ptrace": {
+      "exposed": false,
+      "detail": {
+       "denyRet": "0",
+       "attachRet": "-1",
+       "syscallPathRet": "-1",
+       "note": "exposed=false 固定;数值供 stealth 对照"
+      }
+     },
+     "sysctl": {
+      "exposed": true,
+      "detail": {
+       "kr": -1,
+       "pflag": "-1",
+       "traced": true
+      }
+     },
+     "exception_ports": {
+      "exposed": false,
+      "detail": {
+       "kr": 4,
+       "count": -1
+      }
+     },
+     "env_path": {
+      "exposed": true,
+      "detail": {
+       "dyldInsert": "/usr/lib/systemhook.dylib",
+       "existing": [
+        "/var/jb",
+        "/var/jb/usr/sbin/systemagentd",
+        "/var/jb/usr/lib/frida-2.0/coreservice.dylib"
+       ]
+      }
+     },
+     "backtrace": {
+      "exposed": false,
+      "detail": {
+       "total": 3,
+       "fridaFrames": 0,
+       "sample": [
+        "<anonymous>",
+        "libsystem_pthread.dylib",
+        "libsystem_pthread.dylib"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ ]
+}

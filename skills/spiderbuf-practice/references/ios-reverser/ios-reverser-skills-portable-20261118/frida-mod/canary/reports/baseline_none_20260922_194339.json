@@ -1,0 +1,456 @@
+{
+ "ts": "20260922_194339",
+ "target": "com.apple.Preferences",
+ "stealth": "none",
+ "pid": 5639,
+ "vectors": {
+  "thread_names": {
+   "exposed": true,
+   "detail": {
+    "threads": 7,
+    "critical": [
+     "À]",
+     "(á\n"
+    ],
+    "renamed": [
+     "_\u0001",
+     "ø\u0006\u0006",
+     "8 "
+    ],
+    "note": "主判定=pthread_getname_np 路径(真实检测器用法);thread_info 原始值见 all",
+    "all": [
+     {
+      "port": 259,
+      "name": "<kr0>",
+      "at1c": "",
+      "namePthread": ""
+     },
+     {
+      "port": 4099,
+      "name": "\u0010}Â",
+      "at1c": "\u0001",
+      "namePthread": ""
+     },
+     {
+      "port": 3079,
+      "name": "_\u0001",
+      "at1c": "\u0001",
+      "namePthread": "pool-workerq"
+     },
+     {
+      "port": 4359,
+      "name": "À]",
+      "at1c": "\u0001",
+      "namePthread": "gmain"
+     },
+     {
+      "port": 2823,
+      "name": "ø\u0006\u0006",
+      "at1c": "\u0001",
+      "namePthread": "pool-corea"
+     },
+     {
+      "port": 3847,
+      "name": "(á\n",
+      "at1c": "\u0001",
+      "namePthread": "gdbus"
+     },
+     {
+      "port": 3587,
+      "name": "8 ",
+      "at1c": "",
+      "namePthread": "ios-ui-loop"
+     }
+    ]
+   }
+  },
+  "vm_regions": {
+   "exposed": true,
+   "detail": {
+    "regions": 138,
+    "rxTotal": 21,
+    "anonRx": 15,
+    "trampSuspects": 5,
+    "samples": [
+     {
+      "addr": "4334305280",
+      "size": "81920",
+      "magic": "0xfeedfacf"
+     },
+     {
+      "addr": "4334764032",
+      "size": "16384",
+      "magic": "0xf94003f1"
+     },
+     {
+      "addr": "4334780416",
+      "size": "49152",
+      "magic": "0xfeedfacf"
+     },
+     {
+      "addr": "4335468544",
+      "size": "131072",
+      "magic": "0xfeedfacf"
+     },
+     {
+      "addr": "4335599616",
+      "size": "16384",
+      "magic": "0xaa0003f3"
+     },
+     {
+      "addr": "4335616000",
+      "size": "245760",
+      "magic": "0xd2800016"
+     },
+     {
+      "addr": "4337238016",
+      "size": "16384",
+      "magic": "0xa9bf7bfd"
+     },
+     {
+      "addr": "4337319936",
+      "size": "16384",
+      "magic": "0x2864010"
+     }
+    ]
+   }
+  },
+  "dyld_images": {
+   "exposed": false,
+   "detail": {
+    "images": 877,
+    "hits": []
+   }
+  },
+  "mem_scan": {
+   "exposed": true,
+   "detail": {
+    "regionsScanned": 173,
+    "vmReadFail": 0,
+    "hitCount": 2,
+    "hits": [
+     {
+      "region": "4334895104"
+     },
+     {
+      "region": "4346298368"
+     }
+    ]
+   }
+  },
+  "mach_ports": {
+   "exposed": false,
+   "detail": {
+    "hits": []
+   }
+  },
+  "tcp_ports": {
+   "exposed": true,
+   "detail": {
+    "open": [
+     {
+      "port": 27045,
+      "state": "open"
+     },
+     {
+      "port": 22,
+      "state": "open"
+     }
+    ]
+   }
+  },
+  "ptrace": {
+   "exposed": false,
+   "detail": {
+    "denyRet": "0",
+    "attachRet": "-1",
+    "syscallPathRet": "-1",
+    "note": "exposed 固定 false;数值供 stealth 前后对照(stealth 后 deny/syscall 应 0,attach 应 -1)"
+   }
+  },
+  "sysctl": {
+   "exposed": false,
+   "detail": {
+    "kr": -1,
+    "errno": 2,
+    "pflag": null,
+    "note": "KERN_PROC 被沙箱封锁(errno=2)——iOS 上非有效反调试向量,记 info"
+   }
+  },
+  "exception_ports": {
+   "exposed": false,
+   "detail": {
+    "kr": 0,
+    "count": 2,
+    "handlers": [
+     {
+      "mask": "0x7e",
+      "handler": 0
+     },
+     {
+      "mask": "0x380",
+      "handler": 0
+     }
+    ],
+    "note": "对照组(空脚本)同 iOS 默认 count=2 handler=0;仅当 frida exceptor 装真实端口(HWBP/Stalker)才暴露"
+   }
+  },
+  "env_path": {
+   "exposed": true,
+   "detail": {
+    "dyldInsert": "/usr/lib/systemhook.dylib",
+    "existing": [
+     "/var/jb",
+     "/var/jb/usr/sbin/systemagentd",
+     "/var/jb/usr/lib/frida-2.0/coreservice.dylib"
+    ]
+   }
+  },
+  "_info": {
+   "scriptRuntime": "QJS",
+   "modCount": 878,
+   "agentInModules": false
+  },
+  "backtrace": {
+   "exposed": false,
+   "detail": {
+    "total": 3,
+    "fridaFrames": 0,
+    "sample": [
+     "<anonymous>",
+     "libsystem_pthread.dylib",
+     "libsystem_pthread.dylib"
+    ]
+   }
+  }
+ },
+ "raw_messages": [
+  [
+   "canary",
+   {
+    "t": "canary",
+    "vectors": {
+     "thread_names": {
+      "exposed": true,
+      "detail": {
+       "threads": 7,
+       "critical": [
+        "À]",
+        "(á\n"
+       ],
+       "renamed": [
+        "_\u0001",
+        "ø\u0006\u0006",
+        "8 "
+       ],
+       "note": "主判定=pthread_getname_np 路径(真实检测器用法);thread_info 原始值见 all",
+       "all": [
+        {
+         "port": 259,
+         "name": "<kr0>",
+         "at1c": "",
+         "namePthread": ""
+        },
+        {
+         "port": 4099,
+         "name": "\u0010}Â",
+         "at1c": "\u0001",
+         "namePthread": ""
+        },
+        {
+         "port": 3079,
+         "name": "_\u0001",
+         "at1c": "\u0001",
+         "namePthread": "pool-workerq"
+        },
+        {
+         "port": 4359,
+         "name": "À]",
+         "at1c": "\u0001",
+         "namePthread": "gmain"
+        },
+        {
+         "port": 2823,
+         "name": "ø\u0006\u0006",
+         "at1c": "\u0001",
+         "namePthread": "pool-corea"
+        },
+        {
+         "port": 3847,
+         "name": "(á\n",
+         "at1c": "\u0001",
+         "namePthread": "gdbus"
+        },
+        {
+         "port": 3587,
+         "name": "8 ",
+         "at1c": "",
+         "namePthread": "ios-ui-loop"
+        }
+       ]
+      }
+     },
+     "vm_regions": {
+      "exposed": true,
+      "detail": {
+       "regions": 138,
+       "rxTotal": 21,
+       "anonRx": 15,
+       "trampSuspects": 5,
+       "samples": [
+        {
+         "addr": "4334305280",
+         "size": "81920",
+         "magic": "0xfeedfacf"
+        },
+        {
+         "addr": "4334764032",
+         "size": "16384",
+         "magic": "0xf94003f1"
+        },
+        {
+         "addr": "4334780416",
+         "size": "49152",
+         "magic": "0xfeedfacf"
+        },
+        {
+         "addr": "4335468544",
+         "size": "131072",
+         "magic": "0xfeedfacf"
+        },
+        {
+         "addr": "4335599616",
+         "size": "16384",
+         "magic": "0xaa0003f3"
+        },
+        {
+         "addr": "4335616000",
+         "size": "245760",
+         "magic": "0xd2800016"
+        },
+        {
+         "addr": "4337238016",
+         "size": "16384",
+         "magic": "0xa9bf7bfd"
+        },
+        {
+         "addr": "4337319936",
+         "size": "16384",
+         "magic": "0x2864010"
+        }
+       ]
+      }
+     },
+     "dyld_images": {
+      "exposed": false,
+      "detail": {
+       "images": 877,
+       "hits": []
+      }
+     },
+     "mem_scan": {
+      "exposed": true,
+      "detail": {
+       "regionsScanned": 173,
+       "vmReadFail": 0,
+       "hitCount": 2,
+       "hits": [
+        {
+         "region": "4334895104"
+        },
+        {
+         "region": "4346298368"
+        }
+       ]
+      }
+     },
+     "mach_ports": {
+      "exposed": false,
+      "detail": {
+       "hits": []
+      }
+     },
+     "tcp_ports": {
+      "exposed": true,
+      "detail": {
+       "open": [
+        {
+         "port": 27045,
+         "state": "open"
+        },
+        {
+         "port": 22,
+         "state": "open"
+        }
+       ]
+      }
+     },
+     "ptrace": {
+      "exposed": false,
+      "detail": {
+       "denyRet": "0",
+       "attachRet": "-1",
+       "syscallPathRet": "-1",
+       "note": "exposed 固定 false;数值供 stealth 前后对照(stealth 后 deny/syscall 应 0,attach 应 -1)"
+      }
+     },
+     "sysctl": {
+      "exposed": false,
+      "detail": {
+       "kr": -1,
+       "errno": 2,
+       "pflag": null,
+       "note": "KERN_PROC 被沙箱封锁(errno=2)——iOS 上非有效反调试向量,记 info"
+      }
+     },
+     "exception_ports": {
+      "exposed": false,
+      "detail": {
+       "kr": 0,
+       "count": 2,
+       "handlers": [
+        {
+         "mask": "0x7e",
+         "handler": 0
+        },
+        {
+         "mask": "0x380",
+         "handler": 0
+        }
+       ],
+       "note": "对照组(空脚本)同 iOS 默认 count=2 handler=0;仅当 frida exceptor 装真实端口(HWBP/Stalker)才暴露"
+      }
+     },
+     "env_path": {
+      "exposed": true,
+      "detail": {
+       "dyldInsert": "/usr/lib/systemhook.dylib",
+       "existing": [
+        "/var/jb",
+        "/var/jb/usr/sbin/systemagentd",
+        "/var/jb/usr/lib/frida-2.0/coreservice.dylib"
+       ]
+      }
+     },
+     "_info": {
+      "scriptRuntime": "QJS",
+      "modCount": 878,
+      "agentInModules": false
+     },
+     "backtrace": {
+      "exposed": false,
+      "detail": {
+       "total": 3,
+       "fridaFrames": 0,
+       "sample": [
+        "<anonymous>",
+        "libsystem_pthread.dylib",
+        "libsystem_pthread.dylib"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ ]
+}

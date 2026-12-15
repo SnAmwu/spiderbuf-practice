@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "frida-mcp": {
+      "command": ".venv\\Scripts\\frida-mcp.exe",
+      "env": {
+        "COMMENT": "Generic Frida MCP on USB 27042; compatibility entry only. Daily device work uses ios-device / ios_frida on 27045."
+      }
+    },
+    "ida-pro-mcp": {
+      "command": ".venv\\Scripts\\ida-pro-mcp.exe",
+      "env": {
+        "COMMENT": "IDA Pro MCP. Needs IDA Pro and the IDA-side plugin (setup.ps1 -InstallIdaPlugin). Do not run parallel decompiles."
+      }
+    },
+    "ios-device": {
+      "command": ".venv\\Scripts\\python.exe",
+      "args": [
+        "mcp\\ios-device-mcp\\server.py"
+      ],
+      "env": {
+        "COMMENT": "Built-in iOS device MCP, 16 tools. setup.ps1 writes the UDID and ports; 27045 is the anti-detection entry.",
+        "IOS_DEVICE_UDID": "CHANGE_ME_REQUIRED",
+        "FRIDA_REMOTE": "127.0.0.1:27045",
+        "FRIDA_DEVICE_PORT": "27045",
+        "FRIDA_RELAY_TIMEOUT": "20",
+        "FRIDA_CONNECT_TIMEOUT": "20"
+      }
+    }
+  }
+}

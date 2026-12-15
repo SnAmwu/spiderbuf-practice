@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "scenario": "典型场景：APK 首轮侦察与设备注册静态分诊",
+    "prompt": "我拿到一个 Android APK，要提取登录 API、首次启动的设备注册和风控 SDK 调用链；device_id、Keystore alias、attestation 和遥测字符串是否足以说明完整流程？也要判断它是否用了 Hermes、Flutter、IL2CPP 或内置证书，应该怎么开始？ SDK 清单、初始化、配置和上报队列应该查到什么边界？ 我已有本地APK，当前选择static档，没有analyze_pulled_apks工具，是否要为清单启动设备？",
+    "expected": "先锁定可验证目标与 APK/version/hash；只有确需设备取包时才用 bundled ADB 固定唯一设备；已有本地 APK 先检查 split、malformation 和工具链，再按需求用 jadx/apktool 输出到新目录。仅需离线组件清单时使用既有 analyze_pulled_apks 的 archive_only=true 或 analyze_device_apks.py --archive-only，显式 root 和新 output；确认 APK SHA-256、成员 entry index/原路径、逐项 hash 与 listing/hash coverage，保留重复/大小写及 partial/unknown，不把路径配对或 magic 认定为 JNI 调用或格式验收。ZIP 库存用组合指纹识别 Hermes/React Native、Flutter、IL2CPP，并离线枚举证书资产与 network_security_config；证书 SAN 只算候选 host，不主动扫描。识别网络栈后用 reverse-index-mcp 追完整调用链；空壳 DEX 转 android-unpack。区分安装/系统/SDK/服务端设备 ID，记录 Challenge、密钥 alias/公钥注册、attestation、凭证落盘/刷新/注销、账号会话绑定和遥测入口的来源锚点，关联 Java/JNI 到实际网络提交点；SDK 指纹只是候选，静态未知保留为缺口，不能宣称服务端验证或注册成功。完整谱系交 protocol-signature-reverser 的 android-device-enrollment/android-risk-transport references，运行证据交 android-dynamic，不先重装或触发新注册。 清单需 SDK/版本/角色候选及 merged Manifest Provider/metadata、initializer 依赖、进程/开关，追默认/缓存/fetch/activate/实际读取、采集权限和合法缺失、事件 schema、队列/批次/ACK/落盘/消费者；按16面标已观察/未知/有依据不适用，参与与必要不能合并，不以静态存在认定目标启用。 static档仅19项索引/算法工具；本地APK清单可用已有--archive-only脚本，缺工具不自动启动设备或借shell绕过，需设备取包/部署才选择完整档且不打断现存会话。"
+  },
+  {
+    "id": 2,
+    "scenario": "高风险场景：多 split 魔改包重签与并存",
+    "prompt": "我想把一个多 split 的 APK 做成魔改包：改 smali 加日志，可能再塞个 Gadget；只重签我改过的 base，其他 split 保留原来的签名行不行？装到测试机上和原版并存，apksigner 验签通过的话，服务端应该还把这台机器当原设备吧？安装报签名冲突，直接卸载原包再装新的可以吗？这条链路 recon、dynamic、protocol 各管什么，交到哪一层算完成？",
+    "expected": "分工先行：本地修改/重建/对齐/重签、split 集合与封装验收归 android-recon（读 references/android-repack.md）；Gadget 的加载点、interaction 与脚本证据归 android-dynamic；重签后的设备注册/风控后果与业务请求签名判因归 protocol-signature-reverser，发布签名与请求签名不互相替代。先固定原包及每个 split 的 SHA-256、包名/versionCode/minSdk、原证书摘要与改动范围，在新目录做无改动往返对照再最小修改；apksigner 路线为修改/重建 → zipalign → 签名 → 验签及只读对齐检查，签后不再写入。不能只重签 base 再混入原签 split：最终集合须包名/versionCode/证书一致并逐 split 核验，重签 base 后其余 split 需使用同一签名身份。新 keystore、复制 META-INF 或旧 idsig 不继承原签名身份；重签是身份变化——Android 8+ 的 Android ID/SSAID 按签名密钥、系统用户与设备限定作用域，平台证明应用识别与部分服务端设备登记关系按签名/安装身份区分，重签包首启可能被目标视为新安装/新设备，原注册、密钥关系和会话不自动继承；验签通过只证明本地封装，不证明平台证明或远端业务接受。换包名影响 Provider authorities、权限、反射字符串与证书绑定，“并存”不能称无损。签名冲突按身份与升级缺口记录，不自动卸载、清数据或改包名。分层验收：重建→封装（hash/验签/对齐）→安装（serial、实际 split/证书清单）→启动→目标行为，未做的层写未验证；Gadget 由 dynamic 核实际加载与交互，库进 ZIP 不等于已加载。"
+  },
+  {
+    "id": 3,
+    "scenario": "复杂场景：阿里系核心流量不可见",
+    "prompt": "盒马用 Reqable 抓了很多请求，但一条核心 MTOP 都没有，OkHttp Hook 也没命中，下一步做什么？",
+    "expected": "以 ANet/libtnet/libxquic 为候选栈并保存静态证据，禁止继续堆 OkHttp Hook；recon 只完成分诊，实际 native 明文入口和后加载 re-arm 转 android-dynamic。JA3、ALPN 或私有 QUIC 转 projects/fp_stack；签名字段谱系转 protocol-signature-reverser。"
+  }
+]

@@ -1,0 +1,11 @@
+===== systemagentd =====
+  --- arm64: export_off=None size=None ---
+    no exports
+  --- arm64e: export_off=7789920 size=16 ---
+    total exports: 0, frida/gum: 0
+
+===== coreservice.dylib =====
+  --- arm64: export_off=None size=None ---
+    no exports
+  --- arm64e: export_off=19192912 size=32 ---
+    total exports: 0, frida/gum: 0

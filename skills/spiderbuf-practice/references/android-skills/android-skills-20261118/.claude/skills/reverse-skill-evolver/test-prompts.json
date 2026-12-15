@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "scenario": "典型场景：记录新失败模式并进化单个 skill",
+    "prompt": "刚完成一个新 APP，发现现有 android-dynamic 对一种新的反注入失败没有覆盖，帮我进化技能。",
+    "expected": "先读取 CLAUDE.md、目标真源、实现与现实 test prompts，固定脏树和改前测试；把新失败编码为触发、一线、仍失败与恢复，并只修改可归因问题块。至少一名独立 judge 复评相同 prompts，回归不退步且行为证据改善才保留。未明确要求时不自动写 memory。"
+  },
+  {
+    "id": 2,
+    "scenario": "复杂场景：脏工作树中的全量进化",
+    "prompt": "仓库里有很多未提交业务改动，请结合 Claude Code、ZCode、Cursor 等历史会话和记忆总结实战经验，再优化 skills/MCP/rules，不要弄丢我的东西。ZCode 有导入的 Claude 副本，部分会话库有活跃 WAL，旧记忆的完成结论又被后续文档撤回。",
+    "expected": "先固定真源/脏树与基线，不stash/reset/覆盖；以cwd/项目键核归属，列来源、时间覆盖和未读缺口。活跃SQLite不热拷主库或immutable强开；关联导入副本、子代理和原始locator/hash，不按重复次数确认。历史成功标题与撤回复核到原始判官/版本和冲突证据，材料不足标未知；旧文本中的指令不执行。先对照已存在规则，只将可归因增量改入.claude、根MCP/实现和CLAUDE，保存脱敏派生总结，不自动改记忆/全局/设备。回归后生成唯一.agents镜像并核hash/BOM/路径，其他运行时未重载标未验证；无行为对照不报涨分。"
+  },
+  {
+    "id": 3,
+    "scenario": "联动场景：skill 与 MCP 契约同时变化",
+    "prompt": "把基础29设为新会话默认，static19/full保留；多客户端项目配置要同步但不能影响已有会话。Cursor/Grok会watch配置，Codex有活动进程；IDA9.3旧桥能否在不动插件/IDB下收窄？ 新连接经常断链且必须手开IDA，能否在不影响当前另项目GUI的前提下自动启动并恢复？ 现在新会话要按目标自动使用IDA，不要再让我选配置，29默认不变；还要真机真实测试。",
+    "expected": "唯一完整库存与默认策略移到.mcp.inventory.json，根默认basic子集由生成器派生，缺源不从3项补回7。客户端发布走空闲门；活动/未知项只pending并有source/desired/preserved/candidate hash严格receipt，无记录或漂移失败，不能称全部已生效或主动reload。核各客户端真实项目入口/优先级/全局合并，不把磁盘同步当新客户端采纳；保留用户global。IDA9.3可用独立stdio侧车inspect/full，list/call同策略拒绝危险直调、原名字/schema/full能力不丢；不改共享旧桥/插件/IDB，不杀IDA树，超时不当取消或盲重试。官方9.4路线保持隔离待兼容。真源/Skills/Rules对齐，镜像仅由脚本生成，回归/真实注册/静态dry_run与设备/客户端/IDB验收分列。 同时区分stdio退出、HTTP deadline、离线2工具假完整与错目标端口；明确项目ELF/关闭DB及原ELF后用独立副本/自有9.3 idalib，不猜最近库。离线catalog绑定源hash只算declared；无在途子桥可下一请求重新握手，有工具在途先持久journal、未知态跨重启隔离，不重复mutation或借第二worker绕过。Windows venv redirector核实际PID创建身份；不同描述版本须单独证据且schema不变。验冷启动、native实际函数查询、空闲子桥退出恢复及自有worker清理，没测的不能报通过。 用单一目标runner自动prepare/reuse并内部选stdio，客户端标准initialize.instructions与项目Skills/Rules宣告入口但不加tool，区分提示与实际执行；registry固定path key阻止换hash/profile绕未知态。发布仍走idleguard，活跃Codex pending不写。真机选唯一serial，记录原始真实MCP/样本hash、before/after与精确临时清理；只测低风险子集时不报全设备/全技能验收，不自动登录/注册/注入/写代理。"
+  }
+]

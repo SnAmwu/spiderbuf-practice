@@ -1,0 +1,9 @@
+mcp==1.28.1
+frida==17.15.3
+frida-tools==14.10.4
+frida-mcp==0.1.1
+paramiko==5.0.0
+tidevice==0.12.11
+pymobiledevice3==9.33.1
+psutil==7.2.2
+tomli-w==1.2.0
