@@ -171,6 +171,15 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - **验证**：tls.peet.ws JA3=3d286fc9+h2 —— **Chromium TLS 通过 C14/C15 的 TLS 层**（页面加载无拦截 438KB）
 - **C14/C15 最终防线 = CDP 协议级检测**：patchright 隐蔽了 webdriver/navigator 特征（DOM 不清、页面正常）但**数据 API 依然不发**（data-container 空白）——检测的是 CDP 连接本身（Runtime.enable 痕迹类）。有头+AutomationControlled+窗口移屏全试过无效
 - **三层检测图谱**：①TLS 层（Firefox 全拒，Chrome 系过）②JS 环境层（webdriver 等，patchright 过）③**CDP 协议层（一切 Playwright/CDP 系工具全灭——只有非 CDP 真实用户浏览器能过）**
+
+## patchright Shadow DOM 攻坚（MS1 magicscraper，2026-12-16）
+- **Shadow DOM 提取模板**：`[...document.querySelectorAll('*')].find(el => el.shadowRoot)` 拿 host → `shadowRoot.querySelectorAll('article')` → 字段 querySelector（h3 a/.maker/.price/.sku）——**Shadow DOM 的数据在 shadowRoot 里不在主 DOM，普通爬虫（requests+lxml）完全看不到**
+- 12 产品（名称/价格/SKU/评分）完整落盘；patchright 是 Shadow DOM 站标准解（需 JS 渲染+无 CDP 检测的站）
+
+## 码上爬防护终态（2026-12-16 全通道测试）
+- **码上爬对全部自动化浏览器关闭**：patchright（launch/persistent/有头全试）→ body 被清空；Camoufox → 页面直接让浏览器崩（TargetClosedError）；游客数据 API 明确要 Django session
+- **判定：注册是唯一入口**（18 题作战计划已备，验证码由用户提供后执行）
+- 对比图谱：码上爬防护 ＞ spiderbuf C14/C15（CDP 检测）＞ Turnstile（token 校验）——**遇“body 被清/浏览器崩”直接判定自动化全灭，不再重复试工具**
 - **curl 断点续传拼接 = zip 损坏**（多次 -C - 续传把错误页/半块拼进文件——PK 头对但中央目录坏）。正确姿势：**Python requests 流式下载**（iter_content 512KB 块 + Range 续传 + 20 次重试循环 + 完成校验）
 - GitHub API 限流（403）时 `camoucat fetch` 不可用——直接 release 下载 URL 绕过 API
 - 1.29GB @ ~1MB/s 代理 ≈ 20 分钟；requests.head 先拿真实 content-length 校验完整性
