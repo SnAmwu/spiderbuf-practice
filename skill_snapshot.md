@@ -135,102 +135,45 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - **分层规避结论**：TLS 层=curl_cffi（一行换库）＞JS 层=真 Chrome+Browser Bridge 扩展（非 CDP）＞undetected-chromedriver；**协议端不执行 JS 天然免疫全部 JS 检测**（F1 38 行全红但服务端只看 UA 时照过）
 - 采集法：检测站多 SPA+懒加载——IAB 打开等 6-10 秒后 evaluate 取 body.innerText 落盘
 
-## 线6 SC1 分页器图谱（scrapingcourse）
-- **5 种分页协议端全测**：query（?page=N 直翻 130 产品）、offset、**cursor（cursor=base64("o:N") PHP 序列化 offset，c_ 前缀剥掉再 b64decode）**、POST（form method=post 翻页）、js（SSR 25 产品）
-- cursor 链采集模板：`root.xpath('//a[contains(@href,"cursor=")]/@href')` 取尾链接循环
-- [SC1 五分页器全过]（scrapingcourse）：query（?page=N 130 产品）、post（form POST {_token,page} 26 产品）、**js/htmx fragment（GET /xx/fragment?page=N+HX-Request:true 头→div.product-item 144 产品）**、cursor（base64("o:N")）、Turnstile（IAB 自动过）。**fragment 分页识别法：页面源码搜 `fragment?page=`；fragment 的产品 class 与首页不同（product-item vs product-card）——首查 fragment 空时 dump 结构看真实 class**
-- CF/Turnstile/antibot 三关留浏览器（真 Chrome 扩展通道）
+## SC1 scrapingcourse 全攻略（六分页器+Turnstile 全过）
+- **六种分页**：query（?page=N 130）/offset/**cursor（base64("o:N") PHP 序列化，剥 c_ 前缀 b64decode）**/POST（form {_token,page} 26）/**js htmx fragment（GET /xx/fragment?page=N+HX-Request:true→div.product-item 144）**/js SSR 25
+- cursor 链模板：`//a[contains(@href,"cursor=")]/@href` 取尾循环
+- **fragment 识别法**：源码搜 `fragment?page=`；fragment 产品 class 与首页不同（product-item vs product-card）——首查空时 dump 结构
+- **Turnstile**：IAB 打开→JS 自动 8s 生成 token（`[name="cf-turnstile-response"]` 自动填）→填账密→dashboard。Demo 凭据在页面提示（admin@example.com/password）。**Turnstile 只验 token 不查 CDP**（与 C14 相反）
 
-## SC1 Turnstile 实战（IAB 自动过，2026-12-15）
-- **流程**：IAB 打开页面 → Turnstile JS 自动执行 8 秒生成 token（`[name="cf-turnstile-response"]` hidden input 自动填值）→ 填账密提交 → dashboard 数据
-- **Demo 凭据在页面提示里**（Email: admin@example.com | Password: password）——先读页面提示再猜
-- **教训**：IAB 的 CDP 特征没有被 Turnstile 检测（和 C14 不同——Turnstile 只验 token 不查浏览器指纹）
-- 登录成功跳 /dashboard 有认证保护数据（商品列表）
 
-## C14/C15 终态判定（三层通道全堵，2026-12-16 深挖终结）
-- **spiderbuf 屏蔽 Firefox 指纹**：真 Firefox 直连 403（不止 requests TLS——Firefox 的 TLS/HTTP2 指纹也被拉黑，只认 Chrome 系）
-- 三层通道实测：①curl_cffi 过 TLS(200) 但 127KB rc4 混淆不可静态解 ②IAB(Chromium) JS 层被检测（清 DOM+清函数+无 API 请求——检测发生在任何网络请求前）③Firefox 403
-- **浏览器指纹检测分级**：Turnstile（只验 token 不查指纹）＜ CreepJS(38%判 headless) ＜ pixelscan(判 Bot) ＜ spiderbuf C14（JS 检测+清 DOM+Firefox TLS 拉黑三层）
-- 解此题需：真 Chrome+Browser Bridge 扩展（用户装）或人工。**教训：反爬可让所有自动化通道全堵，此时唯一出路是非 CDP 的真实浏览器通道**
+## C14/C15 反爬攻坚终态（三层检测+三工具实测）
+- **三层检测图谱**：①TLS 层（Firefox 全拒——真 Firefox 403 + Camoufox 反指纹版也 NS_ERROR_NET_EMPTY；只认 Chrome 系）②JS 环境层（webdriver 等，patchright 过）③**CDP 协议层（一切 Playwright/CDP 系工具全灭——patchright 隐蔽 webdriver 后 DOM 不清但数据 API 依然停发；检测的是 CDP 连接本身）**
+- 有头+AutomationControlled+窗口移屏+persistent context 全试过无效——**只有非 CDP 真实用户浏览器能过**
+- **指纹检测分级**：Turnstile（只验 token）＜ CreepJS(38%) ＜ pixelscan(Bot) ＜ C14（三层）＜ 码上爬（清 body+崩浏览器——最强）
+- 网盘 06-skill-mcp-4.0=反指纹三件套（Camoufox/CloakBrowser/dsh）——已转存+GitHub 直链下载 Camoufox 替代
 
-## 网盘 06-skill-mcp-4.0 侦察（2026-12-16 转存成功）
-- 内容=**反指纹浏览器三件套**：Camoufox（指纹 Firefox MCP）/CloakBrowser（指纹 Chrome MCP）/dsh
-- **正是 C14/C15 解题钥匙**（Camoufox=过 spiderbuf 的 Firefox 403 TLS 检测；GitHub 官方源 daijro/camoufox v159.0-beta.48）
-- 网盘操作链：分享页勾选→转存到网盘（"极速转存成功"）→进文件夹单文件下载受客户端限制→**GitHub 直链替代下载**
-- 网页版网盘文件夹下载必须客户端（未装）——zip 大文件走 GitHub release + FlClash 短开（用完即关）
+## 反指纹浏览器工具链（Camoufox+patchright 实战配置）
+### Camoufox（反指纹 Firefox，pip camoufox）
+- 安装链：GitHub release camoucat-159.0-beta.48-win.x86_64.zip（1.29GB 流式下载）→ `Camoufox(executable_path=...)`
+- 三坑：①GPU probe 崩 → **patch camoucore/camoucat/gpudisplay.py `gfx.webrender.all:True→False`** ②系统代理 → `firefox_user_prefs={'network.proxy.type':0}` ③os=['windows'] 触发 host GPU probe（不传 os 跳过）
+- 验证：tls.peet.ws JA3 伪造+h2+Mac UA——JS 指纹伪装 100%（但 TLS 栈仍是 Firefox 系）
+### patchright（反 CDP Chromium）
+- 安装：`pip install patchright` + `python -m patchright install chromium`；路径 `ms-playwright/chromium-1248/chrome-win64/chrome.exe`（chrome-win64 非 chrome-win）
+- 代理残留：Chrome 走注册表系统代理 → `reg add ProxyEnable 0 + ProxyServer ""` 根治
+- 验证：tls.peet.ws JA3+h2 过 C14 TLS 层（438KB 页面无拦截）
+- **能力边界**：隐蔽 webdriver/navigator（DOM 不清）但 CDP 协议检测仍拦（数据 API 停发）
+### Shadow DOM 提取模板（patchright 标准解）
+- `[...document.querySelectorAll('*')].find(el => el.shadowRoot)` → `shadowRoot.querySelectorAll('article')` → 字段 querySelector——**shadowRoot 数据普通爬虫完全看不到**
 
-## Camoufox 反指纹浏览器实战（2026-12-16 完全跑通）
-- **安装链**：GitHub release camoucat-159.0-beta.48-win.x86_64.zip（1.29GB）→ Python 流式下载 → 解压 → `pip install camoufox` → `Camoufox(executable_path=...)`
-- **三大环境坑**：①headless GPU probe 崩（SWGL RenderCompositorSWGL failed）→ **patch camoucore/camoucat/gpudisplay.py 的 `gfx.webrender.all: True→False`** ②Firefox 读系统代理残留 → `firefox_user_prefs={'network.proxy.type': 0}` ③os=['windows'] 触发 host GPU probe 超时（不传 os 用默认 Mac 伪装即跳过）
-- **验证通过**：tls.peet.ws 显示 JA3=9d42e90b（伪造）+h2+Mac UA——**指纹伪装层 100% 工作**
-- **C14/C15 终极判定**：spiderbuf 这两题**在 TLS 层拉黑整个 Firefox 系**（真 Firefox 403 + Camoufox 反指纹版 NS_ERROR_NET_EMPTY_RESPONSE——指纹伪装骗不过 TLS 栈指纹）。解药只剩真 Chromium 系（patchright/CloakBrowser）
+## 码上爬 18 题作战资产（预研完备等验证码）
+- **防护终态**：全自动化浏览器关闭（patchright 清 body/Camoufox 崩）——注册是唯一入口；6 题预破+12 题方法论齐（清单 answers/platforms/mashangpa/battle_plan.md）
+- 6 题预破：题5/11 wasm 公式 16358+a+b//3、题13/14 XHR header 签名 hook、题16 JSVMP btoa(h5st+t) 出口、题17 字体模板
+- 通用模式：答案=数据包 API 数组求和（20 页翻页）；预研价值最大化=注册前穷尽免登录侦察
+- 防护架构：auto_block.js=webdriver+isTrusted 行为记录；hex 转义提取用 str.split(chr(39))+bytes.fromhex（别用正则）
 
-## patchright 反检测 Chromium 实战（2026-12-16 C14/C15 攻坚）
-- **安装**：`pip install patchright` + `python -m patchright install chromium`（CDN 需代理时开 FlClash）→ 完整版路径 `ms-playwright/chromium-1248/chrome-win64/chrome.exe`（注意是 chrome-win64 不是 chrome-win；headless shell 缺失时用完整版+executable_path）
-- **代理残留坑**：Chrome 走系统代理（注册表 ProxyServer）→ `reg add ...ProxyEnable 0 + ProxyServer ""` 根治
-- **验证**：tls.peet.ws JA3=3d286fc9+h2 —— **Chromium TLS 通过 C14/C15 的 TLS 层**（页面加载无拦截 438KB）
-- **C14/C15 最终防线 = CDP 协议级检测**：patchright 隐蔽了 webdriver/navigator 特征（DOM 不清、页面正常）但**数据 API 依然不发**（data-container 空白）——检测的是 CDP 连接本身（Runtime.enable 痕迹类）。有头+AutomationControlled+窗口移屏全试过无效
-- **三层检测图谱**：①TLS 层（Firefox 全拒，Chrome 系过）②JS 环境层（webdriver 等，patchright 过）③**CDP 协议层（一切 Playwright/CDP 系工具全灭——只有非 CDP 真实用户浏览器能过）**
+## wasm 逆向五步法（实战：229B wasm 5 分钟破）
+1. 协议端直取 .wasm（无鉴权）2. wasmtime-python 执行（Module.from_file+Instance+exports['fn']——比 JS 补环境简单 10 倍）3. 黑盒矩阵法（参数 0-5 双循环增量矩阵→肉眼识公式）4. 字节码确认（41=i32.const,6a=add,6d=div_s）5. 随机数验证
+- 实例：码上爬 encrypt.wasm=16358+a+b//3
 
-## patchright Shadow DOM 攻坚（MS1 magicscraper，2026-12-16）
-- **Shadow DOM 提取模板**：`[...document.querySelectorAll('*')].find(el => el.shadowRoot)` 拿 host → `shadowRoot.querySelectorAll('article')` → 字段 querySelector（h3 a/.maker/.price/.sku）——**Shadow DOM 的数据在 shadowRoot 里不在主 DOM，普通爬虫（requests+lxml）完全看不到**
-- 12 产品（名称/价格/SKU/评分）完整落盘；patchright 是 Shadow DOM 站标准解（需 JS 渲染+无 CDP 检测的站）
+## 字体反爬四步法（fontTools 自验证通过）
+1. 下载 woff/ttf（动态下发在 API 响应）2. TTFont(path).getBestCmap() 建 unicode 映射 3. 字形轮廓签名法（RecordingPen 坐标 hash——同字形恒等；标准字体签名库→反爬字体对照）4. 映射替换乱码
 
-## 码上爬防护终态（2026-12-16 全通道测试）
-- **码上爬对全部自动化浏览器关闭**：patchright（launch/persistent/有头全试）→ body 被清空；Camoufox → 页面直接让浏览器崩（TargetClosedError）；游客数据 API 明确要 Django session
-- **判定：注册是唯一入口**（18 题作战计划已备，验证码由用户提供后执行）
-- 对比图谱：码上爬防护 ＞ spiderbuf C14/C15（CDP 检测）＞ Turnstile（token 校验）——**遇“body 被清/浏览器崩”直接判定自动化全灭，不再重复试工具**
-- **curl 断点续传拼接 = zip 损坏**（多次 -C - 续传把错误页/半块拼进文件——PK 头对但中央目录坏）。正确姿势：**Python requests 流式下载**（iter_content 512KB 块 + Range 续传 + 20 次重试循环 + 完成校验）
-- GitHub API 限流（403）时 `camoucat fetch` 不可用——直接 release 下载 URL 绕过 API
-- 1.29GB @ ~1MB/s 代理 ≈ 20 分钟；requests.head 先拿真实 content-length 校验完整性
-
-## wasm 逆向方法（码上爬题 5/11 考点，已实战验证）
-1. **协议端直取 wasm**：`.wasm` 文件通常无鉴权可直接 GET（码上爬 /static/wasm/encrypt.wasm 仅 229B）
-2. **wasmtime-python 执行**：`pip install wasmtime`；`Module.from_file` + `Instance` + `exports['encrypt']`——wasm 函数可直接 Python 调用测试（比 JS 补环境简单 10 倍）
-3. **黑盒找规律**：构造参数矩阵（a,b 0-5 双循环）打印增量矩阵 → 肉眼识别公式（如 encrypt=base+a+b//3）
-4. **字节码确认**：hex 尾部 `41 03 6d`（i32.const 3; i32.div_s）验证 b÷3——wasm 指令集：41=i32.const, 6a=add, 6b=sub, 6d=div_s, 71=and, 73=or
-5. **随机数验证公式**：10000 内随机 5 组对比 wasm 输出 vs Python 公式（本次 5/5 通过）
-- wasmtime 调用模板：`enc = Instance(store, Module.from_file(store.engine, 'xx.wasm'), []).exports(store)['fn']`；**黑盒矩阵法是 wasm 逆向最快路径**（229B 小 wasm 5 分钟破）
-
-## 码上爬预研结论（免登录 JS 全部可读，2026-12-15）
-- **题面 JS 无鉴权**：/problem-detail/<n>/ 页面直接泄露各题加密 JS 路径（题11/5=wasm、13=jqueryxhr、14=xhr、16=PcSign、18=actoken）——**先免费预研再注册**
-- **题16 PcSign.js（460KB）= 京东 h5st 风控模拟**：核心 `sign=btoa(sdnmd(R).h5st + String(sdnmd(R).t))`，但 sdnmd 是 **JSVMP 虚拟机**（switch-case 解释器+控制流扁平化，27+ case 字节码）——静态逆向不现实，**运行时 hook**（浏览器执行后劫持 sign 函数/Prototype 导出）是唯一解
-- **题13 jqueryxhr.js**：XHR hook 模式——`setRequestHeader('s', mmm(...)) + setRequestHeader('t', ...)`（签名藏 header 而非参数）；破法=hook setRequestHeader 抓样本逆 mmm
-- **题18 actoken.js（216KB）**：轻混淆（27 case），同 JSVMP 家族
-- **JSVMP 类题通用打法**：不静态解→浏览器/Node 执行→hook 出口函数（sign/mmm）拿输入输出对→回归出公式或直接调 JS
-
-## 码上爬免登录侦察补充（2026-12-15 二轮）
-- 全 18 题 API 扫描：题1/2/3/17 免登录返回题目元数据（含 tags/difficulty/总页数 20）；题4+ 返回空/需登录——**题面 JS 无鉴权可先读，数据 API 登录锁**
-- 题2 headers 验证：带 Referer+X-Requested-With 也只给元数据（数据要登录）——"headers 验证"指登录后的数据请求头
-- 题17 字体加密：页面无静态字体引用（font-family 空）——**字体文件动态下发在数据响应里**，登录后从 API 响应/cookie 找 woff/ttf
-- 语雀配套文档（码上爬题解）多为截图（CDN 图片）——文本量少时直接蒸馏标准方法论更快
-
-## 字体反爬破解方法论（题17 备战，fontTools 实战验证）
-1. **下载字体**：数据响应/cookie/HTML @font-face 里找 woff/ttf（动态下发时在 API 响应）
-2. **解析 cmap**：`TTFont(path).getBestCmap()` → {unicode: glyph_name} 映射表（页面源码里的乱码 unicode 在此查字形）
-3. **字形轮廓签名法**（映射恢复核心）：`RecordingPen` draw 每个字形 → 坐标序列 hash——**同字形恒等、异字形可分**（实测 Arial zero≠one）；用标准字体（Arial 数字）建签名库 → 反爬字体字形签名对照 → 恢复 unicode→真实数字映射
-4. **code map 替换**：页面乱码按映射表替换成真实数字
-- fontTools 4.69 已装；演示验证 cmap+签名法双通道可用。题17 登录后从 API 拿字体文件即可秒解
-
-## 码上爬防护架构图谱（auto_block.js 逆向，题四配套）
-- **防护分层**：auto_block.js（7.8KB 混淆）= **webdriver 检测 + 鼠标行为记录**（解码串：record1/record2/mousemove/isTrusted/click/chrome）——记录 isTrusted 事件判真人；base.js = 分页 UI；crypto-js = 签名库
-- 题四"无限 debugger"不在静态页面——**运行时动态触发**（DevTools 打开时构造）或需登录后数据请求触发
-- **码上爬全站 JS 清单**：jquery/auto_block/base/crypto-js（公共）+ 各题专属（题11/5=wasm、13=jqueryxhr、14=xhr、16=PcSign、18=actoken）
-- **hex 转义字符串提取坑**：shell/python 转义地狱（\x 被多层解释）——用 `str.split(chr(39))` 手动解析引号串 + `bytes.fromhex(s.replace(chr(92)+'x',''))` 解码，别用正则 `\\x`
-
-## 大厂签名参数方法论图谱（线8 蒸馏，京东文档+PcSign 实战交叉验证）
-### h5st（京东）—— JSVMP 虚拟机保护
-- **参数五件套**：appid（应用标识）/ body（请求体哈希）/ functionId（接口标识）/ t（时间戳防重放）/ h5st（签名本体）
-- **生成特征**：SHA256 算法+时间戳+自定义加密；代码混淆+压缩+**控制流平坦化**（JSVMP）
-- **破法**（码上爬 PcSign 同款实战验证）：`sign=btoa(h5st+String(t))` 出口可 hook → JSVMP 静态不可解但运行时可劫持 → 输入输出回归
-### a_bogus（抖音/头条）& anti_content（拼多多）
-- 定位：DevTools Network 非常规参数 → Initiator 栈回溯 → webpack 模块号定位 → 扣 chunk 补环境或 hook
-### 通用流程（全部大厂签名）
-1. 拿样本（浏览器抓真实参数）2. hook 出口函数 3. 构造参数矩阵回归 4. 复刻（Python/Node 调 JS）5. 样本对比验证
-- **实弹红线**：大厂站只做方法学习+小样本验证，不批量请求（风控+法律风险）
-
-## 码上爬作战计划（battle_plan.md，2026-12-15 全预研完成）
-- 18 题全侦察：**6 题已预破**（题5/11 wasm 公式、题13/14 XHR hook、题16 JSVMP btoa 出口、题17 字体模板）+ 12 题方法论备齐
-- 通用模式：所有题答案=数据包 API 数组求和（20 页翻页）
-- 执行顺序：已破题优先→方法论题→侦察后定（详见 answers/platforms/mashangpa/battle_plan.md）
-- 【预研价值最大化原则】目标平台的题面/JS/接口元数据常无鉴权——**注册前先穷尽免登录侦察**（本题预研省下注册后 50%+ 时间）
+## 大厂签名方法论（h5st/a_bogus/anti_content）
+- h5st 五件套：appid/body/functionId/t/h5st（SHA256+时间戳+JSVMP）
+- JSVMP 通用打法：静态不可解→运行时 hook 出口（sign/mmm）→输入输出回归→复刻；实弹红线：大厂只做方法学习不批量
