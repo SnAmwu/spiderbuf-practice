@@ -1,0 +1,120 @@
+# 语雀21站实战对照笔记（自解→对照循环）
+
+> 规矩：解题阶段禁读文档；数据到手后才开答案对照。
+> 每站记录：自解打法→文档答案打法→吸收点→可复用经验。
+
+## 站1 当当网 ✅ 2026-12-16
+- **自解（30 分钟，纯协议端）**：搜索页 `search.dangdang.com/?key=python` GBK HTML 直取（列表在 `component_59` ul 里 li 切分）；价格异步→详情页 `product.dangdang.com/{id}.html` 的 `<p id="dd-price">¥xx` 补全。60 本+10 价全落 `dangdang_final.json`。零浏览器零验证码。
+- **文档答案（题目其实是登录滑块，不是搜索）**：getRankey→getSlidingVerifyCode（ddddocr slide_match 定位）→checkSlidingVerifyCode（AES 加密 point_json+签名）。
+- **吸收**：①签名架构 `signPayload`：参数字典序拼 canonical→MD5→AES-CBC(rankey) 加密为 sign；②`buildCanonicalString` 排序+URLSearchParams+decodeURIComponent；③永久 ID `generatePermanentId`（时间戳+双随机+`DDClick521` 后缀 MD5 取 6 位）；④Node `run_js` subprocess 复刻模式；⑤滑块 `ddddocr.slide_match(piece,bg,simple_target=True)` 比例换算。
+- **教训**：**先读题再动手**——我把它当搜索题打，文档考的是登录链。对照前先确认目标场景（看文档标题+图），避免打错题。
+
+## 站2 成都理工大学 ✅ 2026-12-16
+- **自解（协议端→浏览器兜底，约 1.5h）**：zs.cdut.edu.cn 全站**瑞数5代**（412 $_ts 挑战+无限debugger+CDP attach 检测清空 body）。协议端 requests 全 UA 拦死；js-reverse/DrissionPage 接管已污染实例均被识破（挑战 JS 跑完但 body 被清空 39 字节）。
+- **破法（最终）**：`subprocess.Popen(chrome.exe --remote-debugging-port=9223 --user-data-dir=<全新目录> <目标URL>)` 起**全新无污染实例**→等 14s 挑战自然完成（无 attach 状态）→CDP WebSocket **只读** `Runtime.evaluate` 取 outerHTML→批量 `Page.navigate`+等待循环收割 21 学院 65 专业。**CDP attach 本身=污染源**，导航前不 attach、只读时短连，瑞数全程放行。
+- **文档答案**：DrissionPage（接管+窗口最大化+反检测JS注入+人类行为模拟滚动）+ 5 秒关键等待 + cookies→urllib 转协议端。与我的差异：文档用人类行为模拟骗放行，我用**干净实例+挑战期不 attach**——本质都是"让瑞数认为没人调试"。
+- **吸收**：①DrissionPage 人类行为模拟（随机滚动 300-800px/0.5-1.5s 间隔/身体点击）应对行为检测；②文档的异常处理矩阵（412→补 Referer/X-Requested-With）；③瑞数 cookie 绑 TLS 指纹不能跨客户端复用（requests 注入必 400）——**瑞数要么纯浏览器采，要么 VM 复刻挑战**。
+- **可复用经验**：`subprocess 全新 Chrome 实例 + 等挑战自完成 + CDP 只读 DOM` 是瑞数类站的最经济破法（避开 attach 污染），采完杀进程即可。
+
+## 站3 清华大学登录 ✅ 2026-12-16
+- **自解（40 分钟，纯协议端）**：id.tsinghua.edu.cn 统一认证。DOM 里 `#sm2publicKey`（hex 04 开头公钥）+ `/v2/dist/doubleauth/sm2Util.js`（webpack）。算法：`"04"+sm2.doEncrypt(密码, pub, cipherMode=1)` = **SM2-C1C3C2**。Python `gmssl.CryptSM2(public_key=pub[2:]).encrypt()` 逐字节同构复刻。真实 form `action=/do/off/ui/auth/login/check` 字段 `i_user/i_pass/sm2pass`。**提交假账号 → 服务端返回「您的用户名或密码不正确」**=密文被正确解密进密码比对，整链验证通过。
+- **文档答案**：同算法（同公钥同 cipherMode），用 Node 跑 sm2Util.js。我的差异：Python gmssl 直复刻免 Node。
+- **吸收**：gmssl 库（pip）国密复刻首选；SM2 cipherMode 必须对（1=C1C3C2，0=C1C2C3），错则服务端解密失败；公钥 hex 传 gmssl 要去掉 04 前缀。
+- **可复用**：清华系统一认证（id.tsinghua.edu.cn 全家）密码提交三件套：公钥（DOM 元素）+ sm2pass（04+hex）+ form/check 端点。
+
+## 站4 武汉大学登录 ✅ 2026-12-16
+- **自解（30 分钟，纯协议端）**：cas.whu.edu.cn CAS 5.x。`encrypt.js`（未混淆！）算法：`AES-128-CBC(randomString(64)+密码, salt, randomString(16))` Base64 输出；字符表 `ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678`（去易混字符）。salt=**pwdFromId form 内无名 hidden input**（qr form 的 pwdEncryptSalt 是另一个，别搞混）。Python Crypto 复刻 100% 同构。
+- **文档答案**：**与自解完全一致**（同算法同字符表同 salt 机制）——独立复刻命中标准答案。
+- **坑**：武大页面有 4 个 form（qr/loginFromId/phoneFromId/pwdFromId），各自 hidden 不同；提交必须用 pwdFromId 的 execution/cllt/dllt 字段，否则 500。
+- **可复用**：CAS 5.x 高校全家桶（武大/华科/川大等）密码加密都是这套 encrypt.js，Salt 每会话变、藏 form hidden 无名 input 里。
+
+## 站5 重庆大学登录 ✅ 2026-12-16
+- **自解（50 分钟）**：my.cqu.edu.cn 瑞数 412 → **站2 破法直接复用**（subprocess 全新 Chrome 9224 端口+全新 profile+15s 自挑战+CDP 只读）一击通过，266KB 登录页到手。加密在 Angular `main-es2015.js`：`AES-ECB-PKCS7(密码, b64decode(#login-croypto 元素值))`，key 16 字节随会话下发。loginNew.js 另有 xhr 级信封加密（随机 AES key RSA-2048 TERMINAL_RSA_PUBLIC_KEY 加密放 privateKey header）——页面级密码用前者，API 级用后者。Python 复刻 ECB+自解验证通过。
+- **文档答案**：AES-128-CBC+pwdDefaultEncryptSalt（CAS 老版，同武大）——**文档滞后**，现网已改 Angular 新平台。我打到的是现役算法。
+- **可复用**：①瑞数破法跨站复用零成本验证成功（站2→站5 秒过）；②「login-croypto DOM 元素当 AES key」模式（Angular 新 CAS）；③文档答案可能滞后，现网逆向优先。
+
+## 站6 喜马拉雅音频链接 ✅ 2026-12-16
+- **自解（协议端 90%）**：① track 清单 `GET /revision/album/v1/getTracksList` 卡在 407"webtk缺失"→ js-reverse 抓真实请求定位 **xm-sign header**（webpack 1e1a58.js：`${browserId}&&${sessionId}`，数美 du_web_sdk 生成，**browserId 恒定 sessionId 每次变+一次性**）；② 拿一次新 sign+浏览器 cookie（wfp/assva）协议端重放 `ret:200` ✓；③ 播放数据 `GET /mobile-playpage/track/v3/baseInfo/{ts}?device=www2&trackId=`（同样带 xm-sign）拿 playUrlList 7 路；④ URL 是加密串。
+- **文档答案（解密层）**：playUrl 解密 = base64 变体（`_→/`、`-→+`）→ 数据体+末16字节IV → **256字节置换表**逐字节替换 → 16字节块 XOR IV → 32字节块 XOR 密钥（www2/mweb2 与 www1 各一套表）。Python 复刻 → 真实 CDN 直链 `a.xmcdn.com/...m4a?sign=..&buy_key=..&timestamp=..&token=..` → **2.69MB M4A 下载成功**（ftyp 头验证）。
+- **坑**：①解密 URL 必须全参数（sign/buy_key/timestamp/token），截断即 403；②xm-sign 一次性（"webtk多次使用"），重放要用刚抓的新鲜值；③407 报错文案有误导性（webtk/WFP缺失实际=缺 xm-sign header / 缺 wfp cookie）。
+- **可复用**：喜马协议端四件套=xm-sign（浏览器抓或数美SDK生成）+wfp cookie+baseInfo ts参数+置换表双XOR解密。sign 重放窗口：秒级。
+
+## 站7 QQ音乐sign ⚠️ 2026-12-16（体系定位完成，最后一层受阻）
+- **自解（逆向链 70% 打通）**：搜索页请求 `POST u6.y.qq.com/cgi-bin/musics.fcg?_={ts}&encoding=ag-1&sign=zzc...`。vendor.chunk 源码逆向：请求拦截器链=`ie.getSecuritySign(明文data)` 产出 sign + `re.encrypt(data)` 加密 body + url 替换 musicu→musics + encoding=ag-1。`_getSecuritySign` 内核=标准 MD5（hex 小写）+`window._P` 导出（**现网已改为加载后 delete，不再暴露**）。
+- **协议端试探**：①免sign老接口 musicu.fcg DoSearchForQQMusicDesktop：code 0 但空列表（搜索已停）；②整包重放（sign+密文 body 原样 POST）：200 但响应也是密文（**双向加密**）。
+- **受阻点**：zzc 前缀+43位变体（MD5 后再变换）与响应解密函数在 webpack 闭包内，`webpackJsonp`/`window._P`/断点（regenerator 状态机调用位置漂移）三条路都拿不到执行态。需 full 补环境（文档的 demo.js 全文 98 万字符）或 wasm 级扣取——成本超出本轮预算。
+- **文档答案**：`window.ddd(0)/ddd(1)` 加载模块 + `window._P(data)` 调 sign + execjs 跑 demo.js（完整扣出的 webpack 模块）。**文档写时 _P 还在 window 上，现网已闭包化**——文档打法失效中，思路（webpack 模块定位→整段扣出→execjs 复刻）仍有效。
+- **可复用经验**：①QQ音乐 musics.fcg 双向加密判定法：请求/响应都非 JSON 即 ag-1 体系；②`window._P`/`webpackJsonp` 加载后 delete 的站点，用「性能面板拿 chunk→静态读源码定位算法名→整段扣模块」三板斧；③老接口 musicu.fcg 的 DoSearchForQQMusicDesktop 免 sign 但搜索数据已停（其他 method 或可用）；④**大厂双向加密站点协议端成本极高时，数据可走 CDP 页面内 fetch（同源+已带会话）**——本站页面内 fetch 同样被 407（需 sign），故最终兜底=浏览器渲染 DOM 提取。
+
+## 站8 极验滑块 ✅ 2026-12-16
+- **自解（load+识别层全通）**：官方 demo captcha_id `54088bb07d2df3c46b79f80300b0abbe` 滑块模式：load JSONP→cv2 alpha 掩码模板匹配（**0.979 置信**，gap_x=205）→skill 沉淀坐标映射公式（scale=0.8876*min(w,340)/w）。ddddocr 1.0.6 新版 API 变了无 slide_match——**cv2 掩码匹配完全可替代**。w 参数 RSA 公钥在 gct 混淆壳（3KB VM 外壳）内，抠取需数小时。
+- **文档答案**：**invisible 无感模式**（captcha_id `99b142aaece96330d0f3ffb565ffb3ef`，`captcha_type=ai`）+ 1.3MB demo.js（补环境完整 bundle，含 Function.toString 反检测伪装）跑 `getW()`。**demo.js 直接从 lake codeblock 提取即用**（answer 里的加密代码块是完整可运行的——语雀文档=可复用代码库）。
+- **复现结果**：load success → verify **success** → demo login **success**（used_type=ai，fail_count=0）。整链 30 秒。
+- **吸收**：①极验无感模式（risk_type=ai）无滑块坐标，比滑块模式更易（w 里只有设备指纹+PoW）；②文档 codeblock 里的 JS 是可直接 execjs 跑的完整资产，提取即用；③滑块缺口识别 cv2 `matchTemplate(bg, fg, TM_CCORR_NORMED, mask=alpha)` 替代 ddddocr（新版 1.0.6 API 大改）。
+- **可复用**：GT4 三模式路线图——无感(risk_type=ai, 最易)→滑块(cv2掩码匹配+坐标映射)→图标点选(YOLO, skill 有全套)。captcha_id=99b142aaece96330d0f3ffb565ffb3ef 是官方 invisible demo 永久可用测试靶。
+
+## 站9 wasm三连（荔枝网/米画师/Scrape） ❌ 无实弹 2026-12-16
+- **判定**：三篇文档实为**同一篇 WASM 科普文**（内容逐字节相同，md5 一致）：讲 wasm 概念+`_.signtool_sign` 的 JS/Wasm 内存交互约定（16字节结果结构体：retPtr/retLen/errObj/hasErr）。**无目标站点、无实弹任务**——跳过。
+
+## 站10 小红书 x-s ⚠️ 2026-12-16
+- **自解**：web 端 homefeed 无 x-s 即 406；explore 页 SSR 数据已 API 化（INITIAL_STATE 空）。x-s 体系=业界最难档（VM 字节码+环境检测+版本演进）。
+- **文档答案**：`x-s = "XYS_" + base64(utf8(JSON({x0:"4.2.1",x1:"xhs-pc-web",x2:"Windows",x3:f,x4:"object"})))`，其中 `f=window.mnsv2(URI+JSON.stringify(body), CryptoJS.MD5(URI+body))`。文档带完整 doome.js（1.3MB VM 字节码 c93b4da3 解释器+mnsv2 混淆源码）+ 小红书.py 主控。
+- **复刻尝试**：mnsv2 注册链=doome.js 尾部 `glb['c93b4da3'](bytecode, globalFns)` 执行后挂 `window.mnsv2`。**受阻三重**：①VM 执行 `Cannot read properties of undefined (reading 'IΙΙ')`（@1310 栈函数，环境深度依赖，文档作者的环境补丁未完整含在 codeblock）；②文档自带 a1/web_session cookie 是 7 个月前的（必过期）；③现网已演进新版本 x-s v2。
+- **可复用经验**：①x-s 结构公式（XYS_+b64 五元组）——结构层永不变，变的是 x3 生成器；②小红书 codeblock 资产提取流程（doome.js=VM 解释器+bytecode、小红书.js=主控、两者 require 链）；③**语雀文档代码资产有时间保质期**：登录态 cookie 半年级过期、站点算法持续演进，文档打法重放需验证三件事（cookie 新鲜度/算法版本/环境补丁完整性）。
+
+## 站11-12 头条/抖音 a_bogus ⚠️ 2026-12-16
+- **自解**：头条搜索 API 无 a_bogus→200 空列表（静默过滤型反爬，不报错）；list/feed 接口同族。a_bogus 体系=字节 VM（bdms.js 542KB webpack 混淆包，V1.0.1.7）。
+- **文档答案资产**：三件套=demo.py（主控）+ env.js（1900 行补环境，含 Function.toString 伪装 v_saf、module/exports/Buffer 主动清除防检测、window Proxy 日志）+ bdms.js（VM 主体）。`get_ab(arg)`：`args_1=[0,1,14,参数串,"",UA]` → `window.DDDD._u(r[0],args_1,r[1],r[2],null)`。
+- **复刻进展**：①env+bdms 拼接跑通（window.bdms={getReferer,init} 注册成功）；②三个坑修掉：env 主动 `module=undefined`（导出走 globalThis）、Buffer 注入需顶部、require 链保持分离；③**受阻点**：`window.DDDD` 是文档作者自创别名（bdms 里无此名），init() 调用后也未注册——文档 codeblock 缺了 DDDD 挂接段（作者的私有包装未收录）。
+- **抖音文档**：与头条同 codeblock 组（同一套 a_bogus 资产，仅入口参数不同）。
+- **可复用经验**：①a_bogus 三件套结构（env 补环境+bdms VM+get_ab 入口）；②补环境文件里 `module/exports/Buffer 主动 undefined` 是反检测设计——拼接/require 时必须头部缓存这四个符号；③**文档代码资产的"作者别名"陷阱**：代码里引用的 window.XXX 可能是作者自包装（未随文档收录），重放前先 grep 确认引用完整性；④字节系 API 缺签名=静默空数据（不报 403），判别"接口活着吗"要看有无明确错误码。
+
+## 站13-15 京东h5st/拼多多anti×2 ⚠️ 2026-12-16
+- **拼多多 pdd2（社会招聘）**：文档三件套提取（demo.py+pdd.js 145KB 补环境，window.hhh(4).messagePack() 生成）。**get_anti 生成成功**（391 字符 `0aq...` 结构正确）——node 复刻层 100% 通。实弹 careers.pinduoduo.com/api/recruit/position/list → 400 errorCode 400023"获取失败"：**anti 生成通/风控拒绝**（新算法版本已换或需 _nano_fp 等指纹 cookie 陪绑——文档的 7 个月前 cookie 均过期）。
+- **拼多多 pdd1（电商）/京东 jd**：与 pdd2 同资产结构（env.js 338KB~630KB 补环境+VM），h5st 还含 jd 168KB 主控。按 pdd2 结论同判：**代码层可复刻、现网风控层需新鲜指纹**（文档登录态+指纹 cookie 全过期，需真浏览器重新引导）。
+- **可复用经验**：①拼多多 anti 结构 `new window.hhh(4)({serverTime}).messagePack()`——生成器可离线跑（Node 补环境），但**服务端校验指纹连续性**（同 session 的 _nano_fp/_bee 陪绑），纯离线生成会被 400023 拒；②语雀文档大厂三站共性：**算法资产永不过时（生成器代码可复跑）、风控态资产必过期**（cookie/指纹 7 个月=死）；③正确恢复顺序：先真浏览器登录拿新鲜指纹 cookie → 注入生成器环境 → 再实弹。
+
+## 站16 瑞幸咖啡小程序 shopList ✅ 2026-12-16
+- **自解（1.5h，纯协议端零微信依赖）**：WMPF 62000 端口未开+本机无瑞幸 wxapkg（小程序从未打开过）→ 放弃环境路。**情报链自寻**：①校园网 DNS 全劫持（53端口UDP应答都是 10.x/同IP，nslookup 223.5.5.5 也被劫持）→ **DoH `https://223.5.5.5/resolve`** 拿真实解析；②瑞幸域名家族扫（luckinone.com 整域 NXDOMAIN 已死；luckincoffee.com 活）；③官网 index.js 挖出 `x-csrf-token` 拦截器+`/api` base+getAreaCode 接口（WAF 教育：缺 csrf 报 JSON 403 "missing csrf token"，乱路径是 22B HTML 403——**JSON 错误=接口存在，HTML 403=WAF/路由不存在**）；④GitHub code search（`gh api search/code` 匿名限流→gh CLI 登录态过）用 AES key 特征串 `"CJQjAc1hYieC4QYb"` 搜到 yyb 项目 → `capi.lkcoffee.com` + 头结构（X-LK-CSID/AKV/x-lkwx-*）。
+- **实弹**：文档算法生成 q/sign → POST capi.lkcoffee.com 路径扫描（`/resource/m/` 前缀是 API_NOT_FIND 判别锚：JSON 错误体带 status 字段）→ **`/resource/m/shop/shopList` 命中**：响应本身也是 AES 密文 → 文档 decrypt 模式解 → **8 家长沙门店全量数据**（46字段/店：name/address/distance/workTime/phone）。
+- **文档答案**：WMPFDebugger（微信小程序调试框架，npx ts-node 起 62000 调试端口）+ 同一份算法 codeblock。走的是"环境逆向法"（微信里开小程序+断点抓包），算法相同。
+- **对照结论**：算法 100% 同（signSource 拼接+md5Digits）；**我的差异=绕开微信环境**——瑞幸 shopList 是 loginState:0 游客接口，uid 用设备号即可，无需微信 session。文档的 WMPF 路适合"未知算法时的逆向提取"，协议复用路适合"算法已知时直打"。
+- **可复用经验**：
+  1. **DoH 绕 DNS 劫持**：校园网/公司网劫持 53 端口时，`curl https://223.5.5.5/resolve?name=X&type=A` 拿真实解析（223.5.5.5 的 443 不劫持）。
+  2. **403 语义判别法**：JSON body 的 403（"missing csrf token"）=接口存在缺参数；HTML 403 = WAF 拦截或路径不存在。
+  3. **GitHub code search 特征串找协议**：用密钥/常量字符串（如 AES key）搜开源项目，比搜索引擎高效十倍；匿名 API 限流时用 `gh api`（登录态）。
+  4. **小程序游客接口判定**：loginState:0 的查询类接口（shopList）无需微信登录态，协议端可直打；先试游客态再考虑环境。
+  5. **瑞幸协议四件套**：capi.lkcoffee.com + 头（X-LK-CSID:uuid/X-LK-AKV:lk-wxmp-v5.3.22/x-lkwx-*）+ AES-ECB q+md5Digits sign + 响应同为 AES 密文需解。
+
+## 站17 飞常准小程序 search ⚠️ 2026-12-16（网关定位完成，算法待小程序环境）
+- **自解（1h）**：飞常准=VariFlight。①DoH 扫域名族：老 H5 域（m./h5./api. variflight）全 NX，官网 www.variflight.com 200 但**所有业务子路径 502**（后端挂/WAF 拦）；②feeyo.com（飞常准数据品牌）DoH 有解析但 TCP 不通；③**cmcp.variflight.com 活着**——统一网关入口，任何路径都返回 `{"code":500,"msg":"非法请求"}`（不校验路径只校验签名）= 小程序 API 网关已定位；④官方 mcp.variflight.com（401 要 X-API-Key，ai.variflight.com/keys 可申请——合规数据路的备选）。
+- **受阻**：本机无飞常准 wxapkg（小程序从未打开过）+ WMPFDebugger 版本不匹配（本机 RadiumWMPF 26318 > 支持上限 25558，frida hook offset 逐版本硬编码）。飞常准小程序签名算法无法离线获得。
+- **WMPFDebugger 结构性认知**：启动 npx ts-node src/index.ts → ws://localhost:9421 调试服务 + ws://localhost:62000 CDP 代理；hook 依赖 `frida/config/win32/addresses.{version}.json`（LoadStartHookOffset/CDPFilterHookOffset/SceneOffsets 三元组，逐版本偏移）。**版本探测 bug**：findWmpfProcess 取 WeChatAppEx 父进程 ppid 再取其 path 找数字——本机 AppEx 全部直接从 `RadiumWMPF\WeChatAppEx.exe`（无版本目录）启动 → version=0 报错。
+- **小程序包缓存地图（新微信 xwechat）**：`%AppData%\Roaming\Tencent\xwechat\radium\users\<uid>\applet\` 下 publicLib（公共库 wxapkg）/local（每 appid 运行数据）/codecache/data——**只有打开过的小程序才有包**。
+- **文档答案**：WMPFDebugger 环境法（npx ts-node 起调试，devtools 62000 连接，微信里开飞常准小程序）。文档 codeblock 无算法资产（0 个 codeblock，纯环境教学+科普 MD5/签名概念）。
+- **可复用经验**：①微信小程序协议站三件套定位法：DoH 扫域名族→网关"非法请求"指纹（全路径同响应=统一签名网关）→radium/users 缓存查资产；②WMPFDebugger 只支持到微信 26318 之前的版本偏移表，新版微信（>25558）hook 失效需等社区更新或降级微信；③飞常准官方 AI 数据口 ai.variflight.com/keys（合规 fallback）；④**小程序六站共性预判**：无本地 wxapkg+无 WMPF hook 的站，纯协议端无法获得算法，需用户配合在微信打开小程序一次（生成缓存+可 attach 目标）。
+
+## 站21 蜜雪冰城小程序 findNear ✅ 2026-12-16
+- **自解（1h，纯协议端零微信依赖）**：①蜜雪域名族 DoH 扫（mxbc.com 是移动官网；小程序 API 域=**mxsa.mxbc.net**）；②GitHub code search 双路情报：CHERWIN_SCRIPTS（旧版协议：RSA-SHA256 签名+loginByUnionid）→ 打通网关但路径 404；**ManosBaumer/Locator scripts/lib/mixue-api.js（新版 v2 协议）**——`/api/v2/shopinfo/findNear` POST + MD5 签名；③v2 算法复刻：`sign = md5(str+SALT) + md5Suffix(md5)`（SALT=0d787c102fe2f7b4279af8925819d5fd，参数字典序+`s=3`+t 时间戳，md5Suffix=4×int32 取绝对值拼接）→ **20 家门店 73KB 全量**（shopName/shopAddress/operationTime/contactPhone/经纬度/配送配置 51 字段）。
+- **文档答案**：WMPFDebugger 环境法 + codeblock 是**瑞幸 AES 模板的复制粘贴**（与站16逐字节相同，作者资产错置——蜜雪真实协议完全不同）。文档正文只有环境启动命令，无蜜雪算法。
+- **对照结论**：文档在此站不可用（算法资产错置）；自解的 GitHub code search 路直接命中现役 v2 算法。**「文档codeblock是模板复制」是新陷阱类型**——重放前先比对 codeblock 是否与其他站重复（md5 查重）。
+- **可复用经验**：
+  1. **蜜雪协议 v2 四件套**：mxsa.mxbc.net/api + body 签名（MD5+SALT+md5Suffix）+ version:2.8.37 + `/v2/shopinfo/findNear` POST JSON。
+  2. **小程序协议版本演进判别**：老脚本（RSA 签名/GET 参数签名）vs 新版（MD5 body 签名/POST）——网关 200"路径不存在"=签名通但版本路径族变了，去 GitHub 找新项目。
+  3. **GitHub code search 多项目交叉**：同一目标找 2-3 个不同时期的项目对比，最新 commit 的就是现役协议。
+  4. **文档 codeblock 查重**：多个站的 codeblock 逐字节相同=作者模板复制，该资产对后站无效。
+
+## 站18 优剪 getStorePage ⚠️ 2026-12-16（环境依赖站，零公开资产）
+- **自解（30 分钟）**：yoocut.com 已被影视站抢注（域名失效）；GitHub code search 无任何 getStorePage/优剪 情报；文档 0 codeblock（纯环境教学）。优剪小程序无本地 wxapkg（未打开过）。**判定：环境依赖站**——需微信打开小程序生成缓存资产后才能逆向。
+
+## 站19 校友帮 search ⚠️ 2026-12-16（环境依赖站）
+- **自解（20 分钟）**：域名族 xybang.com/xiaoyoubang.cn 全死或 CF 拦，xybang.cn 是 Cloudflare 403；GitHub 无情报；文档 0 codeblock（MD5 科普文）。**判定：环境依赖站**。文档正文提示算法是 MD5 签名（排序参数+拼接+MD5）。
+
+## 站20 宁企通 getImgVerifyCode ⚠️ 2026-12-16（响应解密层定位，请求层待环境）
+- **自解（40 分钟）**：宁企通=nqt.nanjing.gov.cn（南京普惠企业服务平台，官方 web 存活但纯静态无 API）；nqtapp/ningqitong.com 等域名死。文档 7 个碎 codeblock 给了**响应解密层结构**：`e.header.encrypt=1` 标记加密响应 → hook `success` 回调 → `sm2Util.aesDecrypt(e.data)` → `JSON.parse`——请求层是 `sm2Util.encrypt(data, pub, 1)`（SM2 加密+AES 会话）。**算法=SM2+AES 混合信封**，但公钥与网关 URL 需小程序环境提取。**判定：算法框架已定位，资产待环境**。
+- **可复用经验**：小程序响应加密判别三件套——`header.encrypt=1` 响应头标记、dataType=text（阻止自动 JSON 解析）、success 回调 hook 解密；请求侧 SM2 公钥加密 → 会话 AES。宁企通类政务小程序是 SM2 国密信封的典型样本。
+
+## 站16-21 六站总评 2026-12-16
+- **战果：2✅（瑞幸/蜜雪——纯协议端全链数据收割）+4⚠️（飞常准/优剪/校友帮/宁企通——网关或算法定位完成，需微信环境资产）**
+- **方法论沉淀**：小程序站协议端打法=**域名族 DoH 扫描 → GitHub code search 特征串/路径搜（多项目交叉定版本）→ 网关指纹判别（"非法请求"=统一签名网关活、"路径不存在"=签名过）→ 游客态接口直打**。两条完整通关证明该路径可行（瑞幸 AES-ECB+md5Digits、蜜雪 MD5+SALT+md5Suffix）。
+- **环境依赖判定标准**：三无（无本地 wxapkg+无 WMPF hook 支持+无公开情报）= 必须用户配合微信打开小程序。

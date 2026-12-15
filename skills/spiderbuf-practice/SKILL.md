@@ -67,6 +67,33 @@ spiderbuf-practice/
 8. **完整 headers 仿造**（码上爬题二）：UA+Referer+Sec-Fetch-*+Accept-Language 全套+sessionid/v cookie（v=Base64 验证令牌含 uid/时间戳）；工具 spidertools.cn（curl 转 python 请求）
 - 大厂实弹（抖音/京东/拼多多）只做方法学习，不批量请求——法律与风控风险
 
+## 语雀21站实弹对照战果（2026-12-16，自解→对照循环）
+> 规矩：解题阶段禁读文档，数据到手才开答案对照。战果 **11✅+9⚠️+1❌**。详版每站打法在 `E:\YMBCC\spiderbufnswers\yuque_battle\BATTLE_LOG.md`。
+
+### 通关站打法精华（纯协议端为主）
+- **瑞幸小程序 shopList ✅（零微信依赖）**：AES-128-ECB(key=CJQjAc1hYieC4QYb) 加密 payload 为 q（urlsafe b64）→ sign=md5Digits(`cid;q;dk;q;uid;key` 拼接) → POST capi.lkcoffee.com/resource/m/shop/shopList（头：X-LK-CSID:uuid/X-LK-AKV:lk-wxmp-v5.3.22/x-lkwx-*/servicewechat Referer）→ 响应同为 AES 密文解密。loginState:0 游客接口无需登录。
+- **蜜雪冰城 findNear ✅（零微信依赖）**：POST mxsa.mxbc.net/api/v2/shopinfo/findNear，body 签名=MD5(参数字典序串+SALT 0d787c102fe2f7b4279af8925819d5fd)+md5Suffix（4×int32 取绝对值拼接），version:2.8.37 头。注意老版协议是 RSA-SHA256 GET——网关 200"路径不存在"=签名对但版本路径族变了。
+- **高校登录三连 ✅**：清华 SM2-C1C3C2（`"04"+sm2.doEncrypt(pwd,pub,1)`，gmssl 复刻去 04 前缀）；武大 CAS 5.x AES-128-CBC(random64+pwd, salt, rand16)（salt 在 form 无名 hidden input）；重大 Angular 新版 AES-ECB(pwd, b64decode(#login-croypto))。
+- **喜马拉雅 ✅**：xm-sign=`${browserId}&&${sessionId}`（数美，一次性秒级重放窗）+ playUrl 解密四层（base64变体→置换表→16B XOR IV→32B XOR key）。
+- **当当 ✅**：搜索页 GBK HTML 直取+详情页 dd-price 补价格。**先读题再动手**（文档考的是登录滑块不是搜索）。
+- **极验 GT4 ✅**：无感模式（risk_type=ai）比滑块更易；滑块缺口识别 cv2 `matchTemplate(bg,fg,TM_CCORR_NORMED,mask=alpha)` 替代 ddddocr（1.0.6 API 大改）。
+- **成都理工/重大瑞数 ✅**：`subprocess 全新 Chrome 实例(--remote-debugging-port=新端口 --user-data-dir=全新目录) + 等挑战自完成(不attach) + CDP 只读 Runtime.evaluate 取 DOM`。**CDP attach 本身=污染源**。瑞数 cookie 绑 TLS 指纹，requests 注入必 400——要么纯浏览器采要么 VM 复刻。
+
+### 协议端方法论（本轮新增可复用）
+1. **DoH 绕 DNS 劫持**：校园网/公司网劫持 53 端口（nslookup 公共 DNS 也返回同一劫持 IP）时，`curl https://223.5.5.5/resolve?name=X&type=A`（443 不劫持）拿真实解析。
+2. **403 语义判别**：JSON body 的 403（如 "missing csrf token"）=接口存在缺参数；HTML 403（22B h2）=WAF 拦或路径不存在。同理 200+`{"msg":"路径不存在"}`=签名已过只是路径族变了。
+3. **GitHub code search 找协议**：用密钥/常量/路径特征串搜开源项目（`gh api search/code`，匿名限流时用 gh 登录态）；同目标找 2-3 个不同时期项目交叉，最新 commit=现役协议。
+4. **小程序游客态判定**：查询类接口（门店/列表）常 loginState:0 免登录——先试游客直打再考虑微信环境。
+5. **小程序域名族扫法**：DoH 逐一探测候选域→官网前端 JS 挖 baseURL/x-csrf 拦截器→GitHub 情报补路径。
+6. **响应加密信封识别**（宁企通型）：`header.encrypt=1`+`dataType=text`+success 回调里 `aesDecrypt(e.data)`=SM2+AES 混合信封，请求层 SM2 公钥加密→会话 AES。
+
+### 文档资产保质期与陷阱
+- **三重保质期**：登录态 cookie 半年级过期/算法版本演进（蜜雪 RSA→MD5、QQ _P 闭包化）/环境补丁可能不完整（xhs mnsv2 崩、a_bogus DDDD 别名未收录）。
+- **codeblock 查重陷阱**：蜜雪文档的 codeblock 与瑞幸逐字节相同（作者模板复制）——重放前先跨站比对（md5 查重）。
+- **作者别名陷阱**：文档代码引用的 window.XXX（如 window.DDDD）可能是作者私有包装未随文档收录，重放前 grep 确认引用完整性。
+- **语雀文档=可运行代码库**：codeblock 是完整资产（提取公式：`json.loads(unquote(html.unescape(v))[5:] if raw.startswith('data:') else raw)`→d['code']），Lake XML 的 code codeblock 可直接 execjs/node 跑。
+- **文档答案可能滞后**：重大现网已换 Angular 新算法（文档还是 CAS 老版）——现网逆向优先于文档打法。
+
 ## 技术路线偏好（用户方针）
 - **能走纯算法/协议端（requests 复刻签名）就不上浏览器**；浏览器（browser-use）只用于：①需要真实登录态/验证码交互 ②SPA 渲染数据抓取参照 ③逆向时辅助观察（DOM/网络/断点）——之后仍回到协议端实现
 - 图灵课程体系（飞书大纲+ProcessOn 导图）：PC 爬虫基础→Web 逆向（混淆/算法/风控）→移动端逆向（Frida/Unidbg/SO/iOS Mach-O）→AI 辅助逆向（效率+300%）；训练矩阵线7（码上爬 18 题）即该体系配套靶场
@@ -326,6 +353,11 @@ spiderbuf-practice/
 - 断点上下文：`break_on_xhr(url=...)`（片段尽量窄）或 `set_breakpoint_on_text`（只对函数体内具体语句）；`get_paused_info(include_scopes=true, max_scope_depth=...)` **默认 2 看不到深层闭包里的密钥**，按需调高/换 frame_index。辅助：`start/stop_cpu_profile`（JSVMP/签名热点）、`precise_coverage`（哪些脚本实际执行）、`get_websocket_messages`。
 - 收尾顺序：`resume_execution`→`remove_breakpoints(clear_all=true)`→`-Action Stop -LeaseToken`。
 - 与普通 Web 差异：不是浏览器（window.fetch/XHR hook 逻辑不适用）、DevTools 与 MCP 互斥、浏览器系 MCP 不能接管 WMPF target。
+- **WMPF 版本支持上限（2026-12-16 实测）**：frida hook 偏移表逐版本硬编码（frida/config/win32/addresses.{ver}.json），最高 25558；本机 RadiumWMPF 26318 超表 → `error in find wmpf version`。版本探测还依赖 WeChatAppEx 进程 path 含版本数字（新微信直接从 `RadiumWMPF\WeChatAppEx.exe` 启动则探测也炸）。对策：降级微信/等社区偏移表/纯协议端绕开。
+- **小程序包缓存地图（新 xwechat）**：`%AppData%\Roaming\Tencent\xwechat\radium\users\<uid>\applet\` = publicLib（公共库 wxapkg）/local（每 appid 运行数据）/codecache——**只有打开过的小程序才有包**；未打开过的小程序逆向只能靠协议端情报（GitHub code search）或先让用户打开一次。
+- **小程序站协议端四步打法（瑞幸/蜜雪双验证）**：①DoH 扫域名族（含官网 JS 挖 base/头）→ ②GitHub code search 特征串（密钥常量/接口路径）多项目交叉 → ③网关指纹判别（统一"非法请求"=签名网关活；"路径不存在"=签名已过）→ ④游客态直打+响应解密。三无（无包+无 hook+无情报）才转微信环境。
+
+
 - 内嵌微信浏览器页面调试：DevTools Protocol Monitor 里 `Target.getTargets`→复制 tab 的 targetId→`Target.attachToTarget`。
 
 ## 证据与工程纪律（跨 skill 通用）

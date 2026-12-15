@@ -1,0 +1,202 @@
+[
+  {
+    "shopName": "蜜雪冰城（杜鹃万达店（1号门））",
+    "shopAddress": "杜鹃路杜鹃万达广场 2F-2061/2062",
+    "distance_km": "1.2km",
+    "phone": "",
+    "operationTime": "10:00-21:00",
+    "shopStatus": 1,
+    "lat": 28.231053,
+    "lng": 112.915859
+  },
+  {
+    "shopName": "蜜雪冰城（龙湖舜山府店）",
+    "shopAddress": "望岳街道谷峰书苑41栋108号",
+    "distance_km": "1.3km",
+    "phone": "",
+    "operationTime": "10:30-23:00",
+    "shopStatus": 1,
+    "lat": 28.246515,
+    "lng": 112.923667
+  },
+  {
+    "shopName": "蜜雪冰城（钰龙天下店）",
+    "shopAddress": "佑母塘路799号钰龙天下家园二期综合楼1栋101门面",
+    "distance_km": "1.4km",
+    "phone": "",
+    "operationTime": "00:00-01:00,08:35-24:00",
+    "shopStatus": 1,
+    "lat": 28.24649,
+    "lng": 112.933696
+  },
+  {
+    "shopName": "蜜雪冰城（招商观沙岭花园城店）",
+    "shopAddress": "湖南省长沙市岳麓区茶子山路和观沙岭路交汇处西北角",
+    "distance_km": "1.4km",
+    "phone": "",
+    "operationTime": "10:00-21:30",
+    "shopStatus": 1,
+    "lat": 28.241687,
+    "lng": 112.940338
+  },
+  {
+    "shopName": "蜜雪冰城（湖南工商大学店）",
+    "shopAddress": "岳麓大道569号湖南工商大学三食堂二楼",
+    "distance_km": "1.7km",
+    "phone": "",
+    "operationTime": "09:30-21:30",
+    "shopStatus": 1,
+    "lat": 28.222404,
+    "lng": 112.91837
+  },
+  {
+    "shopName": "蜜雪冰城（贤德食堂店）",
+    "shopAddress": "湖南工商大学贤德餐厅二楼",
+    "distance_km": "1.8km",
+    "phone": "",
+    "operationTime": "10:30-21:30",
+    "shopStatus": 1,
+    "lat": 28.220604,
+    "lng": 112.921033
+  },
+  {
+    "shopName": "蜜雪冰城（湘腾广场店）",
+    "shopAddress": "金星中路438号湘腾商业广场2栋102",
+    "distance_km": "2.0km",
+    "phone": "",
+    "operationTime": "09:15-23:59",
+    "shopStatus": 1,
+    "lat": 28.219512,
+    "lng": 112.935709
+  },
+  {
+    "shopName": "蜜雪冰城（王府井5F店）",
+    "shopAddress": "咸嘉湖街道河西王府井购物中心5楼018铺面",
+    "distance_km": "2.0km",
+    "phone": "",
+    "operationTime": "09:45-22:00",
+    "shopStatus": 1,
+    "lat": 28.218581,
+    "lng": 112.93359
+  },
+  {
+    "shopName": "蜜雪冰城（咸嘉学生公寓店）",
+    "shopAddress": "湖南商学院咸嘉公寓1栋1楼",
+    "distance_km": "2.1km",
+    "phone": "",
+    "operationTime": "09:40-22:50",
+    "shopStatus": 1,
+    "lat": 28.217772,
+    "lng": 112.921364
+  },
+  {
+    "shopName": "蜜雪冰城(湘雅医学院店)",
+    "shopAddress": "桐梓坡路172号中南大学湘雅医学院107号",
+    "distance_km": "2.1km",
+    "phone": "",
+    "operationTime": "09:30-22:30",
+    "shopStatus": 1,
+    "lat": 28.221281,
+    "lng": 112.940794
+  },
+  {
+    "shopName": "蜜雪冰城(观沙岭店)",
+    "shopAddress": "观沙岭街道银杉路382号尚家纺厂综合楼一楼西向东自编第7号",
+    "distance_km": "2.3km",
+    "phone": "",
+    "operationTime": "00:00-02:30,06:50-24:00",
+    "shopStatus": 1,
+    "lat": 28.237077,
+    "lng": 112.950902
+  },
+  {
+    "shopName": "蜜雪冰城（润泽园店）",
+    "shopAddress": "咸嘉湖街道润泽园社区D8栋西头1层1号门面",
+    "distance_km": "2.4km",
+    "phone": "",
+    "operationTime": "09:30-23:00",
+    "shopStatus": 1,
+    "lat": 28.214521,
+    "lng": 112.925587
+  },
+  {
+    "shopName": "蜜雪冰城(时代广场店)",
+    "shopAddress": "望城坡街道桐梓坡西路138号长房时代城23G101-168号",
+    "distance_km": "2.5km",
+    "phone": "",
+    "operationTime": "00:00-24:00",
+    "shopStatus": 1,
+    "lat": 28.219562,
+    "lng": 112.909303
+  },
+  {
+    "shopName": "蜜雪冰城（德润园店）",
+    "shopAddress": "观沙岭街道银杉路459号德润园小区润泽苑6栋221",
+    "distance_km": "2.6km",
+    "phone": "",
+    "operationTime": "09:00-23:15",
+    "shopStatus": 1,
+    "lat": 28.245275,
+    "lng": 112.951131
+  },
+  {
+    "shopName": "蜜雪冰城（商务职院后街店）",
+    "shopAddress": "青山新村社区巷子口韭菜坡（天翼公寓10栋西侧）",
+    "distance_km": "2.7km",
+    "phone": "",
+    "operationTime": "09:40-23:20",
+    "shopStatus": 1,
+    "lat": 28.232283,
+    "lng": 112.900274
+  },
+  {
+    "shopName": "蜜雪冰城（和兴隆商务二食堂店）",
+    "shopAddress": "湖南商务职业技术学院校内二食堂",
+    "distance_km": "2.8km",
+    "phone": "",
+    "operationTime": "09:40-21:20",
+    "shopStatus": 1,
+    "lat": 28.233476,
+    "lng": 112.899072
+  },
+  {
+    "shopName": "蜜雪冰城（绿地中央广场A店）",
+    "shopAddress": "岳麓区边洲围路59号新雅园G栋",
+    "distance_km": "2.8km",
+    "phone": "",
+    "operationTime": "09:30-23:15",
+    "shopStatus": 1,
+    "lat": 28.228058,
+    "lng": 112.954572
+  },
+  {
+    "shopName": "蜜雪冰城（万达广场金牛街店）",
+    "shopAddress": "奥克斯广场金牛街1043号商铺",
+    "distance_km": "3.0km",
+    "phone": "",
+    "operationTime": "09:30-22:30",
+    "shopStatus": 1,
+    "lat": 28.224454,
+    "lng": 112.955229
+  },
+  {
+    "shopName": "蜜雪冰城（玉兰路三里垅店）",
+    "shopAddress": "望城坡街道三里垅28栋122号一楼门面",
+    "distance_km": "3.0km",
+    "phone": "",
+    "operationTime": "10:00-23:30",
+    "shopStatus": 1,
+    "lat": 28.212549,
+    "lng": 112.911179
+  },
+  {
+    "shopName": "蜜雪冰城（凯德壹中心店）",
+    "shopAddress": "观沙岭路与茶子山路东北路口凯德壹中心B1-46",
+    "distance_km": "3.1km",
+    "phone": "",
+    "operationTime": "10:00-22:00",
+    "shopStatus": 1,
+    "lat": 28.24232,
+    "lng": 112.957614
+  }
+]

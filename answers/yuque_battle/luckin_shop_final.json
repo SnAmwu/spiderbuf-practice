@@ -1,0 +1,82 @@
+[
+  {
+    "name": "荣泰广场店",
+    "address": "岳麓区望岳街道谷丰中路209号长沙荣泰广场一层B101-2-1号",
+    "distance_km": 0.4,
+    "deptId": 611168,
+    "workTime": "08:00-21:30",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  },
+  {
+    "name": "长沙市府店",
+    "address": "湖南省长沙市岳麓区金星北路一段22号恒晟商厦C座一楼102-1门面",
+    "distance_km": 0.76,
+    "deptId": 381519,
+    "workTime": "08:00-19:00",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  },
+  {
+    "name": "万达广场缤纷店",
+    "address": "岳麓区杜鹃西路862号奥克斯缤纷广场5号地块1栋一层",
+    "distance_km": 1.5,
+    "deptId": 362127,
+    "workTime": "10:00-21:30",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  },
+  {
+    "name": "钰龙天下店",
+    "address": "岳麓区佑母塘路799号钰龙天下佳园二期综合楼1栋一层114号",
+    "distance_km": 1.24,
+    "deptId": 328426,
+    "workTime": "07:00-22:00",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  },
+  {
+    "name": "观沙岭招商花园城店",
+    "address": "岳麓区茶子山中路49号招商花园城商场负一层B1-03号",
+    "distance_km": 1.18,
+    "deptId": 607990,
+    "workTime": "10:00-22:00",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  },
+  {
+    "name": "湖南工商大学萃雅餐厅店",
+    "address": "岳麓区岳麓大道569号湖南工商大学三食堂二层（校外勿点）",
+    "distance_km": 2.01,
+    "deptId": 340063,
+    "workTime": "07:00-20:00",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  },
+  {
+    "name": "长沙河西王府井五楼店",
+    "address": "岳麓区金星中路383号河西王府井商业广场五层042号",
+    "distance_km": 1.85,
+    "deptId": 390333,
+    "workTime": "10:00-22:00",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  },
+  {
+    "name": "湘腾城市广场店",
+    "address": "岳麓区金星中路438号湘腾商业广场一层308号",
+    "distance_km": 1.81,
+    "deptId": 387684,
+    "workTime": "07:00-21:30",
+    "status": 1,
+    "supportSend": 1,
+    "phone": ""
+  }
+]

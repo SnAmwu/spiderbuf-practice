@@ -1,0 +1,417 @@
+{
+ "colleges": {
+  "dqyxxkxxy": 4,
+  "nyxy": 3,
+  "hjytmgcxy": 6,
+  "dqwlxy": 4,
+  "hjsyzdhgcxy": 5,
+  "clyhxhgxy": 3,
+  "glkxxy": 3,
+  "mkszyxy": 1,
+  "wfxy": 3,
+  "wgyxy": 2,
+  "sxy": 4,
+  "cbkxyysxy": 5,
+  "tyxy": 1,
+  "jsjywlaqxy": 4,
+  "dlyghxy": 4,
+  "sthjxy": 1,
+  "sxkxxy": 2,
+  "wlxy": 2,
+  "jdgcxy": 4,
+  "cjdzyjy": 1,
+  "gjjyxy": 3
+ },
+ "majors": [
+  {
+   "college": "dqyxxkxxy",
+   "url": "../info/1125/5005.htm",
+   "title": "地质学类",
+   "date": "02-17"
+  },
+  {
+   "college": "dqyxxkxxy",
+   "url": "../info/1125/5004.htm",
+   "title": "资源勘查工程",
+   "date": "02-17"
+  },
+  {
+   "college": "dqyxxkxxy",
+   "url": "../info/1125/5003.htm",
+   "title": "测绘工程",
+   "date": "02-17"
+  },
+  {
+   "college": "dqyxxkxxy",
+   "url": "../info/1125/5006.htm",
+   "title": "行星科学（英才班）",
+   "date": "02-17"
+  },
+  {
+   "college": "nyxy",
+   "url": "../info/1126/8365.htm",
+   "title": "碳储科学与工程",
+   "date": "06-02"
+  },
+  {
+   "college": "nyxy",
+   "url": "../info/1126/5011.htm",
+   "title": "资源勘查工程（石油地质）",
+   "date": "02-17"
+  },
+  {
+   "college": "nyxy",
+   "url": "../info/1126/5010.htm",
+   "title": "石油工程",
+   "date": "02-17"
+  },
+  {
+   "college": "hjytmgcxy",
+   "url": "../info/1127/8368.htm",
+   "title": "应急技术与管理",
+   "date": "06-03"
+  },
+  {
+   "college": "hjytmgcxy",
+   "url": "../info/1127/5017.htm",
+   "title": "地质工程",
+   "date": "02-17"
+  },
+  {
+   "college": "hjytmgcxy",
+   "url": "../info/1127/5020.htm",
+   "title": "土木工程",
+   "date": "06-22"
+  },
+  {
+   "college": "hjytmgcxy",
+   "url": "../info/1127/5013.htm",
+   "title": "地下水科学与工程",
+   "date": "02-17"
+  },
+  {
+   "college": "hjytmgcxy",
+   "url": "../info/1127/5019.htm",
+   "title": "工程力学",
+   "date": "02-17"
+  },
+  {
+   "college": "hjytmgcxy",
+   "url": "../info/1127/5018.htm",
+   "title": "城市地下空间工程",
+   "date": "02-17"
+  },
+  {
+   "college": "dqwlxy",
+   "url": "../info/1128/8364.htm",
+   "title": "智能地球探测专业",
+   "date": "06-02"
+  },
+  {
+   "college": "dqwlxy",
+   "url": "../info/1128/5022.htm",
+   "title": "地球物理学",
+   "date": "02-17"
+  },
+  {
+   "college": "dqwlxy",
+   "url": "../info/1128/5021.htm",
+   "title": "勘查技术与工程",
+   "date": "02-17"
+  },
+  {
+   "college": "dqwlxy",
+   "url": "../info/1128/5023.htm",
+   "title": "空间科学与技术",
+   "date": "06-22"
+  },
+  {
+   "college": "hjsyzdhgcxy",
+   "url": "../info/1129/8363.htm",
+   "title": "智能感知工程",
+   "date": "06-02"
+  },
+  {
+   "college": "hjsyzdhgcxy",
+   "url": "../info/1129/5029.htm",
+   "title": "核工程类",
+   "date": "06-22"
+  },
+  {
+   "college": "hjsyzdhgcxy",
+   "url": "../info/1129/5024.htm",
+   "title": "核化工与核燃料工程",
+   "date": "02-17"
+  },
+  {
+   "college": "hjsyzdhgcxy",
+   "url": "../info/1129/5027.htm",
+   "title": "测控技术与仪器",
+   "date": "02-17"
+  },
+  {
+   "college": "hjsyzdhgcxy",
+   "url": "../info/1129/5026.htm",
+   "title": "电气工程及其自动化",
+   "date": "02-17"
+  },
+  {
+   "college": "clyhxhgxy",
+   "url": "../info/1130/5032.htm",
+   "title": "应用化学",
+   "date": "06-22"
+  },
+  {
+   "college": "clyhxhgxy",
+   "url": "../info/1130/5030.htm",
+   "title": "化学工程与工艺",
+   "date": "02-17"
+  },
+  {
+   "college": "clyhxhgxy",
+   "url": "../info/1130/5031.htm",
+   "title": "材料科学与工程",
+   "date": "06-22"
+  },
+  {
+   "college": "glkxxy",
+   "url": "../info/1131/5035.htm",
+   "title": "工商管理",
+   "date": "02-18"
+  },
+  {
+   "college": "glkxxy",
+   "url": "../info/1131/5034.htm",
+   "title": "电子商务",
+   "date": "02-18"
+  },
+  {
+   "college": "glkxxy",
+   "url": "../info/1131/5033.htm",
+   "title": "大数据管理与应用",
+   "date": "02-18"
+  },
+  {
+   "college": "mkszyxy",
+   "url": "../info/1132/5036.htm",
+   "title": "思想政治教育",
+   "date": "06-22"
+  },
+  {
+   "college": "wfxy",
+   "url": "../info/1134/8366.htm",
+   "title": "纪检监察",
+   "date": "06-02"
+  },
+  {
+   "college": "wfxy",
+   "url": "../info/1134/5042.htm",
+   "title": "法学",
+   "date": "02-18"
+  },
+  {
+   "college": "wfxy",
+   "url": "../info/1134/5041.htm",
+   "title": "社会学",
+   "date": "02-18"
+  },
+  {
+   "college": "wgyxy",
+   "url": "../info/1133/5040.htm",
+   "title": "英语",
+   "date": "02-18"
+  },
+  {
+   "college": "wgyxy",
+   "url": "../info/1133/5039.htm",
+   "title": "日语",
+   "date": "02-18"
+  },
+  {
+   "college": "sxy",
+   "url": "../info/1135/8367.htm",
+   "title": "数字经济",
+   "date": "06-03"
+  },
+  {
+   "college": "sxy",
+   "url": "../info/1135/5044.htm",
+   "title": "市场营销",
+   "date": "06-22"
+  },
+  {
+   "college": "sxy",
+   "url": "../info/1135/5046.htm",
+   "title": "经济学",
+   "date": "06-22"
+  },
+  {
+   "college": "sxy",
+   "url": "../info/1135/5047.htm",
+   "title": "会计学",
+   "date": "06-22"
+  },
+  {
+   "college": "cbkxyysxy",
+   "url": "../info/1136/5049.htm",
+   "title": "表演",
+   "date": "06-22"
+  },
+  {
+   "college": "cbkxyysxy",
+   "url": "../info/1136/5050.htm",
+   "title": "播音与主持艺术",
+   "date": "06-22"
+  },
+  {
+   "college": "cbkxyysxy",
+   "url": "../info/1136/5051.htm",
+   "title": "广播电视编导",
+   "date": "06-22"
+  },
+  {
+   "college": "cbkxyysxy",
+   "url": "../info/1136/5048.htm",
+   "title": "视觉传达设计",
+   "date": "06-22"
+  },
+  {
+   "college": "cbkxyysxy",
+   "url": "../info/1136/5052.htm",
+   "title": "广播电视学",
+   "date": "06-22"
+  },
+  {
+   "college": "tyxy",
+   "url": "../info/1137/5053.htm",
+   "title": "社会体育指导与管理",
+   "date": "06-22"
+  },
+  {
+   "college": "jsjywlaqxy",
+   "url": "../info/1144/5073.htm",
+   "title": "软件工程",
+   "date": "06-22"
+  },
+  {
+   "college": "jsjywlaqxy",
+   "url": "../info/1144/5070.htm",
+   "title": "计算机科学与技术",
+   "date": "06-22"
+  },
+  {
+   "college": "jsjywlaqxy",
+   "url": "../info/1144/5071.htm",
+   "title": "网络空间安全",
+   "date": "06-22"
+  },
+  {
+   "college": "jsjywlaqxy",
+   "url": "../info/1144/5072.htm",
+   "title": "人工智能",
+   "date": "06-22"
+  },
+  {
+   "college": "dlyghxy",
+   "url": "../info/1138/5058.htm",
+   "title": "地理信息科学",
+   "date": "06-22"
+  },
+  {
+   "college": "dlyghxy",
+   "url": "../info/1138/5054.htm",
+   "title": "人文地理与城乡规划",
+   "date": "06-22"
+  },
+  {
+   "college": "dlyghxy",
+   "url": "../info/1138/5056.htm",
+   "title": "建筑学",
+   "date": "06-22"
+  },
+  {
+   "college": "dlyghxy",
+   "url": "../info/1138/5057.htm",
+   "title": "遥感科学与技术",
+   "date": "06-22"
+  },
+  {
+   "college": "sthjxy",
+   "url": "../info/1139/5059.htm",
+   "title": "环境科学与工程类",
+   "date": "06-22"
+  },
+  {
+   "college": "sxkxxy",
+   "url": "../info/1142/5066.htm",
+   "title": "数学与应用数学",
+   "date": "06-22"
+  },
+  {
+   "college": "sxkxxy",
+   "url": "../info/1142/5064.htm",
+   "title": "应用统计学",
+   "date": "06-22"
+  },
+  {
+   "college": "wlxy",
+   "url": "../info/1156/8369.htm",
+   "title": "量子信息科学",
+   "date": "06-05"
+  },
+  {
+   "college": "wlxy",
+   "url": "../info/1156/8069.htm",
+   "title": "应用物理学",
+   "date": "06-18"
+  },
+  {
+   "college": "jdgcxy",
+   "url": "../info/1143/8362.htm",
+   "title": "机器人工程",
+   "date": "06-02"
+  },
+  {
+   "college": "jdgcxy",
+   "url": "../info/1143/5067.htm",
+   "title": "机械工程",
+   "date": "06-22"
+  },
+  {
+   "college": "jdgcxy",
+   "url": "../info/1143/5069.htm",
+   "title": "信息工程",
+   "date": "06-22"
+  },
+  {
+   "college": "jdgcxy",
+   "url": "../info/1143/5068.htm",
+   "title": "通信工程",
+   "date": "06-22"
+  },
+  {
+   "college": "cjdzyjy",
+   "url": "../info/1157/8070.htm",
+   "title": "地质学",
+   "date": "06-18"
+  },
+  {
+   "college": "gjjyxy",
+   "url": "../info/1140/5063.htm",
+   "title": "工商管理（中英合作办学）",
+   "date": "06-22"
+  },
+  {
+   "college": "gjjyxy",
+   "url": "../info/1140/5062.htm",
+   "title": "会计学（中英合作办学）",
+   "date": "06-22"
+  },
+  {
+   "college": "gjjyxy",
+   "url": "../info/1140/5060.htm",
+   "title": "计算机科学与技术、软件工程（中英合作办学）",
+   "date": "06-22"
+  }
+ ]
+}
