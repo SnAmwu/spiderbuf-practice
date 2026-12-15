@@ -27,6 +27,9 @@ spiderbuf-practice/
 - **本机现状（2026-12-15 已装齐验证）**：工具落位 `E:\YMBCC\spider-tools\`（js-reverse-mcp ✓ / CloakBrowser-146 ✓ / WMPFDebugger ✓ / cloak-portable-142 ✓），三个 MCP 注册 ZCode 启用中。本机跑 setup 记得 `--dest E:\YMBCC\spider-tools`。
 
 ## 用户指示备忘（重要）
+- **【元方法·用户指示 2026-12-16】失败循环改进法**：失败→分析原因→查资料验证→再分析→总结→重试，循环往复直至通过。**对任何学习和训练都适用**。重点不是接口是否过期（任何接口都不可能永远有效——这是正常的），而是**学会思想**：把方法论沉淀进 skill，目标站怎么变都不怕。资产过期不是损失，**没有从失败里提炼出可迁移的认知才是损失**。
+
+
 - **glidedsky 不用管了**：500 是服务器内部错误（邮件驱动故障实锤），账号留着不折腾；resend 探测也停止
 - **码上爬移除（2026-12-15）**：平台故障，从训练计划中移除，资产存档不删
 - **验证码识别模型（PP-OCRv6 rec，已解压+环境验证可用）**：源 `E:\YMBCC\backup_archives_incremental-20261210-2150.tar.gz` → `E:\YMBCC\ocr_model\workspace\captcha-train\ppocr\drive-best-20261211\inference\`。**实测准确率**：中文 99.2%、算术题 96.8%、纯字母 96.8%、纯数字 94%、alnum_upper 76.2%、mixed_case 19.4%（短板）。**已封装**：`answers/platforms/ocr_utils.py` → `captcha_ocr(img_bytes_or_path)` 一行调用。**环境坑：必须 enable_mkldnn=False + FLAGS_use_mkldnn=false（Windows onednn 不支持该 op 抛 NotImplementedError）**；paddleocr 3.8.0 + lang='en'。选型：数字/算术/中文用此模型；mixed_case 换 ddddocr（调优须 A/B 对比，变差即回退）
