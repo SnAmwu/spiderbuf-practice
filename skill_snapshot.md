@@ -153,6 +153,28 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 - **浏览器指纹检测分级**：Turnstile（只验 token 不查指纹）＜ CreepJS(38%判 headless) ＜ pixelscan(判 Bot) ＜ spiderbuf C14（JS 检测+清 DOM+Firefox TLS 拉黑三层）
 - 解此题需：真 Chrome+Browser Bridge 扩展（用户装）或人工。**教训：反爬可让所有自动化通道全堵，此时唯一出路是非 CDP 的真实浏览器通道**
 
+## 网盘 06-skill-mcp-4.0 侦察（2026-12-16 转存成功）
+- 内容=**反指纹浏览器三件套**：Camoufox（指纹 Firefox MCP）/CloakBrowser（指纹 Chrome MCP）/dsh
+- **正是 C14/C15 解题钥匙**（Camoufox=过 spiderbuf 的 Firefox 403 TLS 检测；GitHub 官方源 daijro/camoufox v159.0-beta.48）
+- 网盘操作链：分享页勾选→转存到网盘（"极速转存成功"）→进文件夹单文件下载受客户端限制→**GitHub 直链替代下载**
+- 网页版网盘文件夹下载必须客户端（未装）——zip 大文件走 GitHub release + FlClash 短开（用完即关）
+
+## Camoufox 反指纹浏览器实战（2026-12-16 完全跑通）
+- **安装链**：GitHub release camoucat-159.0-beta.48-win.x86_64.zip（1.29GB）→ Python 流式下载 → 解压 → `pip install camoufox` → `Camoufox(executable_path=...)`
+- **三大环境坑**：①headless GPU probe 崩（SWGL RenderCompositorSWGL failed）→ **patch camoucore/camoucat/gpudisplay.py 的 `gfx.webrender.all: True→False`** ②Firefox 读系统代理残留 → `firefox_user_prefs={'network.proxy.type': 0}` ③os=['windows'] 触发 host GPU probe 超时（不传 os 用默认 Mac 伪装即跳过）
+- **验证通过**：tls.peet.ws 显示 JA3=9d42e90b（伪造）+h2+Mac UA——**指纹伪装层 100% 工作**
+- **C14/C15 终极判定**：spiderbuf 这两题**在 TLS 层拉黑整个 Firefox 系**（真 Firefox 403 + Camoufox 反指纹版 NS_ERROR_NET_EMPTY_RESPONSE——指纹伪装骗不过 TLS 栈指纹）。解药只剩真 Chromium 系（patchright/CloakBrowser）
+
+## patchright 反检测 Chromium 实战（2026-12-16 C14/C15 攻坚）
+- **安装**：`pip install patchright` + `python -m patchright install chromium`（CDN 需代理时开 FlClash）→ 完整版路径 `ms-playwright/chromium-1248/chrome-win64/chrome.exe`（注意是 chrome-win64 不是 chrome-win；headless shell 缺失时用完整版+executable_path）
+- **代理残留坑**：Chrome 走系统代理（注册表 ProxyServer）→ `reg add ...ProxyEnable 0 + ProxyServer ""` 根治
+- **验证**：tls.peet.ws JA3=3d286fc9+h2 —— **Chromium TLS 通过 C14/C15 的 TLS 层**（页面加载无拦截 438KB）
+- **C14/C15 最终防线 = CDP 协议级检测**：patchright 隐蔽了 webdriver/navigator 特征（DOM 不清、页面正常）但**数据 API 依然不发**（data-container 空白）——检测的是 CDP 连接本身（Runtime.enable 痕迹类）。有头+AutomationControlled+窗口移屏全试过无效
+- **三层检测图谱**：①TLS 层（Firefox 全拒，Chrome 系过）②JS 环境层（webdriver 等，patchright 过）③**CDP 协议层（一切 Playwright/CDP 系工具全灭——只有非 CDP 真实用户浏览器能过）**
+- **curl 断点续传拼接 = zip 损坏**（多次 -C - 续传把错误页/半块拼进文件——PK 头对但中央目录坏）。正确姿势：**Python requests 流式下载**（iter_content 512KB 块 + Range 续传 + 20 次重试循环 + 完成校验）
+- GitHub API 限流（403）时 `camoucat fetch` 不可用——直接 release 下载 URL 绕过 API
+- 1.29GB @ ~1MB/s 代理 ≈ 20 分钟；requests.head 先拿真实 content-length 校验完整性
+
 ## wasm 逆向方法（码上爬题 5/11 考点，已实战验证）
 1. **协议端直取 wasm**：`.wasm` 文件通常无鉴权可直接 GET（码上爬 /static/wasm/encrypt.wasm 仅 229B）
 2. **wasmtime-python 执行**：`pip install wasmtime`；`Module.from_file` + `Instance` + `exports['encrypt']`——wasm 函数可直接 Python 调用测试（比 JS 补环境简单 10 倍）

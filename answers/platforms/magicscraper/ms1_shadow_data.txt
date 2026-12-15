@@ -1,0 +1,13 @@
+name|maker|price|sku|rating
+Wool Jug, Charcoal|Fieldhouse · Kitchen|$243.00|NW-1083|3.5
+Cedar Mug Set, Bone|Aoyama Works · Tabletop|$260.00|NW-1074|4.1
+Ceramic Kettle, Bone|Tessa Ruiz Studio · Kitchen|$60.00|NW-1090|3.4
+Cast Iron Cutting Board, Large|Tessa Ruiz Studio · Kitchen|$399.00|NW-1014|3.8
+Wool Runner|Hallam & Co. · Tabletop|$380.00|NW-1094|4.6
+Oak Desk Lamp, Bone|Tessa Ruiz Studio · Lighting|$309.00|NW-1027|3.5
+Smoked Glass Skillet, Clay|Mirren Ceramics · Kitchen|$282.10|NW-1113|4.1
+Pewter Bookend, Bone|Brock Forge · Decor|$72.00|NW-1043|4.1
+Jute Side Table, Rust|Northwind Own · Furniture|$98.00|NW-1093|4.7
+Walnut Side Table, Large|Tessa Ruiz Studio · Furniture|$64.00|NW-1003|4.8
+Marble Mirror, Ink|Hallam & Co. · Decor|$218.00|NW-1109|3.6
+Rattan Bowl, Sage|Aoyama Works · Tabletop|$315.00|NW-1052|4.2
