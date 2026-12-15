@@ -1,7 +1,7 @@
 # 语雀《JS逆向实战案例》知识库接入（robot-ky9r2/sn3fbu，密码 iqkb）
 
 ## 接入方式
-- 密码解锁已逆向：GET 分享页 → 密码页 SPA → 浏览器填 iqkb 解锁（requests POST 被风控 403）
+- 【已翻案 2026-12-15】早期误判：requests POST 403 不是风控，是 body 缺 RSA 加密——协议端复刻后全链通（answers/yuque_proto.py），浏览器法已废弃
 - 解锁后数据在 window.appData JSON（book.toc 有全部文档 url slug）
 - 文档 URL 模式：https://www.yuque.com/robot-ky9r2/sn3fbu/<slug>
 
