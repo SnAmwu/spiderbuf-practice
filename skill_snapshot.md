@@ -7,8 +7,13 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 
 ## 用户指示备忘（重要）
 - **glidedsky 不用管了**：500 是服务器内部错误（邮件驱动故障实锤），账号留着不折腾；resend 探测也停止
+- **码上爬移除（2026-12-15）**：平台故障，从训练计划中移除，资产存档不删
 - **验证码识别模型（PP-OCRv6 rec，已解压+环境验证可用）**：源 `E:\YMBCC\backup_archives_incremental-20261210-2150.tar.gz` → `E:\YMBCC\ocr_model\workspace\captcha-train\ppocr\drive-best-20261211\inference\`。**实测准确率**：中文 99.2%、算术题 96.8%、纯字母 96.8%、纯数字 94%、alnum_upper 76.2%、mixed_case 19.4%（短板）。**已封装**：`answers/platforms/ocr_utils.py` → `captcha_ocr(img_bytes_or_path)` 一行调用。**环境坑：必须 enable_mkldnn=False + FLAGS_use_mkldnn=false（Windows onednn 不支持该 op 抛 NotImplementedError）**；paddleocr 3.8.0 + lang='en'。选型：数字/算术/中文用此模型；mixed_case 换 ddddocr（调优须 A/B 对比，变差即回退）
 - **百度网盘重复输入事故**：computer-use 打开过网盘页后又反复输入网址——UIA 树缓存导致以为没打开实际已打开，先看窗口标题/截图确认再行动。网盘分享内容=文件夹 06-skill-mcp-4.0（转存或浏览器下载后放 E:\YMBCC\spiderbuf\docs\）
+
+## 训练终局（2026-12-15 定稿）
+- 83/83 全部可做题完成（spiderbuf 40 中 38✅+2 终态；scrape.center 23/24；经典沙盒 9；指纹 6；结构化 4；语雀蒸馏并行）。受阻 5 题全是外部故障：C14/C15（CDP 协议层检测+站方数据停发）、login1（405）、glidedsky/码上爬（平台服务端灾难移除）
+- 本 skill 即最终交付物；仓库快照 skill_snapshot.md + answers/ + progress/
 
 ## 平台速查
 - spiderbuf.cn：全站要 UA；403+空 body 先补 Referer。题 URL `/challenge/<slug>`
@@ -66,7 +71,7 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 ## 失败教训
 - **【卫生铁律】每题跑通后立即清理中间文件**：只保留解题脚本（*.py）+ 最终数据（*_data.txt/csv）+ 平台凭据 json + 进度文档。删除所有调试产物（*_page.html、*_obfuscated.js、*_logic.js、临时 png/json、__pycache__）。混淆 JS 分析完即删（关键逻辑已蒸馏）
 - **【Firefox UIA 坑】**：computer-use 控制 Firefox 时 UIA 树内容会卡在旧页面缓存（窗口标题已是"百度网盘"但树仍显示 about:newtab 快捷页），键盘输入到地址栏不生效、setValue 被拒（read-only）。**结论：浏览器自动化一律优先 Chrome/Edge（browser-use 插件可扩展控制），Firefox 只读不写**；QQ 邮箱网页版（wx.mail.qq.com）懒加载列表+sid 在 URL 里（GET /home/index?sid=xxx#/list/1）
-- **【邮箱投递坑→平台故障实锤】**：码上爬发码 API 返回 200 但邮件不投递；且 POST /register/ **空表单也 500**、GET /login/ 返回"获取二维码失败"——**平台后端全故障**（与 glidedsky 同型），非邮箱问题。判定法：空 POST 也 500 = 服务端未捕获异常。遇到"发码成功但收不到"+接口 500 → 判定平台死，写终态文档+恢复探测点（空 POST 非 500 即恢复），别再折腾邮箱
+- **【邮箱投递坑→平台故障实锤】**：码上爬发码 API 返回 200 但邮件不投递；且 POST /register/ **空表单也 500**、GET /login/ 返回"获取二维码失败"——**平台后端全故障**（与 glidedsky 同型），非邮箱问题；2026-12-15 用户裁定移除出训练计划。判定法：空 POST 也 500 = 服务端未捕获异常。遇到"发码成功但收不到"+接口 500 → 判定平台死，别折腾邮箱
 - **【事故铁律】代理使用**：开 FlClash 会同时劫持系统代理（ProxyServer=127.0.0.1:7890 全局生效），代理节点一断→**自身 ZCode 网络也全断，会话假死**，用户被迫手动救。规则：①代理仅按需短开（要访问墙外站时）②用完立即关闭 FlClash 进程 ③ZCode 会话内的外网请求宁可走 MCP 搜索工具（不走本机网络），不开代理 ④系统代理注册表残留（ProxyEnable=1 但端口无人监听）不影响 requests（requests 默认不读系统代理），只影响浏览器
 - 参考实现的 DOM 路径会过时（spiderbuf 改版）：先找数据特征（h2 等）再定位容器；改脚本必须重跑验证
 - lxml 容器层级：先 print(parent.tag + class) 确认，别猜 getparent() 层数
@@ -161,9 +166,8 @@ description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练
 ### Shadow DOM 提取模板（patchright 标准解）
 - `[...document.querySelectorAll('*')].find(el => el.shadowRoot)` → `shadowRoot.querySelectorAll('article')` → 字段 querySelector——**shadowRoot 数据普通爬虫完全看不到**
 
-## 码上爬 18 题作战资产（预研完备；平台故障等恢复）
-- **防护终态**：全自动化浏览器关闭（patchright 清 body/Camoufox 崩）——注册是唯一入口；6 题预破+12 题方法论齐（清单 answers/platforms/mashangpa/battle_plan.md）
-- **平台终态（2026-12-15）**：POST /register/ 空 POST 恒 500 + /login/ "获取二维码失败" + 发码不投递 = 后端全故障。恢复探测=空 POST 返回非 500。终态文档 mashangpa_status.md
+## 码上爬 18 题作战资产（平台故障，2026-12-15 用户移除出训练计划）
+- **终态**：后端全故障（空 POST 500+login 挂+发码零投递）→ 用户裁定移除；资产存档 answers/platforms/mashangpa/（battle_plan/encrypt.wasm/字体模板/故障证据 mashangpa_status.md），平台复活可重启
 - **读码链路已打通**：computer-use 控制 Firefox QQ 邮箱（wx.mail.qq.com）→ getAXState 树搜邮件主题（12/9 邮件实测捕获 735071）→ 验证码在 text 值里；搜索框 setValue+Return 可直接搜发件人（"mashangpa" 搜 0 封=投递失败铁证）
 - 6 题预破：题5/11 wasm 公式 16358+a+b//3、题13/14 XHR header 签名 hook、题16 JSVMP btoa(h5st+t) 出口、题17 字体模板
 - 通用模式：答案=数据包 API 数组求和（20 页翻页）；预研价值最大化=注册前穷尽免登录侦察

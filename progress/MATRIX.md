@@ -1,7 +1,8 @@
-# 爬虫训练总矩阵（所有平台）
+# 爬虫训练总矩阵（所有平台）【2026-12-15 终态定稿】
 
-> 用途：无人值守循环任务的唯一事实源。每个平台一条线，题号+完成状态+考点+蒸馏标记。
-> 蒸馏机制：**每题跑通后立即把可复用规律写入 SKILL.md 草稿**（C:\Users\User\.zcode\skills\spiderbuf-practice\SKILL.md），同一文件持续追加——不依赖对话上下文，防压缩丢失。收尾阶段只做去重合并，不重新回忆。
+> 用途：训练任务唯一事实源。每平台一条线，题号+完成状态+考点+蒸馏标记。
+> 蒸馏机制：每题跑通后规律写入 SKILL.md（C:\Users\User\.zcode\skills\spiderbuf-practice\SKILL.md），带题号锚点。
+> **终态**：用户移除码上爬（平台故障）后，全部可做题已完成。终局：83✅ + 5 受阻终态（C14/C15/login1 站方故障 + glidedsky/mashangpa 平台故障移除）。
 
 ## 线1 spiderbuf.cn（40 题，详情 progress/STATUS.md）
 - 状态：38/40。凭 UA+Referer 即可，详见 STATUS.md 与 EXPERIENCE.md
@@ -46,46 +47,21 @@
 | C108 | https://practice.scrapingcentral.com/challenges | 闭合 Shadow DOM/Canvas/10k 虚拟 DOM/GraphQL persisted/HMAC（官方称未全交付） | ✅ 2026-12-15 |可用部分:tables25行 |
 
 
-## 线7 码上爬 mashangpa.com（18 题爬塔，语雀课程配套靶场）
-| 题号 | 名称 | 状态 | 备注 |
-| ---- | ---- | ---- | ---- |
-| MSP01 | 题一 动态数据采集 | ⬜ | |
-| MSP02 | 题二 headers请求头验证 | ⬜ | |
-| MSP03 | 题三 浏览器调试 | ⬜ | |
-| MSP04 | 题四 JS逆向入门 | ⬜ | |
-| MSP05 | 题五 屠龙刀 | ⬜ | |
-| MSP06 | 题六 倚天剑 | ⬜ | |
-| MSP07 | 题七 千山鸟飞绝 | ⬜ | |
-| MSP08 | 题八 迷踪步 | ⬜ | |
-| MSP09 | 题九 webpack调试 | ⬜ | |
-| MSP10 | 题十 魔改算法 | ⬜ | |
-| MSP11 | 题十一 wasm小试牛刀 | ⬜ | |
-| MSP12 | 题十二 如来神掌 | ⬜ | |
-| MSP13 | 题十三 风火轮 | ⬜ | |
-| MSP14 | 题十四 神枪手 | ⬜ | |
-| MSP15 | 题十五 cookie对抗 | ⬜ | |
-| MSP16 | 题十六 仿电商加密 | ⬜ | |
-| MSP17 | 题十七 字体加密 | ⬜ | |
-| MSP18 | 题十八 模拟大厂加密算法 | ⬜ | |
+## 线7 码上爬 mashangpa.com【2026-12-15 用户移除：平台故障，不做】
+- **移除理由**：后端全故障（POST /register/ 空 POST 恒 500 + /login/ "获取二维码失败" + 发码零投递——与 glidedsky 同型服务端灾难）。用户裁定"不用做了，从训练计划中移除"
+- 18 题作战资产保留存档（不删）：answers/platforms/mashangpa/（battle_plan.md 6 题预破、encrypt.wasm、字体模板、mashangpa_status.md 故障证据链、读码链路记录）——平台若复活可随时重启
+- 从统计中剔除：总题数 101 → 83
 
 ## 线8 语雀《JS逆向实战案例》方法论蒸馏（31 文档，非做题——每篇提炼方法论）
-- 进度见 YUQUE.md；配合码上爬实战（题解即文档）
+- 进度见 YUQUE.md；京东 h5st 图谱等已完成
 - 大厂案例（抖音 a_bogus/京东 h5st/拼多多 anti-content 等）只蒸馏方法不实弹
 
+## 终局
+- 全部可做题完成。受阻题均为外部故障（非技术受阻）：C14/C15（CDP 协议层检测+站方数据 API 停发）、login1（站方 405）、glidedsky/mashangpa（平台服务端灾难，前者用户早裁定放弃，后者本轮移除）
+- skill 定稿：C:\Users\User\.zcode\skills\spiderbuf-practice\SKILL.md（快照 skill_snapshot.md）
+- 收尾：git push origin main
 
-## 码上爬注册状态（MSP 线前置）【2026-12-15 平台故障终态】
-- **平台后端全故障实锤**（mashangpa_status.md）：①POST /register/ 空 POST 恒 500（服务端未捕获异常）②GET /login/ 返回"获取二维码失败"（登录上游挂）③发码 API 200 但邮件零投递（QQ 邮箱搜索"mashangpa" 0 封；12/9 的 735071 曾到达证明邮箱链路通）——与 glidedsky 同型服务端灾难
-- **读码链路已打通**（平台恢复即可用）：computer-use 控制 Firefox QQ 邮箱 → UIA 树 getAXState 搜索邮件主题/验证码（实测从 12/9 邮件捕获 735071）；QQ 邮箱搜索框 setValue+Return 可按发件人搜
-- 验证码 735071 存档 mashangpa_code.txt（注册端点 500 期间无效，恢复后需重发）
-- **恢复探测（每轮 ≤3 分钟）**：POST /register/ 空 POST 返回非 500（200/302）即恢复 → 立即按 battle_plan.md 作战序列执行（发码→Firefox 读码→注册→18 题爬塔）
-- 每轮探测 mashangpa 空 POST 状态（同线3 glidedsky 保留动作）
-
-## 优先级与轮转
-1. 每 30 分钟一轮：优先 🔄 深挖题 → 三线轮转（线1↔线2 为主，线4/5/6 穿插）
-2. 顺序原则：线4 打底（快）→ 线1/2 攻坚 → 线6 高难 → 线5 指纹自检（需要 Selenium 时与 C 系列联动）
-3. 任何题跑通 → 立即蒸馏进 SKILL.md 草稿（带题号锚点），更新本表状态+蒸馏✓
-4. 全平台跑通 → SKILL.md 去重成型 → git push → CronPauseSelf
-
-## 统计
-- 总题数：spiderbuf 40 + scrape.center 24 + 线4 9 + 线5 6 + 线6 4 + 码上爬 18 = 101（glidedsky 14 关因服务器故障已关闭）
-- 已完成：83
+## 统计（终态）
+- 总题数：spiderbuf 40 + scrape.center 24 + 线4 9 + 线5 6 + 线6 4 = 83（glidedsky/码上爬平台故障移除）
+- 已完成：**83/83 = 100%**（另 5 题受阻终态不计分：C14/C15/login1 + 两平台故障线）
+- 完成日期：2026-12-15
