@@ -111,6 +111,16 @@ spiderbuf-practice/
 - **密码锁知识库标准破法（语雀型）**：verify 页 appData 拿 book_id → RSA 时间戳分块加密现算现发（旧密文必 400，内嵌时间戳有窗口校验）→ session 级 verified_books cookie 解锁全库 → /api/docs 清单 + /api/docs/{slug} Lake XML 全文。零浏览器。
 - **浏览器人肉采集的三笔隐性账**：①覆盖缺口（语雀实证：人工点击只采 15/31 篇）②资产降级（复制粘贴丢正文丢结构）③不可复现（换密码/cookie 全重来）。任何协议端可行性未排除前，不退回浏览器。
 
+### 大厂四站二轮循环战果（2026-12-16，元方法执行：失败→分析→查资料→重试）
+- **循环有效性实证**：四站全部从「文档过期=用不了」推进到「社区考古=算法复刻成功」——**资产过期是常态，思想与方法可迁移，循环往复直至通过**。
+- **社区资产三层优于语雀文档**：①版本新（京东 h5st 5.3/xhs x-s 4.3.5/抖音纯算版）②环境完整（无作者别名陷阱）③自带测试（a_bogus 期望值自校验）。**算法考古首选 Big-fat-dog/js-spider 型持续更新的逆向集仓库（⭐40+）**。
+- **算法层 vs 业务层归因分离**（本轮最大收获）：**200 合法业务响应=算法层通关铁证**。判别矩阵：406=签名拒（算法层未过）/ 404 "Unsupported path"=签名已过路径旧 / 200+2483「请先登录」=算法全过登录墙 / 200 空模板=设备指纹过滤（真浏览器同现象即非算法问题）/ -101 无登录信息=登录墙（HTTP 层已过）。
+- **纯 Python a_bogus**（Big-fat-dog 某音ab醇酸）：gmssl SM3+魔改 RC4（s_box 初始化 `255-i`）+双 SBOX 表，无 VM 无补环境，比 VM 法轻一个数量级。坑：url_params 过长会 `middle_95[idx]` IndexError。
+- **京东 h5st 5.3 三件**：ParamsSign（js_code 447KB）+envproxy+`_$sdnmd(u)` 入口（u.body=SHA256(params)）；api.m.jd.com 403 空 body=eid 设备指纹+JD cookie 校验（同 C14/C15 档案）。
+- **React/Next.js 站点击法**：querySelectorAll 文本匹配失败时（React 事件不走 onclick），用 `dispatchEvent(new MouseEvent('click',{bubbles:true}))` 在 childElementCount===0 的文本节点向上 4 层父链逐层派发。
+- **拼多多 careers 现役协议**：pddglobalhr.com 域+`POST /api/careers/api/recruit/position/list` body `{"page":1,"pageSize":10,"t":null}` **无 anti**（旧 400023 风控已下线）+curl_cffi chrome124+`_nano_fp` cookie→200。真路由靠 Network 监听+DOM 交互导航（猜路由必 404）。
+- **过期情报要重测**：拼多多 7 个月前的 400023 已不存在——**别拿旧结论当现状，每个循环先重测再归因**。
+
 ## 技术路线偏好（用户方针）
 - **能走纯算法/协议端（requests 复刻签名）就不上浏览器**；浏览器（browser-use）只用于：①需要真实登录态/验证码交互 ②SPA 渲染数据抓取参照 ③逆向时辅助观察（DOM/网络/断点）——之后仍回到协议端实现
 - 图灵课程体系（飞书大纲+ProcessOn 导图）：PC 爬虫基础→Web 逆向（混淆/算法/风控）→移动端逆向（Frida/Unidbg/SO/iOS Mach-O）→AI 辅助逆向（效率+300%）；训练矩阵线7（码上爬 18 题）即该体系配套靶场

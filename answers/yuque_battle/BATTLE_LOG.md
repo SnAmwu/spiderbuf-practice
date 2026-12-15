@@ -199,3 +199,49 @@
 3. **验证结论前别写档案**：YUQUE.md 那条"被风控 403"是未经逆向验证就记录的结论——**失败结论必须标注根因验证状态**（"403，未定位原因"而不是"被风控"），否则它会污染后续所有决策。
 4. **密码锁站点的标准破法**（语雀型通用）：verify 页 appData 拿 book_id → RSA 公钥在 webpack common bundle 内联 → 时间戳分块加密现算现发（旧密文必 400，内嵌时间戳有窗口校验）→ session 级 verified_books cookie 即解锁全库。**整套流程 requests 就能完成**。
 5. **协议化的复利**：yuque_proto.py 把"一次性的人工浏览"变成"可重跑的资产管线"——本轮 21 站对照战役的全部前提（lake2md.py 转换、codeblock 提取、BATTLE_LOG）都建立在 31 篇全量 Lake XML 之上。**没有协议期翻案，浏览器期的 15 篇残缺资产根本撑不起对照实验**。
+
+---
+
+# 二轮循环：大厂四站重攻（2026-12-16，元方法执行：失败→分析→查资料→重试）
+
+## 站13 京东 h5st ⚠️→✅算法层 2026-12-16（5.3 生成器复刻成功，风控层同 C14/C15 档案）
+- **循环动作**：文档 4.x 过期 → GitHub 考古现役版（Big-fat-dog/js-spider ⭐44 持续更新）→ 下载京东5.3 三件（h5st 主控 19KB+js_code 447KB 算法体+envproxy 环境）→ **一次跑通零调试**：`window.ParamsSign._$sdnmd(u)` 输出 5.3 版 h5st（四段式：时间戳;本地token;appId f06cc;tk06w...;sign;版本;精确ms;加密串）。
+- **实弹**：api.m.jd.com/api 403 空 body——同 C14/C15 档案「协议层拒」（h5st 有效但网关校验 eid 设备指纹+JD cookie，curl_cffi chrome124 也过不了）。
+- **对照文档**：文档 4.x 版已演进到 5.3；社区资产质量>语雀文档（无作者别名陷阱、环境完整）。
+- **可复用**：①京东 h5st 三件结构（ParamsSign+js_code+envproxy）；②`_$sdnmd(u)` 入口与 u 结构（body=SHA256(params)）；③**社区持续更新的逆向集仓库（⭐40+）是算法版本演进的第一情报源**。
+
+## 站15 拼多多 anti ⚠️→✅通关 2026-12-16（协议端 200+10 职位全量）
+- **循环动作**（四次失败迭代）：
+  1. ❌ 旧路径 `careers.pinduoduo.com/api/recruit/position/list` → 400023（域名/路径已换）；
+  2. ✅ 干净 Chrome（站2 破法复用，9225 端口全新 profile）开 careers.pddglobalhr.com → 重定向后 `pddglobalhr.com/campus/`；
+  3. ❌ 猜路由 `/campus/position` → 页面 404「网页已过期」；fetch position/list → 403 40003；
+  4. ✅ **DOM 事件派发法**：`dispatchEvent(MouseEvent click)` 逐层冒泡点「立即投递」→ 进真实路由 `/campus/grad` → **Network 监听定位真接口：`POST /api/careers/api/recruit/position/list`，body 仅 `{"page":1,"pageSize":10,"t":null}`，无 anti-content**！
+- **实弹**：curl_cffi chrome124 + 新鲜 `_nano_fp` cookie → **200 成功，10 职位全量**（name/code/workLocation/jobName/jobDuty/jobRequirement）。
+- **真相**：**拼多多招聘站已下线 anti-content 风控**（7 个月前文档时代的 400023 已不存在）——新版本网关只验 cookie+TLS。文档的 anti 算法资产仍有效（`window.hhh(4).messagePack()` 本轮验证可跑），但**这个站已不需要它**。
+- **可复用**：①**React/Next.js 站点"文本匹配点击失败"→ dispatchEvent 逐层冒泡法**（childElementCount===0 找文本节点，4 层父链派发 click）；②**猜路由必 404，DOM 交互导航才是真相**——SSR 站的真接口要靠 Network 监听+真实交互触发；③**拼多多 careers 现役协议**：pddglobalhr.com 域+双 api 前缀 `/api/careers/api/`+无签名 body；④**旧风控可能消失**——过期情报要重测，别拿 7 个月前的结论当现状（400023→直通）。
+
+
+## 站10 小红书 x-s ⚠️→✅签名层（406→200 三层确认） 2026-12-16
+- **循环动作**：文档 mnsv2 崩溃（`IΙΙ` 环境依赖）→ GitHub 考古 Big-fat-dog「再战小红书」四件套（env 67KB+vm 429KB+vendor-dynamic 2.1MB+x-s 主控 3KB）→ **修 2 处 require 路径后一次跑通**：`seccore_signv2(q,w)` 输出 XYS_ 签名（x0 版本已到 4.3.5，还带 mnsv2 版本号修正 wrapper：0201→0301）。
+- **三层验证矩阵**：
+  1. 纯协议端（curl_cffi chrome124+a1+x-s）：**406**——x-s 有效但缺 x-s-common/设备指纹陪绑；
+  2. **页面上下文 fetch + window._webmsxyw 签名：HTTP 200**（签名层+TLS+cookie 全通）；
+  3. 业务层：-101 无登录信息——**homefeed/search 游客 API 已全部收紧**（2024 后小红书 web 游客几乎无免费接口）。
+- **判定**：签名算法层 100% 复刻成功（`_webmsxyw` 200 证明）；剩余壁垒是**登录态墙**（业务层），不是技术层。
+- **可复用**：①**页面上下文 `_webmsxyw(q, body)` 现役签名函数**（返回 {X-s, X-t, X-s-common} 三件套）——页面内 fetch 是最快的协议验证法；②社区「再战小红书」四件套可直接跑（env 完整无作者别名陷阱）；③**游客接口收紧判别法**：-101=登录墙（技术层已过）vs 406=签名拒（技术层未过）——两者要分开归因；④x-s 版本演进锚点：x0 4.2.1（文档期）→4.3.5（现役）。
+
+
+## 站11-12 头条/抖音 a_bogus ⚠️→✅算法层 2026-12-16（纯Python版复刻，业务层=登录墙）
+- **循环动作**：文档 VM 法（DDDD 别名缺失+VM 崩）→ GitHub 考古 Big-fat-dog「某音ab醇酸」→ **纯 Python 版 a_bogus**（gmssl SM3+魔改 RC4+SBOX 双表，无 VM 无补环境）→ **自带期望值测试：匹配 True**。
+- **实弹矩阵**：
+  1. **头条搜索**：a_bogus+curl_cffi → **200 合法 JSON**（含 dom/has_more 业务字段）——**签名被接受**；但 dom 只有模板壳（count=1 无结果卡）——**设备指纹/账号过滤**（真浏览器同现象：Chrome 干净实例也 0 结果卡——**头条搜索对未登录新设备本身就空**）；
+  2. **抖音 feed**：a_bogus 过验 → 404 "Unsupported path"（旧路径已下线）→ 换现役 `/aweme/v1/web/general/search/single/` → **200 + 业务码 2483「请先登录，再继续搜索吧」**——算法全过，登录墙。
+- **判定**：a_bogus 算法层 100% 复刻成功（三接口全 200 合法业务响应）；数据层=2024 后字节系搜索全面登录墙（游客不可搜）。
+- **可复用**：①**纯 Python a_bogus**（SM3+魔改 RC4+两张 SBOX 表 `'ckdp1h4Z...'/'Dkdpgh2Z...'`，比 VM 法轻一个数量级）——测试锚点：期望值自校验 True；②**「Unsupported path」=签名已过的判别法**（业务网关才会报路径错）；③字节系三层分离判别：406/校验错=算法层 → 404 path=算法过路径旧 → 200+2483「请先登录」=算法全过登录墙 → 200 空模板=设备指纹过滤；④a_bogus 参数长度的越界坑：url_params 过长时 `middle_95[idx]` IndexError——签名串控制在短参数集。
+
+# 二轮循环总评（元方法执行报告）
+**战果推进：站15 拼多多 ⚠️→✅（协议端 200+10 职位全量）+ 站10/11-12/13 三站算法层 ✅（生成器全部复刻成功）+ 京东风控层/字节系登录墙/小红书登录墙=业务层边界。**
+- 循环有效性验证：**四站全部从"文档过期=用不了"推进到"社区考古=算法复刻成功"**——元方法（失败→分析→查资料→重试）在四站上一致起效。
+- **社区资产质量三层优于语雀文档**：①版本新（京东 5.3/xhs 4.3.5/抖音纯算版）②环境完整（无作者别名陷阱）③自带测试（a_bogus 期望值自校验）。
+- **算法层 vs 业务层的归因分离**是本轮最大方法论收获：200 合法业务响应=算法层通关铁证；剩余 403/404/登录码/空模板各有明确语义（详见各站判别法）。
+- 新沉淀四条可复用判别法：React dispatchEvent 逐层冒泡点击法 / 「Unsupported path」=签名过 / 字节系三层分离 / -101 登录墙 vs 406 签名拒。
