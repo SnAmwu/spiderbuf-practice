@@ -136,6 +136,7 @@ spiderbuf-practice/
 - **工具坑**：MCP evaluate 里 `await fetch` 会因瑞数反调试断点挂起超时（35s）——先 `set_cdp_skip_all_pauses(true)` 再操作；阿里云滑块的 DOM 锚点 `#aliyunCaptcha-sliding-slider`（WAF_NC_WRAPPER 容器），出现在 body 尾部不影响已渲染数据，换 IAB 新会话可避开。
 - **完整拖拽链路已打通（2026-12-16 二轮）**：`tab.cua.drag({path:[...]})`（IAB/浏览器控制插件）= Playwright `mouse.move→down→move×N(steps:4)→up`，全程 `isTrusted=true`（源码 `zcode.cjs` 的 `hLo` 函数实锤）。**验证法**：本地起 `python -m http.server` 托管复刻阿里云事件模型的测试页（document 级 pointerdown 监听+拖拽判定，模板 `E:\YMBCC\tools\slider_test.html`），cua.drag 一次即 SUCCESS（滑块 left=280）。人类轨迹模板（ease-out 快启动+高频抖动衰减+末端 3-6px 过冲回拉）存 `E:\YMBCC\tools\aliyun_slider_drag.js`。**坑**：①cua.click 不产生 down/up（只有 move），拖拽必须用 drag ②探针要装 document 捕获阶段（`capture:true`），冒泡阶段会漏 ③首次 drag "aborted by timeout" 是 evaluate 竞争，重试即可。
 - **滑块触发的边界认知（同轮实测）**：pxb7 的滑块只在「质询页 HTML 作为顶层文档被渲染」时出现，触发=WAF 判定会话可疑（CDP 断点暂停瑞数自检+API 高频质询的组合曾偶发成功）。可复现性极差：清 cookie+reload、20-30 连发 API、断点暂停质询 20s 再导航、全新 Edge profile、导航风暴——**5 种手段均无法稳定复现**（瑞数首页质询全自动完成，session cookie 一旦种上不再升级）。结论：**别追求在真站复现滑块，用本地复刻页验证拖拽链路即可**；真遇到滑块时（用户截图的"验证失败请刷新"态），拖拽模板+坐标读取已就绪。
+- **质询页本地化的死路（同轮实测，勿重试）**：①srcdoc iframe——父页 m1 源，质询 JS 相对路径 /u21pn7x6/* 在 m1 上 200 可达，但 iframe 内不渲染滑块（JS 执行环境差异）②本地反代服务器（http.server+/u21pn7x6/* 反代 api-m）——质询 JS 在 localhost 确实执行并生成 decode__ 瑞数参数，但**瑞数校验宿主域与服务端签发会话不匹配 → 无限 302 重定向循环**（URL 变 challenge.html?alichlgref=...&decode__1291=...），永不出滑块。阿里云质询页强绑定源域，本地化复现滑块此路不通；本地复刻页（自写事件模型 slider_test.html）才是链路验证正解。
 - 实例锚点：2026-12-16，144 条商品（3 游戏×48），资产 `E:\YMBCC\pxb7_products.json`（精简）+ `pxb7_products_raw.json`（原始）+ `pxb7_products.md`（报告）。
 
 ## 技术路线偏好（用户方针）
