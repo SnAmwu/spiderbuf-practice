@@ -134,6 +134,8 @@ spiderbuf-practice/
 - **破法（三层排除后的正解）**：❌ curl 带全套 header+cookie 重放——token 绑 TLS 指纹/会话，必被拦（唯一一次成功是首次请求黄金窗口，不可复现）❌ CDP 浏览器（js-reverse MCP 的 Chrome）页面内 fetch——CDP 污染会话后 WAF 全拦 ❌ 合成事件拖阿里云滑块（isTrusted=false 无效）✅ **干净浏览器（IAB）打开页面让瑞数自完成初始化 → 页面上下文 `tab.playwright.evaluate(() => fetch(url, {credentials:'include'}).then(r=>r.json()))` → 瑞数 hook 自动补 token+cookie → 返回纯 JSON**。翻页/换 gameId 全在 body 里自由控制（0.6-1.2s 随机间隔），单次 evaluate 内循环抓多页存 `window.__data` 再导出。
 - **通用结论**：**瑞数类站"页面内 fetch"是协议端与浏览器渲染之间的中间态**——不用扣瑞数 VM（成本极高）、不用 DOM 解析（数据结构化程度低），借页面自己的 hook 完成签名。前提是浏览器未被 CDP 污染（IAB 可用；js-reverse 管理的 Chrome 因长期 attach 不可用）。真实商品号平台（螃蟹 pxb7.com 属游戏账号交易站）接口全明文 JSON，`gameId` 可从 `/api/bff/h5/homeSearch/gameList` 拿全量游戏清单，列表接口 `POST /api/bff/h5/homeSearch/v2/productList` body 只需 `{bizProd, gameId, pageIndex, pageSize, h5ClientType:12, type:4}`。
 - **工具坑**：MCP evaluate 里 `await fetch` 会因瑞数反调试断点挂起超时（35s）——先 `set_cdp_skip_all_pauses(true)` 再操作；阿里云滑块的 DOM 锚点 `#aliyunCaptcha-sliding-slider`（WAF_NC_WRAPPER 容器），出现在 body 尾部不影响已渲染数据，换 IAB 新会话可避开。
+- **完整拖拽链路已打通（2026-12-16 二轮）**：`tab.cua.drag({path:[...]})`（IAB/浏览器控制插件）= Playwright `mouse.move→down→move×N(steps:4)→up`，全程 `isTrusted=true`（源码 `zcode.cjs` 的 `hLo` 函数实锤）。**验证法**：本地起 `python -m http.server` 托管复刻阿里云事件模型的测试页（document 级 pointerdown 监听+拖拽判定，模板 `E:\YMBCC\tools\slider_test.html`），cua.drag 一次即 SUCCESS（滑块 left=280）。人类轨迹模板（ease-out 快启动+高频抖动衰减+末端 3-6px 过冲回拉）存 `E:\YMBCC\tools\aliyun_slider_drag.js`。**坑**：①cua.click 不产生 down/up（只有 move），拖拽必须用 drag ②探针要装 document 捕获阶段（`capture:true`），冒泡阶段会漏 ③首次 drag "aborted by timeout" 是 evaluate 竞争，重试即可。
+- **滑块触发的边界认知（同轮实测）**：pxb7 的滑块只在「质询页 HTML 作为顶层文档被渲染」时出现，触发=WAF 判定会话可疑（CDP 断点暂停瑞数自检+API 高频质询的组合曾偶发成功）。可复现性极差：清 cookie+reload、20-30 连发 API、断点暂停质询 20s 再导航、全新 Edge profile、导航风暴——**5 种手段均无法稳定复现**（瑞数首页质询全自动完成，session cookie 一旦种上不再升级）。结论：**别追求在真站复现滑块，用本地复刻页验证拖拽链路即可**；真遇到滑块时（用户截图的"验证失败请刷新"态），拖拽模板+坐标读取已就绪。
 - 实例锚点：2026-12-16，144 条商品（3 游戏×48），资产 `E:\YMBCC\pxb7_products.json`（精简）+ `pxb7_products_raw.json`（原始）+ `pxb7_products.md`（报告）。
 
 ## 技术路线偏好（用户方针）
@@ -492,3 +494,41 @@ spiderbuf-practice/
 - 算法对仍被拒→分层判因（传输 JA3/JA4、body 容器类型/顺序/编码、前置 Challenge、设备状态）——通道指纹≠算法墙。
 ### 关键坑速记
 - 加密区间外可读≠已解密；旧 build 偏移套新 IPA 必错（偏移绑 build）；字段对但 body 容器错（dict≠有序 KV）；同一请求同字节最多 3 次不随换工具重置；IDA 多实例不粘需串行+server_health+字符串地标防张冠李戴。
+
+## 微校体系协议端采集（腾讯微校 weixiao.qq.com 全链路，2026-12-16 实弹）
+场景：校园公众号 H5（微校服务大厅）→ 第三方电费/水电系统（学校自建），session-gated 类型（无签名无加密，全靠会话链）。目标柳州职业技术大学 gh_514f4248fae9，打通至纯 HTTP 查电量（ammeterBalance）。
+
+### 三层会话架构（先判层再动手，别混）
+1. **微校大厅层**（weixiao.qq.com）：`hall-detail?code=微信OAuthcode&media_id&hid&card_id` → PHPSESSID。前端零签名（`_formatting` 只做 +/& 转义拼接 query）。**code 只能真机微信拿**（authorize 对非微信 TLS/票据一律返回同一个壳页面，UA 伪装无效——服务端 UA 无关返回体逐字节一致，微信/桌面 UA same body 实测）。
+2. **school-auth 中转层**（微校通用）：`/apps/school-auth/login?school_code&app_key&redirect_uri` → 微信 OAuth → 回调 `redirect_uri?wxcode=数字票据`。**wxcode 一次性 5 分钟**，转交给第三方换身份（微卡 Wiki：access-token 接口需 app_secret，但第三方系统集成时自己持有）。参数名是 **wxcode** 不是 code/openid（试错代价：NPE 500 vs 200 的分界——WeixinAction.java:124 NPE=参数名错）。
+3. **第三方业务层**（cgdzchat.com/sdms-pay，Spring/Tomcat）：`getOpenId?wxcode=` 换 JSESSIONID 登录态 → 之后纯 Cookie 调业务 API。
+
+### 破局关键：mitmproxy + PC 微信（无真机抓包设备的替代）
+- **真机微信 OAuth 不可协议端复现**（TLS 指纹+微信内部票据），但 **PC 微信内置浏览器走 Windows 系统代理**——`Set-ItemProperty HKCU:\...\Internet Settings ProxyServer 127.0.0.1:8080 + ProxyEnable 1`，mitmdump 全程截获（含 OAuth 静默跳转、wxcode 回调、JSESSIONID Set-Cookie）。
+- **捕获脚本要抢在第一次重启前存 flow**：`mitmdump -s capture.py -w flows.mitm`；addon `response()` 里过滤 host 按需 jsonl 记录，`request()` 里抓 Cookie 头。教训：先跑无 flow 版导致第一轮登录 Cookie 丢失，用户多点一次才补回——**一开始就带 -w**。
+- 微信小程序容器 WeChatAppEx（RadiumWMPF）无 CDP 端口、不走系统代理调试，别指望 devtools 它；网页 H5 走系统代理即可。
+
+### 电量查询 API（终态，纯 HTTP）
+```
+GET http://cgdzchat.com/sdms-pay-weixiao/service/ammeterBalance   Cookie: JSESSIONID=...
+→ {"statusCode":"200","message":"查询电表余额成功","resultObject":{"leftEle":"84.59","leftMoney":"46.03"}}
+GET /service/find/price?priceType=1 → {"resultObject":{"elePrice":"0.5441"}}
+GET /service/find/userinfo → 绑定房间/学号/楼宇全量（loudongId/roomId/isCheck=1）
+GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
+绑定链：school/list→campus/list→school_loudong/list→louceng/list→loudong_room/list→room/save
+```
+幂等只读接口可重复调（顺带=会话保活）。采集器 `E:\YMBCC\weixiao\sdms_collector.py`（fetch/test 两模式+失败退出码2供 cron 停表）。
+
+### 会话寿命实测（session-gated 站的保活设计依据）
+- 微校 PHPSESSID 匿名会话 **12h+ 存活**（15 分钟粒度探测 721min 仍 ALIVE，且中间隔 10h 无访问后仍活）→ 服务端 TTL 至少 12h 或滑动续期；**采集间隔 ≤30-60min 稳**。
+- 判活法：响应**重发 Set-Cookie: PHPSESSID** = 会死（服务端不为无效 SID 重建会话，对照死 SID 无 Set-Cookie 但业务 401，以"新请求发新SID/老请求不发"为锚）。
+- JSESSIONID（电费系统）随每次查询滑动续期（同法待长期验证）。
+
+### 流程坑速记
+- 消息卡片链接里的 `encrypt_code/openid/ADTAG` 是**分发打点参数，前端出现次数=0**，别当鉴权试（hall-detail 全试过皆 15005）。card_id p 开头=微信卡券体系线索但不参与 H5 鉴权。
+- `code 换 openid 的校验深度`可以响应耗时差佐证：假 code 600ms vs 无 code 305ms = 服务端真的去调了微信 API（配置了 secret）。
+- 第三方系统 500 NPE 堆栈（Tomcat error page）是**参数名探测器**：换参数名重试，NPE→200 的跳变=命中正确参数名。本例 code/openid/openId 全 NPE，wxcode 命中。
+- 短链（msg.weixiao.qq.com/t/xxx）302 即解，`-i` 跟 Location 逐跳手动 walk（node https 模块递归 redirect 收集 Set-Cookie 拼接）。
+- 微卡 Wiki（wiki.weixiao.qq.com）有 school-auth/access-token/user-info 完整文档（邮件申请字段那套），搜"应用调用学生身份认证"。
+- Python 脚本打 ✅ emoji 在 GBK console 报 UnicodeEncodeError：`sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')` 一行修。
+- 采集 cron 建在"属于定时任务的会话"里会被拒（Cannot create scheduled task...）——换新会话建，或 schtasks 本地挂。
