@@ -28,6 +28,7 @@ spiderbuf-practice/
 
 ## 用户指示备忘（重要）
 - **【元方法·用户指示 2026-12-16】失败循环改进法**：失败→分析原因→查资料验证→再分析→总结→重试，循环往复直至通过。**对任何学习和训练都适用**。重点不是接口是否过期（任何接口都不可能永远有效——这是正常的），而是**学会思想**：把方法论沉淀进 skill，目标站怎么变都不怕。资产过期不是损失，**没有从失败里提炼出可迁移的认知才是损失**。
+- **【工作流·用户指示 2026-12-16】逆向收尾即蒸馏**：每次逆向完成且有可迁移价值的（新反爬形态/新混淆家族/新认证模式/新工具坑），收尾时直接蒸馏进本 skill 对应章节，不用等用户提醒；判断没价值（纯重复已知套路、一次性站点细节）则跳过不写。**蒸馏的是"下次换站还能用的认知"，不是流水账**——每条带：触发特征（什么场景会遇到）+判别法 + 破法/坑 + 实例锚点（日期+资产路径）。
 
 
 - **glidedsky 不用管了**：500 是服务器内部错误（邮件驱动故障实锤），账号留着不折腾；resend 探测也停止
@@ -125,6 +126,14 @@ spiderbuf-practice/
 - **任何"过不了/被风控"结论必须带时间戳+根因+归因层级**（算法层/业务层/账号层），且**下一个循环先重测再沿用**——拼多多 7 个月前的 400023 风控已下线，一轮若不重测就永远"过不了"。
 - **"过不了"的三大假象**：①拿过期资产硬重放失败（换情报源：GitHub ⭐40+ 持续更新仓库）②同算法存在更轻实现（a_bogus VM 崩→纯 Python 版直接通）③旧档案锚定（重测推翻）。
 - **翻案标准动作**：换情报源→重测目标现状→归因分离（406=算法层 / 200+登录码=账号层）→只对真正缺的东西攻关（登录墙需要账号，算法墙需要重试）。
+
+### 瑞数+阿里云WAF 双层站实战（螃蟹账号 pxb7.com，2026-12-16 实弹）
+> 触发特征：SPA 站（uni-app/Vue），请求 URL 带动态 `decode__1264` 参数 + cookie 里有 `ssxmod_itna`（瑞数特征）+ `acw_tc`/`aliyungf_tc`（阿里云 WAF）；curl 重放 200 但返回 `text/html` 的 `<textarea id="renderData">` WAF 质询页（**注意：HTTP 200 不代表成功，必须查 content-type**）。
+- **判别法**：①成功请求 content-type=application/json+gzip；被拦时 200+text/html+101KB 质询页 ②瑞数 hook 了页面内 `fetch`/`XMLHttpRequest`——在页面里手动发请求会**自动**补 token，观察 Network 里自己的请求是否被追加 `decode__1264` 即可确认 ③瑞数检测 CDP 调试器（反调试断点+会话污染），CDP attach 过的页面后续请求会被 WAF 标记拦截。
+- **破法（三层排除后的正解）**：❌ curl 带全套 header+cookie 重放——token 绑 TLS 指纹/会话，必被拦（唯一一次成功是首次请求黄金窗口，不可复现）❌ CDP 浏览器（js-reverse MCP 的 Chrome）页面内 fetch——CDP 污染会话后 WAF 全拦 ❌ 合成事件拖阿里云滑块（isTrusted=false 无效）✅ **干净浏览器（IAB）打开页面让瑞数自完成初始化 → 页面上下文 `tab.playwright.evaluate(() => fetch(url, {credentials:'include'}).then(r=>r.json()))` → 瑞数 hook 自动补 token+cookie → 返回纯 JSON**。翻页/换 gameId 全在 body 里自由控制（0.6-1.2s 随机间隔），单次 evaluate 内循环抓多页存 `window.__data` 再导出。
+- **通用结论**：**瑞数类站"页面内 fetch"是协议端与浏览器渲染之间的中间态**——不用扣瑞数 VM（成本极高）、不用 DOM 解析（数据结构化程度低），借页面自己的 hook 完成签名。前提是浏览器未被 CDP 污染（IAB 可用；js-reverse 管理的 Chrome 因长期 attach 不可用）。真实商品号平台（螃蟹 pxb7.com 属游戏账号交易站）接口全明文 JSON，`gameId` 可从 `/api/bff/h5/homeSearch/gameList` 拿全量游戏清单，列表接口 `POST /api/bff/h5/homeSearch/v2/productList` body 只需 `{bizProd, gameId, pageIndex, pageSize, h5ClientType:12, type:4}`。
+- **工具坑**：MCP evaluate 里 `await fetch` 会因瑞数反调试断点挂起超时（35s）——先 `set_cdp_skip_all_pauses(true)` 再操作；阿里云滑块的 DOM 锚点 `#aliyunCaptcha-sliding-slider`（WAF_NC_WRAPPER 容器），出现在 body 尾部不影响已渲染数据，换 IAB 新会话可避开。
+- 实例锚点：2026-12-16，144 条商品（3 游戏×48），资产 `E:\YMBCC\pxb7_products.json`（精简）+ `pxb7_products_raw.json`（原始）+ `pxb7_products.md`（报告）。
 
 ## 技术路线偏好（用户方针）
 - **能走纯算法/协议端（requests 复刻签名）就不上浏览器**；浏览器（browser-use）只用于：①需要真实登录态/验证码交互 ②SPA 渲染数据抓取参照 ③逆向时辅助观察（DOM/网络/断点）——之后仍回到协议端实现
@@ -236,6 +245,7 @@ spiderbuf-practice/
 - **三层检测图谱**：①TLS 层（Firefox 全拒——真 Firefox 403 + Camoufox 反指纹版也 NS_ERROR_NET_EMPTY；只认 Chrome 系）②JS 环境层（webdriver 等，patchright 过）③**CDP 协议层（一切 Playwright/CDP 系工具全灭——patchright 隐蔽 webdriver 后 DOM 不清但数据 API 依然停发；检测的是 CDP 连接本身）**
 - 有头+AutomationControlled+窗口移屏+persistent context 全试过无效——**只有非 CDP 真实用户浏览器能过**
 - **指纹检测分级**：Turnstile（只验 token）＜ CreepJS(38%) ＜ pixelscan(Bot) ＜ C14（三层）＜ 码上爬（清 body+崩浏览器——最强）
+- **CDP 污染的第二例实锤（pxb7 瑞数+阿里云WAF，2026-12-16）**：js-reverse MCP 长期 attach 的 Chrome 里页面自请求正常，但同页面任何后续请求全被 WAF 拦（200+text/html 质询页）；换 IAB 干净会话同页面同 fetch 直接通——**"CDP attach=污染源"不止影响被 attach 的当下，会污染整个会话的后续请求**。凡瑞数系站，采集一律用未 attach 过的浏览器实例（详见上方"瑞数+阿里云WAF 双层站实战"章）。
 - 网盘 06-skill-mcp-4.0=反指纹三件套（Camoufox/CloakBrowser/dsh）——已转存+GitHub 直链下载 Camoufox 替代
 
 ## 反指纹浏览器工具链（Camoufox+patchright 实战配置）
@@ -318,6 +328,7 @@ spiderbuf-practice/
 5. hex 归一化：dump 表键 `"c7"` 要匹配源 `0xc7`（剥前缀）；第一遍无效先怀疑 member-map pass/hex 归一化，别发明新工具
 - 旋转 per-fetch bundle（同 URL 每次重混淆）：按结构锚点（`function name(`/尾部 IIFE/赋值终止符）提取公共函数进小 VM；**不冻结 identifier map、不 vendor 单次快照当 signer、不带旧 mint cookie 请求下一轮 GET**
 - Babel AST 走 ast-deobfuscate profile：plugin 按家族（obfuscator/sojson/sojsonv7/awsc/common）+ visitor 单一变换（while-switch-unpack/inline-dispatcher/constant-if/fold-binary/normalize-member）；每轮 transform→generate→reparse→validate，失败回退上轮；生成选项 `comments:false, jsescOption:{minimal:true}` 防字符串再转义。jjencode 先剥壳再识别。**还原量以"协议回放需要"为限**；大 bundle 里 chart/painter/SVG 模块是诱饵，找拥有列表 URL 的最小模块。
+- **【RC4+自定义base64+数组旋转型还原实例】宿务太平洋 main.bundle（2026-12-16，E:\YMBCC\ceb_reverse\extract_keys2.js）**：三件套=①解码函数（自定义 base64：字母表**小写在前** `abc...XYZ0-9+/=`，非标准；循环里 `N=L%4?64*N+k:k` 且 L++ 在条件求值后）②RC4 解密 ③旋转 IIFE（校验和恒等式如 `475992==parseInt(e(485,"Rawg"))/1+...`）。**旋转偏移暴力法**：对 0..len-1 每个偏移算校验和，唯一整数解即正确偏移（宿务=7），比逐次 shift 快且避死循环（IIFE 里 `catch{t.push(t.shift())}` 死循环时加 `rot<60` 上限）。**解出的"密钥"含 >0x7F 字节时警惕假成功**：RC4 输出过 `decodeURIComponent` 失败回退 latin1 ≠ 浏览器实际值——线上没抛 URIError 说明真实输出是合法 UTF8，本地解出非法序列=解码器某处细节有差（宿务 AESK 即此坑：PARK/SECR 等短 key 全对，长二进制 key 解密验证失败）。**价值判断先行**：混淆还原 2 小时后发现目标 API 早已迁移新架构（旧端点 Akamai 全路径 deny），密钥全解也用不上——动手前先探"现役流量走哪条链路"（Network 抓真实页面请求比啃 bundle 划算得多）。
 
 ## 补环境（env-patch）标准流程与坑
 - **准入三件套**：目标脚本/模块 ID+入口函数及 init 参数+至少一组真实输入输出。init 参数缺失会让 SDK 静默跳过签名——"加载成功"≠入口验证。
@@ -344,6 +355,7 @@ spiderbuf-practice/
 - **cookie 状态机**：document 下发种子→collector JS 下载→sensor POST 1/2/3 逐跳旋转 `_abck`/`bm_s`（POST 2 必须带 POST 1 响应的新 cookie——没镜像就重发旧种子=典型断因）；Pixel 支线（`/akam/13/*`）只更新 `ak_bmsc`。**记录 transition 表（req cookie hash→status→Set-Cookie names），transition 顺序本身就是协议**；绝不把侦察浏览器 cookie 种进最终 session。`_abck` 长度/短值不是成功判据，以 cookie transition+两次独立业务回放为准。
 - sensor_data 结构：三阶段 POST 顺序执行（`ajt` 字段差分 0.0/11.1/10.2，第三阶段加 `dsi`）；`din` 有序数组（屏幕/UA/语言/Gecko/时序/能力串）；`sww` 走 SharedWorker 须本机重采。加密 framing=种子取首个 HTML `bm_sz`+JSON 洗牌+可打印字符变换。SBSD/CPR body-VMP：`{"cpr_chlge":"true"}` 触发，115 信号滚动 hash。`sec_cpt` 是独立 verifier 状态机（flag 1→proof→flag 2→cp verification→flag 3→同 Session 业务重放）。
 - **transport 一致性铁律**：TLS impersonation 版本+UA 主版本+sec-ch-ua brands+sensor 内 UA+curl_cffi profile 必须同代（impersonate Chrome142+sensor 报 Chrome150=典型翻车）。业务 403 诊断顺序：①出口信誉（同节点浏览器手测）→②profile 代际（升级 curl_cffi 试最新 BrowserType）→③阶段数/cookie 旋转→④warmup XHR/CSRF→⑤表单序列化。body 体型分类：~400-550B 硬门/~4KB SBSD 软挑战/MB 级真成功。
+- **【实测反例：Akamai ≠ 必有 sensor】宿务太平洋航空全链路无感通过（2026-12-16，E:\YMBCC\ceb_reverse\）**：`soar.cebupacificair.com/lift-be/api/*`（机票搜索/低价日历/航线表）+ `beta.cebupacificair.com/api/app/keepalive` 全程**零 sensor_data 零 _abck 零指纹校验**——keepalive 无认证 POST 直接 Set-Cookie 下发 Apigee Bearer（`_ceb_lft_oat`=encodeURIComponent(base64(JSON{v,t=token,e=过期ms}))，约10分钟效），解码即得，curl/8.0 假 UA+无 Referer 也 200；50 并发突发无风控（400 全是业务错 Invalid market combination）。**教训：Akamai 的防护是"按路径配置"不是"全站生效"**——同一 soar 域，旧 Angular 站的 `/ceb-omnix-proxy-v3/*` 是全路径 deny（浏览器也 ERR_FAILED），新 Next.js 站的 `/lift-be/api/*` 是裸 API 网关。判别流程：①先确认目标是否真在 Akamai 保护路径下（试探不同路径前缀）②找到"服务端 API 通道"型端点（下发会话令牌的无认证 POST）③**别把"某路径被拦"外推成"整站过不了"**。另：Next.js 站的 oauthToken 藏在 server action 响应（RSC 流 globalConfig 字段），但若 cookie 本身就是明文 token 则无需 action。
 
 ## Imperva/Incapsula Reese84
 - 特征：POST envelope 含 `solution.interrogation.p/st/sr/cr/og`；先发 `{"f":"gpc"}` 后发 solution；响应 `token/renewInSec/cookieDomain`；资源参数 `SWJIYLWA`/`SWKMTFSR`/`CWUDNSAI`；cookie `incap_ses_*`/`visid_incap_*`/`nlbi_*`/`___utmvc`。拦截页标记：`Pardon Our Interruption`。
