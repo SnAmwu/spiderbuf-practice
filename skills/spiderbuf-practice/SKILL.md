@@ -463,6 +463,18 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - 方法论四条（x5sec 报告复盘）：①先采样再建模不凭直觉调参 ②怀疑某字段被检测先去源码数出现次数 ③优先怀疑结构不是参数 ④「统计特征对齐了也不过」时立刻转向结构差异。
 - F001 会话粘性：连续 2 次 F001 即弃当前会话换环境（与 pxb7 阿里云 WAF 滑块"滑块是单向阀"结论互相印证）。
 
+### 实弹复现记录（2026-12-17 本机真站打通过，5/5 fresh 全过，E:\YMBCC\aliyun_captcha_test\）
+- **测试目标**：`art.ccmgip.com` 登录场景（prefix=`10jtz0` / sceneId=`12u7sbfh` / region=`cn`，来自 GitHub 研究仓 2185359703/reserver 的 task.json——该仓 15/15 wire parity 采集）。**结果：纯滑到头型 SLIDING（无拼图缺口图，文案"请按住滑块，拖动到最右边"），V2 结构打法（approach+超调 1.02~1.15+回拉 6~12 步）5 次 fresh 全部首轮 PASS**，每次拿到 `captcha_verify_param`（~2200 字符 JSON：sceneId/certifyId/deviceToken）= captchaVerifyCallback 被调 = 服务端放行铁证。
+- **场景类型判别（动手前先查）**：InitCaptcha 响应的 `CaptchaType` 决定形态——`SLIDING` 但响应里**无 PuzzleImage/Image 字段 = 纯滑到头型**（V2 结构打法）；带 PuzzleImage = 拼图缺口型（二次反解打法）；`TRACELESS` = 无感（服务端风控判定，SDK `startTracelessVerification`，如 z.ai 场景 didk33e0/prefix no8xfe/sgp）。**别对无感场景硬找滑块**——它根本不下发。
+- **搭建要点**：patchright `page.route` 把目标 URL fulfill 成本地页面（内嵌官方 SDK `o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js` + `window.AliyunCaptchaConfig={region,prefix}` + initAliyunCaptcha popup 模式）——验证码绑定源域，route 拦截伪装即可，无需真开目标站。
+- **本次踩的 5 个新坑（与上面社区经验互补）**：
+  1. **裸 CDP `Runtime.evaluate` 不自动调用箭头函数**——`() => expr` 返回函数对象序列化成 `{}`（patchright 的 `page.evaluate` 才会自动调用）。统一 IIFE 化：`((() => expr)())`。**返回 `{}` 不是"页面没这个元素"，是表达式没执行**。
+  2. **popup 点击后 `window-show` 出现有时序**：init 后立刻点可能弹窗仍是 `aliyunCaptcha-hidden`——**hidden 层的 bounding_box 仍返回缓存坐标**，鼠标事件打在隐藏层全部浪费轮次且污染会话判定。拖前必须确认 `className=='window-show'`。
+  3. `window.AliyunCaptchaConfig` 必须在 **SDK script 执行前**设置（同页先后两个 script 标签即可）；init 参数里同时传 region/prefix 双保险。
+  4. 官方 demo zip 的 SceneId 是占位符 `xxxxxxx`；真实场景 ID 从 GitHub code search 挖（搜 `initAliyunCaptcha` / `SceneId`），活跃项目（gpt4free/sealos/GZCTF）或研究仓（reserver 型）里都有现役配置。
+  5. 判定监听：V3 无感场景的放行信号是 `captchaVerifyCallback` 被调（`window.__ok` 有值），**不是** `-verify` URL 响应（本场景验证请求走同一个 `captcha-open` 域名同路径、无独立 -verify 后缀；滑块型才有 VerifyCode 响应）。
+- 求解脚本：`E:\YMBCC\aliyun_captcha_test\solve_final.py`（build_html+ev(IIFE)+solve_slider 三段结构可整体拷走换场景参数复用）。
+
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
 - nine 路线：Chinese-CLIP 伪标注起步（~1200 张原图/120 轮），提示图必须 question-repeat。
