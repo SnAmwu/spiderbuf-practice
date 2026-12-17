@@ -173,6 +173,17 @@ spiderbuf-practice/
 - CSS 雪碧图：background-position 偏移 → PIL crop 列=-x → ddddocr 识别 → class→数字
 - trap 陷阱链接：class 含 trap 的分页项不点
 
+## DataDome 实战（viagogo，2026-12-17）
+> 触发特征：cookie 有 `datadome`，被拦时 403 + 774B "Please enable JS and disable any ad blocker" 页，内嵌 `var dd={rt:'i', host:'geo.captcha-delivery.com'}`；真浏览器卡 interstitial "验证设备..." iframe。
+- **curl_cffi 直接过关**（`impersonate='chrome124'`）：DataDome 对 TLS 指纹的判定比 Akamai 松，单发/低频完全放行。**先 curl_cffi 再考虑别的**。
+- **触发升级的规律**：连续 ~5 个请求（每个间隔 2-5s）即升级 → 会话/IP 打标 → 之后一切 TLS 指纹（chrome120/124/131/116/edge101）+ 冷却 40 分钟全无效。**打标绑定 IP，且长效**。
+- **【最值钱发现】DataDome 黑标按 URL 路径分级**：打标后，已访问过的高频路径（如 /Concert-Tickets）继续 200，从未访问的路径（子分类页、事件详情页）全 403。含义：**路径信誉 = 该 URL 历史访问的合法流量基数**。顶级分类页全网访问量巨大 → IP 黑标下依然放行。
+- **滚动窗口吸收法（黑标下的合法增量采集）**：顶级分类页每次请求返回不同的 2000 条窗口（按时间排序的滚动切片），反复轮换抓取+长间隔（15-25s）可持续吸收新事件直至收敛。viagogo 实测 9190 事件收敛（6 连零新增退出）。
+- **SSR 数据嵌入形态**：viagogo 分类页 3MB 内嵌 JSON 状态树（`{"categoryId":...,"events":[...]}`），事件全字段（id/name/eventUrl/startDateTime/venueId/categories/activeListings/价格区间/电子票）。提取法：`max(inline_scripts, key=len)` 且 `len>100000` 过滤 i18n 文案表等小 JSON。
+- **滑块对抗结论（DataDome interstitial）**：CDP Input.dispatchMouseEvent 人类轨迹拖拽 → 判定失败进"重试"死循环态（会话粘性，与 pxb7 阿里云滑块同型）。**别恋战，弃会话**。音频验证需人工，不可自动化。
+- **FlClash 本机注意**：TUN 模式下无 mixed-port 监听（只有 47890 helper API，非代理端口），requests 指定 127.0.0.1:7890 会连接失败；TUN 全局接管时直连出口即节点出口。换 IP 打 DataDome 需在 FlClash UI 切换节点（欧美住宅 IP 评分最高）。
+- 实例锚点：2026-12-17，9190 事件，资产 `E:\YMBCC\viagogo_scrape\`（viagogo_events.json + viagogo_report.md + probe/scrape_roll.py）。
+
 ## 失败教训
 - **【卫生铁律】每题跑通后立即清理中间文件**：只保留解题脚本（*.py）+ 最终数据（*_data.txt/csv）+ 平台凭据 json + 进度文档。删除所有调试产物（*_page.html、*_obfuscated.js、*_logic.js、临时 png/json、__pycache__）。混淆 JS 分析完即删（关键逻辑已蒸馏）
 - **【Firefox UIA 坑】**：computer-use 控制 Firefox 时 UIA 树内容会卡在旧页面缓存（窗口标题已是"百度网盘"但树仍显示 about:newtab 快捷页），键盘输入到地址栏不生效、setValue 被拒（read-only）。**结论：浏览器自动化一律优先 Chrome/Edge（browser-use 插件可扩展控制），Firefox 只读不写**；QQ 邮箱网页版（wx.mail.qq.com）懒加载列表+sid 在 URL 里（GET /home/index?sid=xxx#/list/1）
