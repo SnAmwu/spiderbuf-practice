@@ -526,6 +526,17 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - **行业判断（dy4，吸收为训练方针）**：纯手工爬虫逆向（肉眼找加密入口、手抠算法）正在被 AI 快速替代；不可替代的是**对抗经验**——知道风控在哪层、知道喂什么素材、知道判定码背后的含义、知道什么时候该弃会话换环境。训练目标应放在「驾驭 AI 完成逆向」而非「手工复刻每个算法」，与用户既定的「元方法=学会思想」方针完全一致。
 - 实操提醒：视频里反复强调**给 AI 的素材要脱敏**（cookie/token 打码再喂），与本 skill「敏感值红线」条目一致。
 
+### pzds.com（盼之账号）全链实战（2026-12-17，协议端三大突破）
+> 触发特征：POST api.pzds.com/api/web-client/v2/public/goodsPublic/page 无 cookie 返回 56KB sigchl 挑战页；WAF 只挂这一个业务路径（其它 460/403 CDN 拦）。滑块是 **nc 滑到底型（V2）**（DOM `aliyunCaptcha-sliding-*`），不是拼图 V3。
+- **SSR 排序参数证伪**：`?sort=onStandTime&order=DESC` 只是绕 CDN 缓存重新抽推荐池，返回仍是随机子集（连抓 18 次 newest 杂乱无章）——「带参数就变时间序」是假象，先用连续抓取对照实验再下结论。
+- **POP HMAC-SHA1 签名完全复现（MATCH:True）**：签名串=`POST&/&`+le(排序后k=v&...)，le=RFC3986（+→%20, *→%2A, %7E→~），key=`KEY_SECRET+'&'`。密钥组藏在 AliyunCaptcha.js 的 obfuscator 字符串表（U()/Wr() 两套解码器），提取三件套（字符串数组+解码函数+旋转IIFE）后 Node 执行 dump 全表——**旋转 IIFE 可能不在函数定义紧邻处（示例：隔了 4000 字符在 `}function ce` 前），全局搜 `(oe)` 调用点定位**。
+- **AES 密钥组破解**：`AES-128-CBC(key=FqJB6iRNVYdEGpwb, iv=ascii'0123456789ABCDEF')` 解密 6 段拼接的 b64 密文 → KEY_ID/KEY_SECRET。IV 的 hex `d35db7e39ebbf3d001083105` 逐字节递增（01 23 45 67 89 AB CD EF 01 08 31 05→实为 b64 后恰是 ascii 0123456789ABCDEF）——密文解出全 ASCII 即成功信号。pzds 实测：KEY_ID=`111jdk439dJJIjd023823201`，KEY_SECRET=`222aiJodos2938JDdosko2djd82sf0`（与真实请求 AaduaneId 完全对上）。
+- **纯协议 InitCaptchaV2 成功**：requests 直发 `{prefix}.captcha-pro-open.aliyuncs.com/` 表单（AaduaneId+签名参数）→ CertifyId。certifyId 一次性（重放 400 "Invoke duplicate!"）。**纯 requests 直发 verify 端点无 TLS 阻拦**（能到业务判定层）。
+- **FeiLin deviceToken 捷径（jsdom 补环境失败后的翻案）**：feilin111.js（632KB 重度 VMP+自定义 base64 XOR 解码）jsdom 补到 initFeiLin 但 getToken 抛 null.slice（VMP 状态机环境缺口，逐个补屏宽/DOCTYPE/currentScript 修不干净）。**翻案：真 Chrome 页面上下文 `window.eval(feilin源码)` + `window.__ALIYUN_CRYPT=CryptoJS` + `initFeiLin(me,cb)` → `um.getToken()` 直出完整 deviceToken**——真浏览器环境零补环境成本，比 jsdom 咬 VMP 快一个数量级。me 参数模板：`{SceneId, verifyType:'2.0', https, cdnServers, deviceConfig:{version:<从挑战页 script src 抓>}, _extend}`。
+- **CDP 系滑块必 F001 定案（第 4 次实证）**：普通 playwright（F001×3）+ patchright webdriver=False（F001）+ 页内合成事件（不发 verify）——阿里云 nc 滑块判定的是 CDP 环境指纹本身，轨迹/approach/超调回拉全救不回。**唯一能过的是非 CDP 真 Chrome**。混合架构（Chrome 只当一次性滑块票仓+协议端轮询）是性价比最优解。
+- **FeiLin data 字段**：加密轨迹包绑定当次 certifyId（前缀 JRMn 固定，重放 duplicate），纯协议复现需拆 sg 动态组件——混合架构下由真页面原生生成，不必拆。
+- 资产锚点：`E:\YMBCC\pzds\`（waf/pzds_waf_lib.py 协议库 + waf/feilin_chrome.py deviceToken 生成器 + pzds_realtime.py 秒级监控器 + waf/deob/ 解码表）。
+
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
 - nine 路线：Chinese-CLIP 伪标注起步（~1200 张原图/120 轮），提示图必须 question-repeat。
