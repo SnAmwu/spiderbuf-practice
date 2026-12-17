@@ -1,0 +1,6 @@
+var n = e.success;
+e.success = function(e) {
+    var t = sm2Util.aesDecrypt(e.data);
+    e.data = JSON.parse(t),
+    n(e)
+}

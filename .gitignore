@@ -1,0 +1,36 @@
+# ===== 依赖与缓存 =====
+node_modules/
+__pycache__/
+*.pyc
+
+# ===== 运行残留输出 =====
+answers/yuque_battle/out*.txt
+answers/yuque_battle/err.log
+answers/yuque_battle/*_0_x
+answers/yuque_battle/*_1_x
+answers/yuque_battle/*_2_x
+answers/yuque_battle/*_3_x
+answers/yuque_battle/*_4_x
+answers/yuque_battle/*_5_x
+answers/yuque_battle/*_6_env_js
+answers/yuque_battle/toutiao_x
+answers/yuque_battle/pdd2_5_demo_py
+answers/yuque_battle/pdd2_6_pdd_js
+
+# ===== 大体积二进制产物 =====
+*.m4a
+*.mp3
+answers/yuque_battle/imgs/
+*.png
+
+# ===== 敏感凭证（活 cookie/账号信息，严禁上传） =====
+answers/yuque_battle/xhs_new/xhs_cookies.json
+prof3_fail.png
+
+# ===== pzds 本地凭证（防御性声明，本目录不在本仓库） =====
+*waf/creds*
+*waf/business_token*
+*waf/oauth_*
+*waf/attach_cookies*
+*waf/profile3_cookies*
+*waf/session_cookies*

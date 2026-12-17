@@ -245,3 +245,33 @@
 - **社区资产质量三层优于语雀文档**：①版本新（京东 5.3/xhs 4.3.5/抖音纯算版）②环境完整（无作者别名陷阱）③自带测试（a_bogus 期望值自校验）。
 - **算法层 vs 业务层的归因分离**是本轮最大方法论收获：200 合法业务响应=算法层通关铁证；剩余 403/404/登录码/空模板各有明确语义（详见各站判别法）。
 - 新沉淀四条可复用判别法：React dispatchEvent 逐层冒泡点击法 / 「Unsupported path」=签名过 / 字节系三层分离 / -101 登录墙 vs 406 签名拒。
+
+# 三轮循环：音乐平台四站实弹（2026-12-17，裁定删除后大厂站开打）
+
+> 背景：用户删除 YUQUE.md「案例网站不加入实弹训练」裁定（2026-12-17），QQ音乐/酷狗/网易/酷我/汽水首次实弹。
+> 逐站详情见 `answers/music_battle/*_result.md`。
+
+## 站A 酷我音乐 ✅（全链协议端，零浏览器）
+- **搜索** `search.kuwo.cn/r.s`（免签免token，返回单引号 dict 字面量）+ **播放直链** `nmobi.kuwo.cn/mobily.s?type=convert_url2&br=320kmp3&rid=<rid>`
+- nmobi **只验 App UA**（浏览器 UA 404 / mobile.kuwo.cn 403 / www.kuwo.cn antiserver 全线拒）→ 320k MP3 实弹下载 ID3 验证
+- 判别法：**「老接口三查」（m端/mobi端/r.s老网关）**——大厂新风控上线≠全站加固，酷我移动老通道零风控活着
+
+## 站B 酷狗音乐 ⚠️（算法层 100% 复刻，SSA 人机验证墙）
+- **infSign 签名**：salt `NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt`+参数字典序+MD5，Python 复刻与官方脚本输出一致
+- **设备注册协议端复刻**：`r_register_dev`（signature=md5(appid+值排序+appid)，body=base64(33字段环境指纹)）——纯 Python 拿到真 dfid
+- 搜索(mobilecdn v3)/歌词(krc.php) 实弹可用；**播放 songinfo 稳定 30020**——有头真 Chrome 原生请求同样 30020（SSA 人机验证，CSDN 情报+kg-svr-version 2026-11 新增 KG-RC/KG-THash 头族）
+- 下一步：真浏览器过人机验证摘 cookie / KG-RC 头逆向 / App 通道
+
+## 站C 网易云音乐 ✅（免费歌协议端全链）
+- 老接口体系游客可用：`/api/search/get/web` + `/api/song/enhance/player/url` → 免费歌 CDN 直链 4.8MB MP3 实弹；付费歌 -110（版权墙非技术）
+- **weapi 加密 100% 复刻**（双层 AES+RSA 逆序明文）；**RSA 常量现场提取法**：core.js emoji 码表混淆（`bxq4O(['流泪','强'])`→010001）不靠背
+- weapi 游客态收紧：**浏览器原生请求同样 50000005**=登录墙新常态
+
+## 站D 汽水音乐 ❌（本机环境缺失）
+- web 无播放器（官网=下载页，/luna/* 全回 SPA HTML）→ 无 web 协议面
+- 字节三头（x-gorgon/x-ladon/x-medusa）为 native 计算（soda_music 项目 VM 去虚拟化实证三头不在 VM 内），需真机级调试环境——本机无越狱 iOS/root Android，环境缺失非技术失败
+
+## 三轮总评
+- 战果：**酷我/网易云 ✅ 实弹全链**（各下载真实 MP3）+ 酷狗算法层资产三件（infSign/设备注册/调用契约）+ 汽水定性
+- 元方法再度验证：①老接口侦察先行（酷我 30 分钟通关）②「浏览器原生请求同码」= 平台墙判别法（酷狗/网易两次复用）③常量现场提取（网易 emoji 码表）> 社区背常量
+- 平台风控分层图谱（2026-12 实测）：酷我（老通道免签）< 网易（游客老接口可用）< 酷狗（SSA 人机验证）< QQ音乐（双向加密+闭包化）< 汽水（字节三头 native）
