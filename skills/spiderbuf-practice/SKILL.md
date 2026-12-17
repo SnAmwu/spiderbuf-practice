@@ -549,6 +549,13 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - **认证链闭环（bundle 级实锤）**：oauth 响应 `id_token` → `POST /web-client/v2/user/public/login/idtoken {action:{idToken, registerWay:"ONE_CLICK_LOGIN"}}` → `data.token`（业务 token）→ 前端 `headers.token` + cookie `pzdsCookie` + localStorage `setuserinfo`。**oauth access_token 不是业务 token**——带 bearer/Authorization/token 头全 401 NOT_LOGGED_IN 的根因。业务 token 只能从登录浏览器导出（F12 cookie pzdsCookie / localStorage setuserinfo）。
 - **最终架构定型**：`浏览器人肉登录一次(12h) → business token 导出 → curl_cffi 纯协议 7×24 轮询`。/page 的 WAF 层（acw_tc 种 cookie 后放行）与业务层（token 头）完全独立——**401 JSON NOT_LOGGED_IN = WAF 已放行的可靠信号**（Content-Type 是 json 就代表穿透了网关）。
 
+### v6 深夜补丁（SSR 随机池硬伤的发现与对策，2026-12-18）
+- **SSR 列表页 page=N 是【随机抽样池】而非稳定分页**——同 URL 每次刷新返回不同商品组合（单页10个≈2新品+8推荐旧品，轮次间完全不同）。单轮单页覆盖率仅~30%，8轮×3页才收敛63个。**任何"单页高频轮询"方案都有结构性漏报**——新上架可能恰好不在本轮抽到的切片里。
+- **对策=高密度采样**：每轮并行拉 6 页（60 样本位）+ 常驻 Node worker 解析（Buffer 字节分帧协议：`{"n":字节}
+`+HTML，规避 UTF-8 字符/字节长度错位死锁）+ 全速恒定 0.9-1.8s 抖动 → 1.7s/轮，探测间隙稳定 ≤3s。worker 解析 51ms/次 vs subprocess 启 node 150ms+。
+- **不漏原则双保险**：age≤3s 正常报警；3s-2min 的「擦边新品」也补报一次（⏰ LATE 标注）——SSR 抽样机制下宁可晚报不可漏报。
+- **/page API 死局定论**：浏览器登录态下自身 fetch/axios 直发同样 401 NOT_LOGGED_IN（SSR 页客户端本就零请求）——该接口已服务端级封锁公网调用，401 是伪装拒绝码。但 `goodsDetails` 详情接口全套头 200 全通（含 viewsNum 实时数据），goodsNo 可作二次确认通道。
+
 ### Phase 2 收官（2026-12-18 凌晨：SSR 终架构 + 登录桥全通）
 - **【终极架构】goodsList 页 100% Nuxt SSR，客户端零 API 请求**——商品列表数据内联在 `window.__NUXT__=(function(a,b,c,...){...})(...)` 压缩函数里，页面加载后浏览器不发任何 /api 请求（performance.getEntriesByType('resource') 为空实证）。列表数据零登录零 WAF 依赖：纯协议 GET `www.pzds.com/goodsList/391/6?page={N}`（6=「最新上架」标签 id，page=N 翻页）每轮 260-815ms → **1s 轮询 3 秒目标达成，7×24 零浏览器**。
 - **NUXT 解析：Node indirect eval**。__NUXT__ 是形参压缩函数，`fs.readFileSync(0,'utf-8')` 读 HTML → regex 提取 `<script>window.__NUXT__=...</script>` → `(0, eval)(src)`（文件顶部 "use strict" 会让直接 eval 进严格模式炸隐式全局赋值；indirect eval 在全局非严格作用域执行）→ 递归找含 `onStandTime` 字段的数组。**坑：stdin 分支读入的是整个 HTML，必须二次 regex 提取**（曾因 stdin 分支漏提取 eval 整个 HTML 报 Unexpected token '<' 而静默返回 []）。
