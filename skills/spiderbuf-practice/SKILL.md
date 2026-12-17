@@ -151,6 +151,16 @@ spiderbuf-practice/
 - 图灵课程体系（飞书大纲+ProcessOn 导图）：PC 爬虫基础→Web 逆向（混淆/算法/风控）→移动端逆向（Frida/Unidbg/SO/iOS Mach-O）→AI 辅助逆向（效率+300%）；训练矩阵线7（码上爬 18 题）即该体系配套靶场
 - **移动端逆向现已补齐方法论**（2026-12-15 融合 android/ios skill 库）：Android 走"脱壳→jadx→Frida/unidbg 三级交付"，iOS 走"砸壳→Mach-O→Frida 原生 IMP/unicorn"，见下方专章。图灵课程里 Frida/Unidbg/SO/iOS Mach-O 线的实操知识已就位
 
+## 番茄小说 Web 端协议实战（路线 A，2026-12-17 全链打通）
+> 触发场景：字节系阅读站（fanqienovel.com）。免登录 SSR 站，唯一墙是 PUA 字体反爬。资产 `E:\YMBCC\fanqie_a\`（fanqie_collect.py + community_map.json）。
+- **链路三件**：①详情页 `/page/{book_id}` SSR 内 `"itemId":"(\d+)"` 顺序即全量目录（**无需调目录 API**，实测十日终焉 1496 章一把抓）②正文 `/reader/{item_id}` SSR，`muye-reader-content` 后的 `<p>` 列表③正文是**明文+PUA 混排**（`\ue4de\ue449旧\ue4f3钨丝灯`），终端打印时 PUA 不可见——**别把"看着缺字"误判成服务端删字**（本次首查就被骗，repr() 才现形）。
+- **字体是静态的（关键侦察结论）**：`awesome-font/c/{hash}.woff2` 跨请求、跨章节 hash 不变（实测 `dc027189e0ba4cd`，362 字形覆盖全书）——映射表建一次永久复用，无需每章重破。
+- **PUA 映射表优先社区考古，字形比对是兜底**：GitHub code search 特征串（字体 hash `dc027189e0ba4cd` 或起始码点 `0xe3e8`）→ 实测从 Sakuralaaa/NovelOs 挖到现役 charset（源出 ying-ck/fanqienovel-downloader，码位 0xe3e8 起顺序映射 372 字符）。**字形像素比对法的坑**：番茄连英文字母/数字都替换（0xe3e8 实际是"D"不是汉字），纯中文字库做参考会把字母比对成形近汉字——社区表是权威，自建表只作交叉验证。已落盘 `community_map.json`。
+- **正文还原**：`''.join(map.get(ord(ch), ch) if 0xE000<=ord(ch)<=0xF8FF else ch for ch in s)`；质量验收两指标=残留 □ 数=0 + 首段人工可读。
+- **章节预览截断是站方行为**：部分章节（如第 20 章）Web 端只给 29 字预览——不是采集 bug，判别法=该章 SSR 总长正常但 `<p>` 段少。全量需走 App 端协议（路线 B）。
+- **限速纪律**：1.2-1.8s 随机间隔 + 403 退避（10s×n）+ 断点续传（raw/ 按章节落盘 json，重跑自动跳过已下载）——20 章零失败零风控。
+- 实例锚点：2026-12-17，《十日终焉》book_id=7143038691944959011 前 20 章全量落盘 `data/7143038691944959011/`（txt+md 双格式）。
+
 ## 平台抓取技巧补充
 - **语雀密码知识库**：requests POST 解锁被 403 风控 → browser-use 填密码一次解锁；之后 window.appData JSON 里有 book.toc 全目录，正文 DOM #content，文档 URL /<user>/<book>/<slug>
 - **飞书云文档**：正文若是 board/思维导图 → 只有 internal-api-drive-stream 预览图（需浏览器会话 cookie fetch 导出）；彩色思维导图本机 OCR（RapidOCR/ddddocr）识别不了，留图人工看
