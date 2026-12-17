@@ -556,6 +556,12 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - **不漏原则双保险**：age≤3s 正常报警；3s-2min 的「擦边新品」也补报一次（⏰ LATE 标注）——SSR 抽样机制下宁可晚报不可漏报。
 - **/page API 死局定论**：浏览器登录态下自身 fetch/axios 直发同样 401 NOT_LOGGED_IN（SSR 页客户端本就零请求）——该接口已服务端级封锁公网调用，401 是伪装拒绝码。但 `goodsDetails` 详情接口全套头 200 全通（含 viewsNum 实时数据），goodsNo 可作二次确认通道。
 
+
+### 排序参数与混合采样终态（2026-12-18 凌晨续）
+- **SSR 排序参数存在**：`orderBy=onStandTime&page=N` —— page=3 顶部即纯新上架流（时间紧挨着降序）。但**排序与池子抽样正交**：排序只改切片内部顺序，池子随机性不变（对照实测：排序页3+4 今日新品唯一 46 个 vs 无排序页 1-6 唯一 81 个——无排序大池覆盖反而更大）。
+- **最终混合采样**：每轮并行 8 URL = 随机池 page1-6（大覆盖）+ orderBy 排序页 3+4（顶部新品双保险），1.7s/轮，LATE 补报兜底。
+- **esRetrieveGoods 接口**（`/web-client/v2/public/goodsPublic/es/retrieve/goods`，全套头 200 通）：参数 `{action:{goodsNoList:[...]}}` = 批量按编号查详情，可作新品二次确认通道；非列表检索。
+- **通用教训：SSR/Nuxt 站的"列表页参数"要逐个实测语义**——page=N 可能是随机抽样池而非分页；排序参数改变切片顺序但不改池子覆盖率。判定法：同 URL 连续抓 3 次 diff 商品组合，组合变=抽样池，组合稳=真分页。
 ### Phase 2 收官（2026-12-18 凌晨：SSR 终架构 + 登录桥全通）
 - **【终极架构】goodsList 页 100% Nuxt SSR，客户端零 API 请求**——商品列表数据内联在 `window.__NUXT__=(function(a,b,c,...){...})(...)` 压缩函数里，页面加载后浏览器不发任何 /api 请求（performance.getEntriesByType('resource') 为空实证）。列表数据零登录零 WAF 依赖：纯协议 GET `www.pzds.com/goodsList/391/6?page={N}`（6=「最新上架」标签 id，page=N 翻页）每轮 260-815ms → **1s 轮询 3 秒目标达成，7×24 零浏览器**。
 - **NUXT 解析：Node indirect eval**。__NUXT__ 是形参压缩函数，`fs.readFileSync(0,'utf-8')` 读 HTML → regex 提取 `<script>window.__NUXT__=...</script>` → `(0, eval)(src)`（文件顶部 "use strict" 会让直接 eval 进严格模式炸隐式全局赋值；indirect eval 在全局非严格作用域执行）→ 递归找含 `onStandTime` 字段的数组。**坑：stdin 分支读入的是整个 HTML，必须二次 regex 提取**（曾因 stdin 分支漏提取 eval 整个 HTML 报 Unexpected token '<' 而静默返回 []）。
