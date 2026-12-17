@@ -537,6 +537,18 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - **FeiLin data 字段**：加密轨迹包绑定当次 certifyId（前缀 JRMn 固定，重放 duplicate），纯协议复现需拆 sg 动态组件——混合架构下由真页面原生生成，不必拆。
 - 资产锚点：`E:\YMBCC\pzds\`（waf/pzds_waf_lib.py 协议库 + waf/feilin_chrome.py deviceToken 生成器 + pzds_realtime.py 秒级监控器 + waf/deob/ 解码表）。
 
+### Phase 2 深夜攻坚补充（16KB 无感回执页 + 认证链闭环，2026-12-17 晚）
+- **ssxmod_itna 升级效应**：jsdom 跑 218KB 挑战脚本产出的 ssxmod cookie，能把 auth 域从 56KB sigchl 降级为 **16KB 无感滑块回执页**（含 `requestInfo` renderData）。requestInfo 破译：`data`=原请求 body 的 b64、`token`=u_atoken、`traceid`=UserCertifyId、`sceneId`、`type`。
+- **16KB 页回执机制源码级解**：`immediate:true` 无感模式 SDK `success(certifyId)` → `form.action=原URL?u_atoken&u_asig`（reGenUrl 剔除旧 u_* 参数）→ `form.method=POST` → body=`Base64_decode(requestInfo.data)` 按 `&` 拆 hidden input（JSON body 场景=整个 JSON 字符串作 key、value 空，form-urlencoded）。**在 jsdom 里 hook `HTMLFormElement.prototype.submit` + 手动调实例 `onBizSuccess(CertifyId)` 可逐字复刻出与真人一致的回执表单**。
+- **Log2 风控数据是放行判定核心**：真实浏览器 Log2 Data=5184B；jsdom 补齐 shim 链（matchMedia→Worker→requestIdleCallback→chrome 对象→getBoundingClientRect 有效值）后 FeiLin 在 jsdom 复活，Log2 Data 4831B 且服务器 200 接受、`um.getToken()` 产 1276B deviceToken（vs Chrome 1332B，环境采集成功率 95%）——但回执仍被拒：**判定写的是 CertifyId 会话的「验证通过」状态，Log2 接受≠判定通过**。
+- **jsdom FeiLin shim 最小集**：`matchMedia`(返回 matches:false 全套方法) + `Worker`(空类降级) + `requestIdleCallback` + `window.chrome={runtime:{}}` + `Element.prototype.getBoundingClientRect` 固定值 300×40。缺 Worker 时 SDK 抛 ReferenceError 直接死链。
+- **CDP 拟人轨迹第六证（auth 16KB 页）**：CDP `page.mouse` 事件 isTrusted=true、mousedown 精确落 slider、31 条 smoothstep 轨迹 —— verify 依然不发/滑块弹回 `slider-move initial`。**结论固化：阿里风控判定的是环境指纹而非轨迹形状**，别再在轨迹模拟上花时间。
+- **回执重放的会话一致性全套也没用**：acw_tc（验证前后不变）+ ssxmod + `_c_WBKFRo`（Log2 后 jsdom cookie jar 自动种下的风控产物）三 cookie 齐带 + curl_cffi → 仍 16KB 新挑战页。WAF 对 CertifyId 的「已验证」查询在服务端，伪造不出。
+- **decode__XXXX 票据观察**：浏览器真成功的 auth 请求 URL 带 `decode__1174=<票据>`（WAF 放行票据，一次性、绑定浏览器会话）——直接重放该 URL=56KB sigchl。票据由挑战通过后 WAF 写入重定向，协议端拿不到。
+- **登录域网关级封锁**：`/user/public/login/password`、`/web-client/v2/user/public/login/idtoken`（POST+idToken+registerWay）、oauth refresh_token —— 全部 460 空 body（连挑战页都不给）。**登录三接口是 WAF 严防路径，与 /page（401 业务层可达）待遇天壤之别**。
+- **认证链闭环（bundle 级实锤）**：oauth 响应 `id_token` → `POST /web-client/v2/user/public/login/idtoken {action:{idToken, registerWay:"ONE_CLICK_LOGIN"}}` → `data.token`（业务 token）→ 前端 `headers.token` + cookie `pzdsCookie` + localStorage `setuserinfo`。**oauth access_token 不是业务 token**——带 bearer/Authorization/token 头全 401 NOT_LOGGED_IN 的根因。业务 token 只能从登录浏览器导出（F12 cookie pzdsCookie / localStorage setuserinfo）。
+- **最终架构定型**：`浏览器人肉登录一次(12h) → business token 导出 → curl_cffi 纯协议 7×24 轮询`。/page 的 WAF 层（acw_tc 种 cookie 后放行）与业务层（token 头）完全独立——**401 JSON NOT_LOGGED_IN = WAF 已放行的可靠信号**（Content-Type 是 json 就代表穿透了网关）。
+
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
 - nine 路线：Chinese-CLIP 伪标注起步（~1200 张原图/120 轮），提示图必须 question-repeat。
