@@ -377,7 +377,7 @@ spiderbuf-practice/
 | 腾讯 TDC/TCaptcha | `cap_union_prehandle`/动态 `tdc.js`/`cap_union_new_verify`/`TDC.getData(true)` | `sess/sid/pow_cfg/tdc_path`；verify 带 `collect/tlg/eks/ans/pow_answer`；成功 `ticket+randstr` |
 | 网易易盾 | `c.dun.163.com/api/v3/get`→`/check`、`NECaptcha` | 动态 `cb/data/token/front/bg` |
 | 数美 | `captcha1.fengkongcloud.cn/ca/v1/register`→`/ca/v2/fverify`、`sm.js` | `organization/rid/captchaUuid`(时间戳+16随机)；fverify 用 DES+Base64 出 `ww/bb/vj/hq/wi/gq/vs` |
-| 阿里 V2/V3 | `InitCaptchaV2/V3`、`captcha-pro-open.aliyuncs.com` | FeiLin `DeviceConfig/deviceToken/Log2/Log3`；`T001`=成功 `F001/F025`=失败；`n/_rand/x5sec` 一次性 |
+| 阿里 V2/V3 | V2：`_____tmd_____/punish`+`#nc_1_n1z`+`x5sec` cookie；V3：`InitCaptchaV2/V3`、`captcha-pro-open.aliyuncs.com`、`-verify` 响应 `VerifyCode` | FeiLin `DeviceConfig/deviceToken/Log2/Log3`；`T001`=通过 `F001`=风控 `F015`=位置差；`n/_rand/x5sec` 一次性。**真实过法详见下方"阿里滑块 V2/V3 实战蒸馏"专章** |
 | Vaptcha V4 | `VaptchaCore`/`/api/config/knock/validate` | `pow_start/salt/trajectory`、5x2 乱序图 |
 | 字节 VerifyCenter | `rmc.bytedance.com/verifycenter/captcha/v2`、`captcha.wasm` | `captchaBody/cyfreso/msToken/a_bogus` |
 | 天爱 TianAi | `captcha.tianai.cloud`/`/v2/api/open/captcha/generate` | `SLIDER_/CURVE3_/CONCAT_/JIGSAW_`、`data.shuffle.pos`、`__encrypt__`、cw.wasm |
@@ -387,6 +387,76 @@ spiderbuf-practice/
 - **无感**：GT4 `risk_type=ai` 的 wPayload 无 setLeft/passtime/userresponse 只提交设备空值+PoW+GCT `biht`（从 gct_path 原始源码算，十进制字符串勿转 int）+gee_guard+em。腾讯无感 `click_verify` 的 TDC.setData 顺序不可乱：`{isNewEntry:1}`→trackerPayload→`{ft}`。
 - JSONP 解析勿写死 callback 名：`re.findall(r'sm_\d+\((.*?)\)', text)`（数美）、`__JSONP_.*?_\d\((.*?)\)`（易盾）。
 - 有 bundle 时的快速路径：离线暴露 webpack require 只执行 PoW 和 w 模块（模块号随 bundle 变化必须现场探针确认，v1.9.7 为 27/32，禁永久写死），不执行入口 UI 模块。
+
+## 阿里滑块 V2/V3 实战蒸馏（2026-12-17，GitHub 社区考古：kangleyao/slider-captcha-lab ⭐285 + net900/ali-x5sec-slider-report + Facetomyself/1688-punish-slider-v1 + Sansa-Organisation/capsolver）
+> 触发特征：V3=页面出现「滑动验证」拼图 + `-verify` 接口响应 `{"Result":{"VerifyCode":"T001/F001/F015"}}`，DOM 锚点 `#aliyunCaptcha-sliding-slider`/`#aliyunCaptcha-img`/`#aliyunCaptcha-puzzle`；V2=阿里系请求被拦后返回 HTML 含 `_____tmd_____/punish?x5secdata=...` 跳转 + `#nc_1_n1z`（滑块）`#nc_1_n1t`（轨道），通过后种 `x5sec` cookie。**两代完全不同**：V3 是拼图缺口滑块（位置+轨迹双校验），V2 是 nc 滑到底无缺口（纯行为结构校验）。
+
+### 判定码分诊（先看码再动手，不看码调参=蒙眼开车）
+| 码 | 含义 | 该改什么 |
+|---|---|---|
+| T001 | 通过 | —（响应里带 securityToken/certifyId，等价 captcha_verify_param） |
+| F015 | 位置误差（V3 拼图没落到缺口） | 二次模型反解（见下），与轨迹无关 |
+| F001 | 风控拦截（环境/轨迹被判机器） | 先查 `navigator.webdriver`，再查轨迹形态 |
+| V2 的 `error:5DuYdx` 类随机码 | 服务端概率打分 | 参数不改直接重试即收敛 |
+- 捕获法：Playwright `page.on("response")` 挂监听过滤 `-verify`；V2 监听 DOM 文本 `error:([A-Za-z0-9]+)`。
+
+### V3 核心一：拼图位移与鼠标行程是二次关系（最值钱发现）
+```
+piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标系）
+反解：disc = A² + 4B×target_left;  D = (-A + √disc) / (2B)
+```
+- 按 1:1 拖落点稳定差 30+px（216px 缺口拼图只到 182px）→ F015 无解；二次反解后误差 1~3px。
+- **换站点/分辨率必须用 calib_cdp.py 重标定 A/B**（实测映射复核：slider 50 → puzzle 12.3px 吻合）。
+- **落点故意偏正 2~4px**（85% 概率）：换算 `slope_end = A + 2B×D; bias_px = err_piece / slope_end`。实测偏负 F001 率 71% vs 偏正 54%——真人手感是"差一点但不欠着"。
+- 缺口识别：`captcha_recognizer.slider.Slider().identify()`（YOLO 自带权重，conf 0.94~0.96）。换算 `target_left = box_left × (显示宽/naturalWidth) − ex0`，ex0=拼图 alpha 通道左边缘偏移（用 cv2 读 alpha>128 的 xs.min，实测约 2）。
+
+### V3 核心二：轨迹形态是判定主体（30 真人 vs 180 生成 AUC=1.000 完美可分）
+真人形态=「**慢逼近 → 谷底犹豫 → 末端甩鞭 → 收尾**」，而非平滑 ease 曲线。7 个机器指纹（真人 p50 vs 平滑曲线 p50）：
+| 特征 | 真人 | 生成器错误做法 |
+|---|---|---|
+| peak_speed_pos | **0.745**（峰值在 75% 进度=末端甩鞭） | 0.21（前载爆发） |
+| speed_max | ~9700 px/s | ~1400（慢=更像机器，越慢越差） |
+| y_std | 38px（手臂线性漂移） | 2.2（小幅振荡） |
+| zero_dx_ratio | 4%（完全静止帧） | 0（0.01px 钳位暴露自己） |
+| speed_reversal_count | 6（中途反向微调） | 1 |
+| dt_min | 1.0~2.2ms | 3.0ms 钳位是指纹 |
+| pre_release_micro | 0（真人无松手前微动作） | 0.25（画蛇添足） |
+- 甩鞭实现要点：前段显式距离预算 15~30%（按帧切分会让前载曲线吃掉 60~85% 距离的坑）；谷底 3~6 帧×40~110ms；甩鞭 16~28 帧×2.5~6ms（距离的 65~75% 在 ~100ms 内砸完）；收尾 5~10 帧中速滑行；y 用线性漂移 75% 向上（向下漂出 iframe 会断拖）；整数量化噪声（dx 舍入 0.5px 网格+35% 帧 ±1 偏移）。
+- **事件数闸门**：在线事件数与通过率单调递减（<50 全过，>90 全挂）；本地生成 82 ≈ 在线到达 62（**CDP/rAF 合并率≈27%**，闸门按本地数×0.73 算）。
+- 成绩线：平滑曲线 43.5% → feedback 微结构 77.4% → 形态重构+落点偏正 **90.9% 首过/100% 重试后**（n=22）。完整生成器已存 `scripts/aliyun_v3_human_track.py`（generate_drag，feedback 变体）+ `scripts/aliyun_v3_slider_cdp.py`（solve 全流程）。
+
+### V3 环境层（F001 与轨迹无关的部分）
+- Playwright 默认 `navigator.webdriver=true` → 轨迹再好也 F001。必须 `addInitScript` 在页面脚本前覆盖 webdriver=false + chrome.runtime stub + plugins/languages + WebGL vendor（37445/37446）。实测加上后同一套轨迹连续 F001 → T001。
+- 数据中心 IP 直接 F001/F015 无法靠轨迹救（capsolver 实测 Hetzner 全 F015，住宅 IP 才有 F000/T001）——IP 信誉独立于轨迹打分。
+- **CDP 逐帧串行 dispatchMouseEvent ~170 帧会挂死**：换 `page.mouse` 或降采样+每调用包 1500ms 超时。
+- 注入层工程 bug 实锤：y 必须累计（track 的 dy 是路径增量，直接 `sy+dy` 会丢 y 形态且从未上线）。
+
+### V2 x5sec nc 滑块：结构对抗（判定在服务端 FY/AWSC，前端只录音）
+- **有效动作三要素（缺一即挂，实测对照表 7 行全败后第 8 行过）**：
+  1. **approach**：鼠标从滑块左下 15~30px 分 6~12 步移过来（不能凭空出现在滑块上）；
+  2. **超调+回拉**：先拖过头 2~15%，再分 6~12 步调回精确位置——「一次到位」本身是最强机器特征（人眼无法精确对齐，过冲→修正是手眼协调必然产物）；
+  3. **严格判定**：只认「拖动前不存在的非空 x5sec」（页面跳走≠过，可能跳错误页）。
+- 已验证参数：approach 每步 30~180ms；按下前/后 80~200ms；拖动 18~35 步 ease-out（accel 1.3~2.2）超调 1.02~1.15，Y 正弦抖 1~3.5px；回拉每步 50~150ms。**参数每次随机，失败不改参数直接重试**（概率打分）：一次过 62.5%、两次累计 87.5%、重跑 100%。
+- **拖动距离 S = 轨道宽 − 按钮宽**（实测 300−42=258px，不是轨道宽）；S<10 时滑块没渲染完，拖会污染 session 判定，轮询等 `tw−w>10`。
+- **真人反直觉样本（834ms/31 点采样）**：Y 全程只动 2px（不是越抖越自然）；有 122/173ms 长间隔（手停时浏览器不派发 mousemove）；两波加速不是平滑 ease-out。**精确复刻统计特征仍不过**→判定的是行为结构（超调回拉）不是统计分布。
+- nc.js 静态检索实锤（v1.97.2）：`pressure`/`sourceCapabilities`/`isTrusted`/`webdriver`/`pointerrawupdate` 出现 **0 次**，只监听 `mousemove`——网上"补 pressure 能过""pointerrawupdate 检测"全是编的。UA 也不是检测项（简版 UA 照过）。
+- 失败恢复：**点重试控件不 reload**（reload 换 session 触发更严判定）；选择器 `#nc_1_refresh1`/.nc_iconfont.btn_refresh，且要等滑块真回轨道起点（`|btn.x − track.x|≤3`）再重拖。
+
+### V2 纯算线（1688 punish slider，x5sec 服务端签发不可伪造）
+- 协议链：GET 搜索页 → punish HTML 解析 `_config_`（NCAPPKEY/NCTOKENSTR/SECDATA/pp）→ 本地 `program.wasm`（21040B）算 `bx-pp` 主段（424 hex）→ Fireye `n` 四段环境源（source0~3，zero-env 静态骨架+event_log+source3 generator 可生成）→ 组装 slidedata GET → `code=0 + bx-x5sec`。
+- 关键事实：et 尾段（设备画像）必需——`--no-tail` 全 300，**尾段绑定 cna**（换 locale/内存/GPU 照过）；纯算全链 0.95~1.15s；wasmtime 本地执行单次签名 1ms。
+- **每窗口约 2 次放行配额**（同 IP/设备维度，非 payload 错）：连发第 3 轮起全 300 且 control 也 300；换 IP（mihomo 香港家宽）开新短窗口。批量 50 轮 0 accepted 是配额不是失败。
+- x5sec 是服务端签发凭证，本地只能造"放行请求"，不能造凭证本身。
+
+### 跨厂商边界与 V2/V3 选型
+| 场景 | 打法 |
+|---|---|
+| V3 拼图滑块 | 二次反解+形态轨迹+环境覆盖（本节） |
+| V2 nc 滑到底 | approach+超调回拉结构（本节） |
+| V2 被爬虫协议高频触发 | 1688 纯算 wasm 线（重资产，先评估配额收益） |
+| 极验/腾讯/易盾/数美 | **不可照搬本节**——w=AES+RSA（GT）、TDC+PoW（腾讯）、独立 AES（易盾）、DES-ECB×12（数美），换厂商=换协议 |
+- 方法论四条（x5sec 报告复盘）：①先采样再建模不凭直觉调参 ②怀疑某字段被检测先去源码数出现次数 ③优先怀疑结构不是参数 ④「统计特征对齐了也不过」时立刻转向结构差异。
+- F001 会话粘性：连续 2 次 F001 即弃当前会话换环境（与 pxb7 阿里云 WAF 滑块"滑块是单向阀"结论互相印证）。
 
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
