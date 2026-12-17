@@ -194,6 +194,22 @@ spiderbuf-practice/
 - **FlClash 本机注意**：TUN 模式下无 mixed-port 监听（只有 47890 helper API，非代理端口），requests 指定 127.0.0.1:7890 会连接失败；TUN 全局接管时直连出口即节点出口。换 IP 打 DataDome 需在 FlClash UI 切换节点（欧美住宅 IP 评分最高）。
 - 实例锚点：2026-12-17，9190 事件，资产 `E:\YMBCC\viagogo_scrape\`（viagogo_events.json + viagogo_report.md + probe/scrape_roll.py）。
 
+## AI 逆向工作流范式（青木讲Python 视频蒸馏，2026-12-17；与本机 viagogo DataDome 实战互证）
+> 来源：抖音 7718720559021919538「真实爬虫项目用AI跑的时候出现403改如何解决」（300 元门票数据单完整流程）。语音全文 `E:\YMBCC\douyin_distill\transcript.txt`（223 行）。
+- **AI 逆向的三道墙**：AI 卡 403 时，真正拦住它的从来不是参数加密，而是 **Cookie 环境 / 出口 IP / 浏览器指纹**——这三样 AI 无法自主处置。
+- **AI 自主排障的失败模式**：遇 403 会死等（"等 5 分钟再试"）、在错误归因（一直改 UA/时间参数）里打转，跑了 30 分钟没结果。**人的价值 = 打断 + 给关键事实**。
+- **人类介入两句话模板**：①"IP 被风控了就换 IP，一直等没有用"（指令式打断）②"我本机浏览器能正常打开这个页面"（事实输入消除歧义：数据没加密，是会话/IP 问题）。给完事实 AI 立刻跑通。
+- **AI 逆向判定法**：F12 看请求 → 参数无加密（只有 id/经纬度类）→ 加密点必在 Cookie（DataDome 会话种子类）→ 此类单不值得逆向协议，浏览器/半自动化拿数据交付即可。"换指纹浏览器 + 换节点 + 清站点数据后一次就过"。
+- **接单定价锚点（市场行情）**：只要数据的简单采集单（有防护也无所谓，自动化绕）≈ 几百元档；纯协议逆向 DataDome 会话种子 = 4-5 位数；Akamai 等复杂参数/验证码 = 4 位数起；电商数据 ≈ 0.4-1 元/条。**"只要数据"的单永远不必逆向协议——浏览器路线性价比碾压**。
+- **赛道判断**：接单市场 APP/安卓逆向单价 > Web；Web 高薪岗集中风控行业。学习优先级：安卓逆向 > Web 复杂风控 > 简单 Web 采集。
+- **与本机 viagogo 实战互证**：视频"门票站 + DataDome + Cookie 种子 + 换节点一次过"与 viagogo 完全同构——本机 curl_cffi 直过 = DataDome TLS 层松动窗口；"换指纹浏览器+换节点+清站点数据"是黑标后标准解。
+
+### 本机视频转文字工具链（2026-12-17 打通验证）
+- **链路**：curl_cffi 下载抖音视频（分享页 `_ROUTER_DATA` 拿 play_addr → `aweme.snssdk.com/aweme/v1/playwm/?video_id=...` 直下 mp4，移动 UA）→ imageio-ffmpeg 提音频（系统无 ffmpeg 时用它绑定的 exe）→ faster-whisper small int8 CPU 转录。
+- **模型下载**：huggingface 直连被墙 → `HF_ENDPOINT=https://hf-mirror.com` 也可能卡（huggingface_hub 内部超时）→ **手动 curl_cffi 下载 5 个文件到本地目录**（model.bin 483MB + config.json + tokenizer.json + vocabulary.txt）→ `WhisperModel(本地路径)`。文件清单用 `https://hf-mirror.com/api/models/<repo>` 查（注意是 vocabulary.txt 不是 vocabulary.json，后者 404 但 hub 会静默写空文件）。curl_cffi 的 Response **不支持 with 上下文**，stream 下载要手动 close。
+- **两个致命坑**：①faster-whisper 1.2.1 与 PyAV 19 不兼容（`decode_audio` 传 `metadata_errors` 参数报 TypeError）→ 升级 av 无用，**绕过法：手动 av 解码 wav → numpy float32 → `model.transcribe(audio_np)`**。②**beam_size=5 会让长音频卡死**（440s 只出 1 段幻觉文本），VAD 也可能误杀 → **解法：90s 分段 + beam_size=1（贪心）+ vad_filter=False + condition_on_previous_text=False**，实测 440s 出 223 行正常文本。
+- 全套脚本锚点：`E:\YMBCC\douyin_distill\`（download_model.py / transcribe_full.py / transcript.txt）。
+
 ## 失败教训
 - **【卫生铁律】每题跑通后立即清理中间文件**：只保留解题脚本（*.py）+ 最终数据（*_data.txt/csv）+ 平台凭据 json + 进度文档。删除所有调试产物（*_page.html、*_obfuscated.js、*_logic.js、临时 png/json、__pycache__）。混淆 JS 分析完即删（关键逻辑已蒸馏）
 - **【Firefox UIA 坑】**：computer-use 控制 Firefox 时 UIA 树内容会卡在旧页面缓存（窗口标题已是"百度网盘"但树仍显示 about:newtab 快捷页），键盘输入到地址栏不生效、setValue 被拒（read-only）。**结论：浏览器自动化一律优先 Chrome/Edge（browser-use 插件可扩展控制），Firefox 只读不写**；QQ 邮箱网页版（wx.mail.qq.com）懒加载列表+sid 在 URL 里（GET /home/index?sid=xxx#/list/1）
