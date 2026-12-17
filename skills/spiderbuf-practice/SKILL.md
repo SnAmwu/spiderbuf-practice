@@ -549,6 +549,16 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - **认证链闭环（bundle 级实锤）**：oauth 响应 `id_token` → `POST /web-client/v2/user/public/login/idtoken {action:{idToken, registerWay:"ONE_CLICK_LOGIN"}}` → `data.token`（业务 token）→ 前端 `headers.token` + cookie `pzdsCookie` + localStorage `setuserinfo`。**oauth access_token 不是业务 token**——带 bearer/Authorization/token 头全 401 NOT_LOGGED_IN 的根因。业务 token 只能从登录浏览器导出（F12 cookie pzdsCookie / localStorage setuserinfo）。
 - **最终架构定型**：`浏览器人肉登录一次(12h) → business token 导出 → curl_cffi 纯协议 7×24 轮询`。/page 的 WAF 层（acw_tc 种 cookie 后放行）与业务层（token 头）完全独立——**401 JSON NOT_LOGGED_IN = WAF 已放行的可靠信号**（Content-Type 是 json 就代表穿透了网关）。
 
+### Phase 2 收官（2026-12-18 凌晨：SSR 终架构 + 登录桥全通）
+- **【终极架构】goodsList 页 100% Nuxt SSR，客户端零 API 请求**——商品列表数据内联在 `window.__NUXT__=(function(a,b,c,...){...})(...)` 压缩函数里，页面加载后浏览器不发任何 /api 请求（performance.getEntriesByType('resource') 为空实证）。列表数据零登录零 WAF 依赖：纯协议 GET `www.pzds.com/goodsList/391/6?page={N}`（6=「最新上架」标签 id，page=N 翻页）每轮 260-815ms → **1s 轮询 3 秒目标达成，7×24 零浏览器**。
+- **NUXT 解析：Node indirect eval**。__NUXT__ 是形参压缩函数，`fs.readFileSync(0,'utf-8')` 读 HTML → regex 提取 `<script>window.__NUXT__=...</script>` → `(0, eval)(src)`（文件顶部 "use strict" 会让直接 eval 进严格模式炸隐式全局赋值；indirect eval 在全局非严格作用域执行）→ 递归找含 `onStandTime` 字段的数组。**坑：stdin 分支读入的是整个 HTML，必须二次 regex 提取**（曾因 stdin 分支漏提取 eval 整个 HTML 报 Unexpected token '<' 而静默返回 []）。
+- **Sign 请求头算法完整逆向（c396ccb.js）**：`md5("PZTimestamp={13位ms}&Random={6位数字}&2147483647=" + encodeURIComponent(JSON.stringify(body)) + "&accessKey=3qXyB7uf")`，再替换 `()'*~!` → `%28%29%27%2A%7E%21`。**带全套 15 头（Sign/PZTimestamp/Random/channelInfo/PZid/globalId/PZVersion/Skey/Sec-Fetch-* 等）打 `/web-client/v2/*` 路径从 460 空 body 变 200 业务响应——460 网关规则=头不全，不是死墙**。时间校准用 `mcs.pzds.com/api/server/time`。
+- **认证链 100% 闭环实证**：oauth `id_token` 是 **5 秒一次性短票**（iat→exp）→ `POST /web-client/v2/user/public/login/idtoken {action:{idToken, registerWay}}` → `data.token`=业务 token（cookie pzdsCookie + localStorage setuserinfo.token + headers.token 三处同值）。密码登录被风控强制升级为短信验证码（真人拖过滑块后仍强制短信）。oauth access_token≠业务 token，带 bearer 全 401。
+- **CDP 附加模式（零 automation 污染登录桥）**：playwright 启动的 Chrome 必带 automation 指纹（F001 六证不解释）；正确姿势=`subprocess.Popen([chrome, --remote-debugging-port=9222, --user-data-dir=独立目录, url])` 普通进程启动（无任何 automation 标记）→ CDP `Runtime.evaluate`/`Network.getAllCookies` 只读附加。滑块由用户手拖（风控判定拒一切自动化轨迹：jsdom 事件、Chrome CDP 拟人轨迹、Profile 3 真指纹 persistent context 全灭）。资产：`pzds/attach_login.py`。
+- **Chrome cookie 解密**：`Local State` → os_crypt.encrypted_key（b64，去 DPAPI 前缀）→ win32crypt.CryptUnprotectData → AES-GCM（iv=v10后12B，data=中间，tag=末16B）。旧迁移 cookie 解密后带 24B 垃圾前缀，按可见字符起点截断。
+- **HttpOnly cookie 读取**：jsdom 页面 document.cookie 拿不到；CDP `Network.getAllCookies` 全量拿（含 sso HttpOnly + api.pzds.com acw_tc）。
+- **最终交付**：`pzds/pzds_realtime.py`（SSR 通道 1s 轮询 diff 报警）+ `waf/parse_nuxt.js`（__NUXT__ 解析器）+ `attach_login.py`（12h 登录桥，短信验证码人工输入一次）。业务 token 12h 失效后重跑 attach 即可。
+
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
 - nine 路线：Chinese-CLIP 伪标注起步（~1200 张原图/120 轮），提示图必须 question-repeat。
