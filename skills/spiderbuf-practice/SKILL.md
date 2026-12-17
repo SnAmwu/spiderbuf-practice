@@ -719,3 +719,73 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - 微卡 Wiki（wiki.weixiao.qq.com）有 school-auth/access-token/user-info 完整文档（邮件申请字段那套），搜"应用调用学生身份认证"。
 - Python 脚本打 ✅ emoji 在 GBK console 报 UnicodeEncodeError：`sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')` 一行修。
 - 采集 cron 建在"属于定时任务的会话"里会被拒（Cannot create scheduled task...）——换新会话建，或 schtasks 本地挂。
+
+---
+
+## 盼之账号 pzds.com 3秒监控（SSR/Nuxt + 阿里WAF，2026-12-17~18 终态）
+
+### 双数据面与曝光延迟（最重要的定量结论）
+- SSR 列表页（www.pzds.com/goodsList/{gameId}/{tabId}?page=N）= Nuxt SSR + **随机抽样池**：同 URL 每次返回不同商品组合（单页约 2 新品+8 推荐），page 参数与排序参数正交，orderBy=onStandTime 只是池内排序。
+- **新品曝光延迟实测 30-90 秒**：上架→站方写库→ES 索引/应用缓存刷新→才进列表查询池。cache_probe 法定性：全部 `x-cache: MISS`（回源实时渲染）+ 同 URL 双请求 hash 恒不同（无 CDN 缓存可破）→ 延迟在站方后端管道，**采样密度无解**（池子里没有的商品打再快也拿不到）。
+- LATE 补报设计：监控不只报 age≤3s，3s-120s 的新品也补报一次（标注 LATE）——「不能有遗漏」优先于「必须 3 秒」时的正确形态。
+
+### api.pzds.com 网关双签名规则（Nuxt 站通用形态）
+- axios 拦截器注入 `Sign/PZTimestamp/Random/PZPlatform:pc`，登录态 `headers.token`（=pzdsCookie）。
+- v1 Sign（纯协议可复现）：`md5(enc("PZTimestamp={ms}&Random={6位}&2147483647="+encodeURIComponent(JSON.stringify(body)))+"&accessKey=3qXyB7uf")`，enc 在 encodeURIComponent 基础上再换 `(')*~!`→`%28%29%27%2A%7E%21`。
+- **网关按路径分流**（bundle 模块里的白名单数组）：白名单内（如 goodsPublic/page）用 v1 Sign——纯协议可通（401 是业务层「要登录」，非 460 网关墙）；白名单外（es/retrieve、goodsDetails 等）要 `Wasm-Sign` 头（浏览器 wasm 模块算）→ 纯协议 460。**判定技巧：带 v1 Sign 请求，401 JSON=签名链通只差登录态；460 空响应=该路径走 wasm 签名未破。**
+- 找白名单：在 bundles 里 grep `isWasmSignApi` → 模块内 `c=["/api/path1","/api/path2"]`。
+
+### 高密度 SSR 采样架构（v6 终态）
+- 每轮并行拉 6 页（60 样本位）+ 常驻 Node worker 解析 __NUXT__（subprocess 启动 150ms+/次 → 常驻 51ms/次；**Buffer 字节级分帧**：JS 字符串 length 是字符数、head.n 是字节数，UTF-8 中文会死锁——必须 Buffer.byteLength）。
+- NUXT 解析三坑：①`(0,eval)` indirect eval（"use strict" 下直接 eval 炸隐式全局）；②stdin 读入整个 HTML 必须二次 regex 提取脚本段；③压缩函数形参 (a,b,c...) 用 walk 递归找含 onStandTime/goodsNo 字段的数组。
+- WAF 质询感知：`__NUXT__` 缺失 + `renderData/aliyun_waf_aa/acw_sc` 关键字=质询页 → 节流 10s；连续 3 轮=IP 降权告警。SSR 域实测无 CC 风控（1s×15 连发零拦截）。
+
+### 教训三连（跨会话引用前必做）
+- 断言「X 需要登录」前必须做**匿名对照实验**（同请求去凭证重发）——API 通道 401 不等于 SSR 通道要登录。
+- 数字结论必须溯源到字段路径（NUXT 里 3853=topTabs[1].id=「代肝专区」tab id，被两代会话误读成「在售总数」还倒凑 193 页自洽）。
+- 接口可用性是**时效快照**：昨晚匿名可调的接口今晨 401；跨会话引用交接文档结论前先复测。
+
+### pzds 终局补遗（2026-12-18 02:35）：各数据面新品延迟定量 + WAF 语境绑定铁律
+- 延迟排名（新品上架→可见）：SSR 随机池 **60-90s** < page ES 接口 **300-506s**。确定性查询接口反而更慢（ES 批量索引周期长于 SSR 的应用缓存）。**别假设「API 比页面快」——用首见 age 实测说话。**
+- WAF 滑块语境绑定铁律：挑战的「颁发会话」与「验证环境」必须同指纹。curl 颁发的挑战页塞进真 Chrome 渲染 = 真人拖也失败（验证中→秒拒）；playwright 拖 curl 颁发的挑战 = 9 连拒。**唯一通路 = 浏览器语境自己触发挑战**（页内注入 md5 后 fetch page → Chrome 语境直通 200，连滑块都不弹）。
+- 401→200 三件套：`PZid` 头（=setuserinfo.id，页面拦截器自动带）+ 新鲜 `acw_tc` + `token/pzdsCookie`。漏 PZid 会让登录态判定直接走「未登录」分支。
+- CDP 注入页内 md5：注入前必须自检（md5('abc')=='900150983cd24fb0d6963f7d28e17f72'）——第一版手打 md5 有 bug 算出错误值，Joseph Myers 版可复现。fetch 时 `credentials:"include"` 带 HttpOnly cookie。
+- 「3 秒必达」类目标的方法论终点：当所有公开数据面的曝光延迟都实测过、最小值仍 ≫ 目标时，明确宣告「目标需要站方内部通道（App 推送/私有 webhook）」，不要在采样密度上无限内卷——快是查不到没有的东西。
+
+### pzds 补遗 2（2026-12-18 03:20）：个性化池/viewsNum 伪指标/合格率统计方法三课
+- **"分页/随机池"站的漏报两层论**：①管道延迟（新品写库→可见 30-90s）②个性化抽样池（同 URL 不同会话 90% 内容不同、新品也会被某会话压掉、同会话连抓 10 次新品仅 5-6 现身）。验证法：双独立会话同刻对比 + 单会话高频重复抓统计新品现身率。对策 = 多会话并行（池子并集），但管道延迟仍无解。
+- **counter 类字段别当热度指标**：viewsNum = 分钟粒度曝光计数 + 上架初始突发（11~15），205 天老品 143 万（日均 7000 非真人）。用"age vs views 增长曲线交叉验证"拆穿。"浏览 0=快"类判据先验证字段语义再设计合格率。
+- **合格率统计两坑**：①随机池下"首见"≠"新上架"——冷启动必须预热期只建索引不计数，且 age>60s 的"首见老品"要按抽样特性分层，不能全算监控失败；②监控与测试脚本并发抓同一数据面会互相触发 WAF 挑战（views 大量抓空）——测试工具与生产监控要错峰或共享节流。
+
+---
+
+## 柳职大双系统协议端全链路（CAS 统一身份 + magzhsz 学工 + zfjw 教务，2026-12-18 实弹）
+> 触发特征：高校"统一身份认证"（authserver.xxx.edu.cn，金智 CAS，明文 `secure="false"`）背后挂多个业务子系统（学工 H5/教务正方 V9）。session-gated 类型，无签名无加密，全靠会话链+参数位。资产 `E:\YMBCC\recon\lzzy\`。
+
+### CAS 统一身份认证（金智版）标准打法
+- 表单链：GET login?service= → 提取 `lt/execution/dllt` → POST（`username/password/captchaResponse=''/_eventId=submit`）→ 302 带 ST。**needCaptcha.html?username=X 查风控状态**（返回 false 免验证码）。
+- **service 决定生死**：同一 CAS 对不同业务下发不同形态的票。`sapi/casLogin` → 302 到 `app-student/?tokenType=1&token=<JWT>`（token 直接在最终 URL query）；`sapi/admin/CasAuth/authserver` → 管理端入口，ST 校验恒失败打回 logout。**别猜 service 路径，从业务前端 JS 的 pleaseLogin/跳转逻辑里找真实 service**（试错代价：反复 302-logout 循环白耗时间）。
+- CAS 密码明文 POST（`secure="false"`）≠ zfjw 本地密码：**同账号两套密码体系独立**，CAS 能登不代表本地密码没改过——本地登录连败 3 次就别再试（锁定阈值 5），改走 SSO。
+
+### zfjw 正方 V9 SSO 通道（绕开本地密码锁）
+- `authserver/login?service=http://zfjw.lzzy.net/sso/jziotlogin` → CAS POST → 302 直落 `index_initMenu.html?jsdm=xs` 建 JSESSIONID。**本地密码锁（yzcskz=5 次锁 3 分钟）完全不参与**——学生改过本地密码也不影响 SSO 登录。
+
+### 正方 V9 权限位 = gnmkdm 参数（最高频坑）
+- **一切业务页面/查询请求必须带 `gnmkdm=N编号`**（菜单功能位），缺它一律 500「访问出错-wengine-auth-failed」——这不是风控是权限校验。表：考试 N358105(/kwgl/kscx_cxXsksxxIndex)、选课名单 N255010(/xkcx/xkmdcx_cxXkmdcxIndex)、周次课表 N2154、重修 N255720(/cxkccx/cxkccx_cxCxkccxIndex)、个人课表 N2151(/kbcx/xskbcx_cxXsgrkb)。完整清单 GET `index_initMenu.html?jsdm=xs` 正则 `clickMenu\('N\d+','路径'` 一次拿全。
+- 每个功能的**查询参数名要看该页面自己的业务 JS**（HTML 里 `src=/js/comp/jwglxt/<模块>/<页面名>.js`），不能用想当然的通用字段：重修接口吃 `cxxnm/cxxqm/kkbm_id/kclbdm/kch`，传 xnm/xqm 会被静默忽略并落到默认旧学年（2020-2021）——数据看起来"成功返回"实则完全错误。**返回数据的学年字段（cxxnmc）必须与请求参数核对**。
+- 学期编码：正方 xqm/cxxqm 用 `3/12/16` 表示 1/2/3 学期（不是 1/2）。
+
+### 正方 V9 分页锁死 → kch 前缀分片扫描（可迁移）
+- 部分列表接口（xkmdcx、cxkccx）**服务端硬性 10 条/页，page/rows/pageNo/limit/currentPage/showCount 全部无效**（都返回同一批）。绕过法：找接口的**模糊查询字段**（如重修的 `kch` 课程代码），按前缀分片：两位前缀 90 片 → `totalResult > len(batch)` 的片递归下钻三四位，直到每片 ≤10 条。225/225 全量实测。通用化：任何"有唯一编码字段+模糊匹配+锁分页"的列表都适用。
+- 页数少时直接查"全集分片字典"更快：先拉下拉框枚举（kkbm_id 开课学院/kclbdm 课程类别）逐类查，每类 ≤10 条就一步到位。
+
+### magzhsz 学工平台（uni-app H5 + ThinkPHP sapi）登录与接口
+- **部署版反代真相**：前端 JS 里 `124.70.202.11:9008`、`japi`、`lzzg.api.com` 全是开发期死配置（超时/404），真实后端=`//magzhsz.lzzy.net/sapi/student/*`。判别法：grep 业务 chunk 的 `baseUrlV2`/封装模块（b072/18b6）看运行时赋值，别信 index.js 里第一个 baseURL 字面量。
+- **JWT 直用不换票**：CAS 下发 `tokenType=1` 的 JWT 直接当 `X-CSRF-TOKEN` 头打 sapi 接口（前端 getInfoV2 逻辑）；`loginByToken` 换票那条路反而报「验证失败」。**读前端 token 流转分支再动手**。
+- 接口族（ThinkPHP 多级控制器 `模块.控制器/方法`）：诚信分 `comprehensive.fraction/query`（分页参数 `page/pagesize`）+ `comprehensive.comprehensive/getDataCount`；活动分 `comprehensive.activity/query`（分页参数却是 `pageNum/pageSize`，且支持 `year=` 过滤）+ `getActivityCount`；假期 `vacation.vacation/query`；请假 `service.askLeave/query`；宿检 `dormInspection.RecordSelf/query`（顺带返回寝室信息）。**同一平台不同模块分页参数命名不一致**——首个接口试通后别假设其余相同。
+- 页面→接口定位法：从 index.js 路由表 `path:"/pages/..."` 找 chunk 名 → chunk 映射表拿 hash → 下载 `<chunk-name>.<hash>.js` → grep `url:"..."` 与 `$u.http.get/post` 调用上下文。学期/名称渲染字段常是 `term_name/rule_name` 而非 `term/cause`（后者多为 null）。
+
+### 会话资产与纪律
+- 凭据/资产锚点：`E:\YMBCC\recon\lzzy\`（zfjw_query.py 五类查询 / magzhsz_collect*.py 学工采集 / zfjw_render.py+magzhsz_render*.py Jinja2 渲染 + Playwright 375px×2x 截图）。
+- 手机端截图三坑：①`position:fixed/sticky` 元素在 full_page 截图里错位到视口处叠内容——改普通文档流；②Playwright 无系统级 chromium 时用 `%LOCALAPPDATA%\ms-playwright\chromium-1248\chrome-win64\chrome.exe`（spider-tools 已装）；③GBK console 打 emoji 先 `sys.stdout.reconfigure(encoding='utf-8')`。
+- requests CookieConflictError：CAS 链会种多个同名 JSESSIONID（不同 domain）——`s.cookies.get('JSESSIONID')` 会炸，用 `{c.name: c.value for c in s.cookies}` 或按 domain 过滤。
