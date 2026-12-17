@@ -475,6 +475,15 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
   5. 判定监听：V3 无感场景的放行信号是 `captchaVerifyCallback` 被调（`window.__ok` 有值），**不是** `-verify` URL 响应（本场景验证请求走同一个 `captcha-open` 域名同路径、无独立 -verify 后缀；滑块型才有 VerifyCode 响应）。
 - 求解脚本：`E:\YMBCC\aliyun_captcha_test\solve_final.py`（build_html+ev(IIFE)+solve_slider 三段结构可整体拷走换场景参数复用）。
 
+### AI 辅助逆向的工作流范式（2026-12-17 抖音「青木讲Python」4 视频蒸馏，视频存 E:\YMBCC\douyin_distill\）
+> 来源：dy1（滑块原理科普，与上方 x5sec 结构判定论完全同构——独立佐证）、dy2（AI 实战更新阿里 V2）、dy3（AI+skills 打阿里 V3 实证）、dy4（行业判断）。本 skill 的阿里 V2/V3 实战蒸馏章节即是该范式的完整落地实例。
+
+- **AI 逆向操作循环（dy2/dy3 实证，与本 skill 阿里章节同构）**：浏览器抓包（DevTools/MCP 网络监听拿真实请求-响应）→ 把请求/响应/JS 源码喂 AI → AI 定位验证流程与关键参数 → AI 生成求解代码 → 实跑失败 → **把报错原样投喂回 AI 迭代** → 直到服务端放行。整个循环里人只做两件事：保证喂的素材真实完整 + 判断 AI 产出方向对不对。
+- **加密更新后的 AI 调优三层投喂法（dy2，阿里 V2 实战）**：算法更新导致旧代码失效时，别让 AI 凭记忆重写——①喂**新版 JS 源码**（不是旧版 diff，直接喂现役混淆文件让 AI 现场分析）②喂**真实抓包样本**（请求参数+响应，AI 靠输入输出对照反推算法变化点）③喂**失败输出 vs 期望输出**（AI 靠差异定位是哪个环节错了）。三层齐喂一次收敛；只喂报错会让 AI 猜。
+- **skills=AI 逆向的沉淀载体（dy3 核心命题）**：一次性让 AI 过验证码不稀奇，难的是**加密更新后还能快速恢复**——把「判定码分诊+参数换算公式+已知坑」写成 skill 文件，AI 每次带着方法论上阵，新站点只需换场景参数重标定。本 skill 的阿里章节（判定码表/二次模型/V2 三要素/实弹 5 坑）就是这个打法的直接实现，实测 5/5 fresh 通过即其有效性实证。
+- **行业判断（dy4，吸收为训练方针）**：纯手工爬虫逆向（肉眼找加密入口、手抠算法）正在被 AI 快速替代；不可替代的是**对抗经验**——知道风控在哪层、知道喂什么素材、知道判定码背后的含义、知道什么时候该弃会话换环境。训练目标应放在「驾驭 AI 完成逆向」而非「手工复刻每个算法」，与用户既定的「元方法=学会思想」方针完全一致。
+- 实操提醒：视频里反复强调**给 AI 的素材要脱敏**（cookie/token 打码再喂），与本 skill「敏感值红线」条目一致。
+
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
 - nine 路线：Chinese-CLIP 伪标注起步（~1200 张原图/120 轮），提示图必须 question-repeat。
