@@ -875,3 +875,8 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **凭证流全通**: 教师随时读当前码 `refreshQRCode?activeId&time`→{signCode,enc}（签到码=4-8位数字、手势=九宫格序号串无逗号如 `159`）；学生 `signIn?activeId&signCode` 即签。**重新保存活动会清零防爆破计数**（5次锁1h 的解法）。
 - **端判定真相（位置/二维码拒 PC 的根因）**: 不在 UA/参数——在**会话渠道绑定**。二维码链路必须 wx.chaoxing.com 微信 openid 会话（mobilelearn 域的 /widget/weixin/* 已下线返 tengine 500，wx 域无 openid 404）；位置签到 GPS 由学习通 App 原生采集提交。**伪装 UA/加坐标/appType 全部无效（已穷举实测）**——判定"能不能伪装端"先看服务端拿什么识别会话渠道，session 里绑死的渠道标记是伪装不了的。
 - 万能探测技巧: 落地页按 UA 出不同页面时（PC 1313B 提示页 vs 手机 16591B 功能页），**手机版页面的 JS 里藏着真实提交链**——先拿手机 UA 拉 HTML 存盘再分析，比盲试接口快。
+
+### 位置签到调研终结: 协议端 vs App 设备指纹（2026-12-19）
+- **网上老方案（GitHub 超星签到项目 2023-2024 全部）位置签到已死**: 接口 pptSign/stuSignajax 还在，但超星 2026 版加了 `locationAuthError_LCR007` —— preSign 定位页要求学习通 App 通过 jsBridge 回调定位 JSON、**设备指纹 flagInfo**、虚拟定位检测结果(mockData)，提交必须带 `locationResult+deviceCode`。字段全能手搓，唯独设备指纹是 App 原生签名，协议端无法伪造。
+- 通用方法论: **找协议端路线先看目标页有没有 jsBridge/jsBridge.bind**——有就说明该功能依赖 App 原生能力（定位/指纹/拍照），web 协议端注定走不通，别浪费时间穷举参数（本次穷举 8 种组合全 LCR007 才认清）。
+- 调研技巧: GitHub 搜中文项目名 + 用 api.github.com/repos/{repo}/issues?state=all 直接拉 issues（无需登录），老项目的 issues 区往往有"接口失效"的最新讨论——**issue 区比代码更能反映协议的时效状态**（代码可能是 2023 年的，issue 里有 2024-2025 的失败报告）。
