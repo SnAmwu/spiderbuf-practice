@@ -885,3 +885,8 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - 之前判断"二维码需微信 openid 会话"是错的——那是**给人扫的页面链路**（widget/sign/e → wx.chaoxing.com）。真实协议: 教师端 `refreshQRCode?activeId` 读出 `{signCode, enc}` → 学生 `GET /pptSign/stuSignajax?enc={enc}&name&activeId&uid&location={JSON}&latitude=-1&longitude=-1&fid&appType=15` 直接 success。**enc 就是全部凭证**，无设备指纹无微信会话。
 - 通用教训: **逆向签到/提交类功能时，先试"老版扁平接口"（pptSign/stuSignajax 这类无页面依赖的 ajax 端点）再分析新版页面链路**——超星新前端页面是给人用的，底下老接口往往还活着且校验更松。判别法: 抓包时同时看"页面 JS 发的请求"和"社区项目的老接口"，两边对照，页面链路复杂≠协议必须走页面。
 - 同理修正位置签到判断: 位置卡死在 deviceCode 是真的，但二维码的"渠道绑定"判断是误判——被页面链路误导了。
+
+### 位置签到"网上能绕"核查定案（2026-12-19 第二轮）
+- **GitHub 30+ 项目核查结论：开源方案全部失效**。最新开源项目 xuexitong（2026-11）的位置签到代码与手写复刻完全一致（preSign→analysis→analysis2→stuSignajax、BD-09、抖动），实测同样 LCR007。仍在维护的位置签到可用项目（Superstar-checkin）是**闭源 Android App**——可用性来自真 App 的设备指纹层，不是协议突破。
+- **核查方法论（比搜代码更重要）**：①看仓库 issues 区的时间线（cxOrz #222 2024-11 失败 → vibe-GIF 2026-09 LCR007），失败报告比 README 诚实；②对照"声称可用"的项目是否真开源（Superstar-checkin 仓库只有 CHANGELOG 没源码，App 可用≠协议可用）；③用对方的代码原样跑一遍是最快的验伪方式。
+- 留下的有用细节：位置坐标是 BD-09 百度系；`ifTiJiao=1` 不带只回距离不落库；失败回执「距离签到位置 N 米」可反向校正坐标；多人提交同一坐标会被事后抽查（教师端红屏公示虚拟定位）→ 提交坐标要抖动。
