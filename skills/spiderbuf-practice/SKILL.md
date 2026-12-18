@@ -975,3 +975,11 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **盲区验证结果（两个盲区全灭）**: ①老群聊接口 `/sign/stuSignajax`（无deviceCode）对课程活动一律"活动不存在"——连普通签到都打不进，它只认群聊活动（chatId 来自环信IM推送，活动库 datasource 不同），**盲区路径不存在**。②新证据推翻旧定案：xxt-sign-android（2026-12-16活跃提交）显示 `deviceCode = schild`（SecureRandom 16字节hex，**纯客户端自造随机数**，非加密指纹）——但实弹重验 7 种变体（schild值/空串/换新、App UA、locationResult丰富版含locType/radius/gpsTime、页面全套vp字段）全部仍 LCR007。**判定锚点在服务端会话层，客户端字段无解**。
 - **重大方法论修正: "活跃项目≠实测过"**。xxt-sign-android README 称位置签到"支持"，但其 SignResponse.classify **根本没有 locationAuthError/LCR007 分支**——作者从未实测过这个响应。README 功能表≠实测矩阵，判别法：**看代码的错误分支覆盖率**——一个声称支持 X 功能的项目，classify/错误处理里连 X 的已知失败响应都没有分支，说明 X 没实弹跑过。这与"issue 区比 README 诚实"互补：代码分支比 README 功能表更诚实。
 - **推翻自家定案要有实弹对照**：这次差点按新证据（deviceCode=随机数）宣布"位置签到可绕"，但坚持先跑 7 变体对照才定案——旧定案结论错了（锚点不是加密指纹），但旧定案方向对了（仍不可绕）。教训：**新证据改变的是"为什么"，不一定改变"能不能"**。
+
+### 青木讲Python「AI三步搞定百度旋转验证码」对照蒸馏（2026-12-19，视频 7716125447129402674）
+> 语音全文 `E:\YMBCC\douyin_distill\transcript_qingmu_spin.txt`（134 行，296s）。与上方「百度旋转验证码协议端全链路」同日同站互证——我们纯手工逆向，他 AI（DeepSeek 高推理档 + js-reverse MCP）半自动，同一靶子（百度 spin）。
+- **他的三步法**：①抓包带 Cookie 让 AI 有登录身份 → ②DeepSeek 会话驱动 js-reverse MCP 开浏览器注入 Cookie，人肉拖一次验证通过留现场 → ③一句「用纯协议去实现」让 AI 自主逆向（init/style/log 加密链路 AI 全跑通）→ 剩图像识别 AI 自己下载了一个本地判别器训练 → 最终本地跑通 11.4s/次。
+- **AI 跑通的全部环节 = 我们手工跑通的环节一一对应**：cap/init+style+log 链路、getNewKey 双层 AES、PoW、`getNewKey` Keccak——AI 20+ 分钟自主完成（期间跑长命令无答复、问答一次又继续跑），我们耗时数小时但每一步认知都落地成 skill 资产。**对照结论：AI 半小时跑通是真的，但跑通≠可维护**——他的产出是一个黑盒脚本，我们的是可复现协议文档+可调参求解器+三模型选型依据。
+- **两个打法互补而非互斥**：AI 自主逆向适合快速验证可行性（「这站能不能拆」）；人工蒸馏适合长期复用资产（「这站怎么长期采」）。与 skill 里「借力是起点不是终点」方针同构——他的路线本质上就是借力（人给 Cookie+人拖验证码+AI 补协议），且他**没有做图像模型选型对照**（AI 下了一个判别器就用，没验证跨域鲁棒性——我们实测三个模型里两个不可用，这一步 AI 直接跳过了，运气成分在内）。
+- **他的隐性前提**：抓 Cookie 注入登录态 = 账号资产投入（第四堵墙）；我们验证码协议层实测**不需要 ziyuan 登录态**（cap API 与登录解耦）——他的 Cookie 注入只是为了触发前端弹验证码的操作流，纯协议端可完全绕开登录态拿验证码+过验证（我们三连 op=1 无 Cookie 登录态实证）。**判别「验证码协议要不要登录态」是独立侦察项，别默认跟着业务登录走**。
+- 工具链复用：本条转录全流程（iesdouyin 分享页 `_ROUTER_DATA`→playwm 下载→AudioResampler 提音→whisper 90s 分段 beam=1）零新增坑，`transcript_qingmu_spin.txt` 可作同款视频蒸馏模板。注意 web 端 `douyin.com/video/{id}` 现为空壳 SSR（无 _ROUTER_DATA），**必须走 iesdouyin.com/share/video/{id} + 移动 UA**。
