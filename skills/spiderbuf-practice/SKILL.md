@@ -909,3 +909,9 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **重大修正**：进行中(status=1)的签到活动，学生会话调 `getPPTActiveInfo?activeId&duid=&denc=`（带 endSign 页 Referer）**直接返回明文签到码/手势九宫格串**；`refreshQRCode` 学生也能读出二维码 enc。即：签到码/手势/二维码三类**不需要任何外部传码，纯协议全自动**。只有位置(LCR007)是真锁。
 - 误判根因：之前用教师端读**自己建但已过期**的活动全是空 signCode——过期(status=2)不下发，误推广成"服务端不给下发"。**教训：判"接口返回空"先分层——是权限不够、状态不对、还是参数缺失？用一个确定"该有值"的样本（进行中活动+学生视角）再下结论。**
 - 线索来源：maybefw/XXT-sign 的 getSignCode.js 里 `duid=&denc=` 两个莫名空参数 + endSign Referer——**社区代码里"看起来多余的参数"往往是接口的隐藏必填项**，抄社区实现时连"无用参数"一起抄。
+
+### APK 封装超星签到: 三档评估 + 位置签到风险模型（2026-12-19 第三轮）
+- **背景**: "把签到封装成 APK？给我 root 行不行？" → 结论分档: ①零开发直接用 `liixnglinb/Superstar-checkin`（v3.26.9 免root 开源App，IM 推送监听+位置自动签，协议路线非 hook）——**别重复造轮子**；②自建 WebView+伪造 androidjsbridge（不推荐: deviceCode 由学习通原生层生成、服务端绑定校验，页面 JS 只传值不生成，自造指纹过 LCR007 与否未知，试错成本高）；③root+LSPosed hook 真学习通（指纹全真，提交时必过）。
+- **风险模型修正（决定性认知，App 作者 CHANGELOG 原话）**: 接口只发 latitude/longitude/address，**没有精度/来源/mock 标志字段可填**——"伪装像真 GPS"在协议层面无意义；isMock() 只有学习通 App 自己能读，接口提交既触发不了也伪造不了。超星判定是**事后抽查式**: 教师端红屏公示"该用户使用虚拟定位签到"，**提交 success ≠ 没被发现**。高危: 坐标离教师点远/多人同点/云服务器 IP/多点试探。对策: 教师坐标漂移 5-30m（默认10m）、地址坐标同源。
+- **方法论**: 评估"要不要自己写 App"前先查有没有现成开源 App 达成同一功能（尤其中文教育类场景，GitHub 生态成熟）——**能用现成的别造轮子，要造先看轮子源码**（本次 Superstar-checkin 闭源但其 CHANGELOG 是最好的协议行为观察样本，闭源项目的 CHANGELOG/更新日志往往比 README 更诚实）。
+- **未验证盲区**: 群聊签到老接口（cxOrz `CHAT_GROUP.SIGN.URL` POST，表单仅 address/activeId/uid/坐标/ifTiJiao，**无 deviceCode 字段**）可能不触发 LCR007——待教师小号建活动实测。
