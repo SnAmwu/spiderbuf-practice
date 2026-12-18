@@ -588,7 +588,9 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - 收尾顺序：`resume_execution`→`remove_breakpoints(clear_all=true)`→`-Action Stop -LeaseToken`。
 - 与普通 Web 差异：不是浏览器（window.fetch/XHR hook 逻辑不适用）、DevTools 与 MCP 互斥、浏览器系 MCP 不能接管 WMPF target。
 - **WMPF 版本支持上限（2026-12-16 实测）**：frida hook 偏移表逐版本硬编码（frida/config/win32/addresses.{ver}.json），最高 25558；本机 RadiumWMPF 26318 超表 → `error in find wmpf version`。版本探测还依赖 WeChatAppEx 进程 path 含版本数字（新微信直接从 `RadiumWMPF\WeChatAppEx.exe` 启动则探测也炸）。对策：降级微信/等社区偏移表/纯协议端绕开。
-- **小程序包缓存地图（新 xwechat）**：`%AppData%\Roaming\Tencent\xwechat\radium\users\<uid>\applet\` = publicLib（公共库 wxapkg）/local（每 appid 运行数据）/codecache——**只有打开过的小程序才有包**；未打开过的小程序逆向只能靠协议端情报（GitHub code search）或先让用户打开一次。
+- **小程序包缓存地图（新 xwechat）**：`%AppData%\Roaming\Tencent\xwechat\radium\users\<uid>\applet\` = publicLib（公共库 wxapkg）/local（每 appid 运行数据）/codecache——**只有打开过的小程序才有包**；未打开过的小程序逆向只能靠协议端情报（GitHub code search）或先让用户打开一次。包在 `packages/<appid>/<版本号>/__APP__.wxapkg`（插件为 `wx.../__PLUGINCODE__.wxapkg`）。
+- **【定案 2026-12-18】V1MMWX 解密密钥=小程序 AppID，不是用户 wxid**：PC 微信（含 4.x xwechat）加密 wxapkg 的算法（unveilr 实锤）：①PBKDF2(**appid**, 'saltiest', 1000, 32B, SHA1) → AES-256-CBC，iv=`the iv: 16 bytes`，NoPadding，解 buf[6:0x406]（1024B 头）②尾部 buf[0x406:] 逐字节 XOR appid 倒数第2字符的 charCode ③拼接 head[:0x3FF]+尾。**判别标准：解密结果首字节 0xBE + offset13 0xED**。坑：老教程（BlackTrace pc_wxapkg_decrypt 一系）说密钥由**用户 wxid** 派生——那是旧版微信；拿 wxid 派生必失败（bad decrypt）。unveilr 原版（AnkioTomas/unveilr，npm 已下架，GitHub master zip 可下）自带全流程。**微信 4.x wxapkg 头是 14 字节**（`0xBE + unknown4 + indexLen4 + bodyLen4 + 0xED`，老格式 10 字节无 unknown），解包器按新头解析。本项目可复用脚本：`E:\YMBCC\watermeter_reverse\decrypt2.js + unpack.js`（node 零依赖）。
+- **BLE 类小程序套路（水控器实弹 2026-12-18）**：控制指令不走服务器走 BLE 直连——特征：源码里 `writeBLECharacteristicValue`/`FEFE`+hex 帧/`createBLEConnection`。打法定序：①grep `lanya\w*\|writeBLE` 提指令帧（App→设备 hex 帧）与响应分发 switch（设备→App `FDFD` 帧按 dType 字节分发）②Service UUID 常硬编码（本案 `0000F1F0`）③服务器只做账务/预约/日志（`openId+token` 换取走 wx.login code，**脱离微信环境的 APK/脚本拿不到新 token，只能配置式注入旧 token**，过期码 505）。实例锚点：校园水控 `wxb8adf283236754b5`，服务器 cgdzchat.com，协议文档 `E:\YMBCC\watermeter_reverse\PROTOCOL.md`。
 - **小程序站协议端四步打法（瑞幸/蜜雪双验证）**：①DoH 扫域名族（含官网 JS 挖 base/头）→ ②GitHub code search 特征串（密钥常量/接口路径）多项目交叉 → ③网关指纹判别（统一"非法请求"=签名网关活；"路径不存在"=签名已过）→ ④游客态直打+响应解密。三无（无包+无 hook+无情报）才转微信环境。
 
 
@@ -789,3 +791,10 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - 凭据/资产锚点：`E:\YMBCC\recon\lzzy\`（zfjw_query.py 五类查询 / magzhsz_collect*.py 学工采集 / zfjw_render.py+magzhsz_render*.py Jinja2 渲染 + Playwright 375px×2x 截图）。
 - 手机端截图三坑：①`position:fixed/sticky` 元素在 full_page 截图里错位到视口处叠内容——改普通文档流；②Playwright 无系统级 chromium 时用 `%LOCALAPPDATA%\ms-playwright\chromium-1248\chrome-win64\chrome.exe`（spider-tools 已装）；③GBK console 打 emoji 先 `sys.stdout.reconfigure(encoding='utf-8')`。
 - requests CookieConflictError：CAS 链会种多个同名 JSESSIONID（不同 domain）——`s.cookies.get('JSESSIONID')` 会炸，用 `{c.name: c.value for c in s.cookies}` 或按 domain 过滤。
+
+### pzds 补遗 3（2026-12-18 04:50）：纯净延迟口径/批次翻面/排序参数溯源
+- **"启动后才上架"纯净口径**：测捕获延迟必须只算 `onStandTime > 监控启动时刻` 的商品——随机池下"首见"大量混着存量老品（污染案例：老品首见 age 27 万秒被当成"最慢 49 分钟"）。修正后 20 件真实新品：最快 79s / 中位 251s / 最慢 1296s。**先问"样本纯吗"再报分布。**
+- **批次翻面模式**：新品不是逐件流入池子而是每 4-8 分钟整批放出（同刻可见 N 件、上架时间散布批前 0-8 分钟）。延迟分布形态 = 批次间隔 × 上架时刻在批内位置。判定法：记录每件"首见时刻"，同刻聚类即批次。
+- **排序参数溯源法**：UI 文案 ≠ 底层参数——站方界面「发布时间」排序实际是 `sort:onStandTime`（上架时间），另一字段 createTime（卖家填单）更早但不进排序。方法：bundle 里 grep UI 文案 → 找 sortOptions 定义 → 对齐自己请求参数，别猜。
+- **时间字段不会先于数据到达**：createTime/onStandTime 都存在商品数据里，数据被池子延迟则时间同迟——"用更早的时间字段提前发现"是逻辑幻觉，时间只能做事后度量。
+- **登录态时间优势验证**：登录 vs 匿名同刻对比列表池（同 URL 同 UA），两边最新商品完全同步 = 登录无时间优势。放行 POST 不带 Sign 头必 460（挑战页 form 残留标签同理，勿误判为事故）。
