@@ -219,10 +219,19 @@ spiderbuf-practice/
 - **赛道判断**：接单市场 APP/安卓逆向单价 > Web；Web 高薪岗集中风控行业。学习优先级：安卓逆向 > Web 复杂风控 > 简单 Web 采集。
 - **与本机 viagogo 实战互证**：视频"门票站 + DataDome + Cookie 种子 + 换节点一次过"与 viagogo 完全同构——本机 curl_cffi 直过 = DataDome TLS 层松动窗口；"换指纹浏览器+换节点+清站点数据"是黑标后标准解。
 
+### 青木京东视频二连蒸馏（2026-12-19，视频 7717981432622140706「你以为AI逆向丢给AI就能解决」；与本机京东 SSR 实战同日互证）
+> 语音全文 `E:\YMBCC\douyin_distill\transcript_qingmu_jd.txt`（90 行）。该视频与上方 403 视频（7718720559021919538）同一作者同一主题系，两条合看=完整方法论。
+- **他的打法**：AI（MCP 开浏览器）逆向京东 **h5st 签名 API**（搜索+详情走 api.m.jd.com）→ 跑 7 分钟"直接交付"（跑不出来）。根因：**登录态采集路线**下 AI 不控频率/不管账号风控，盲试把账号打掉——掉号后重登触发人脸/银行卡认证，再掉即封号（2 天/8 天/半月/永久四档，视频有封号截图）。
+- **第四堵墙：账号资产墙**（三道墙之外新增）：AI 无法自主处置的还有**账号余额**——登录态路线下每次失败重试都在烧账号，账号是不可再生资产；**无账号路线下同样的盲试最多触发频控降级（可恢复）**。这决定了选路顺序：能零账号就绝不带登录态。
+- **他的归因错误（最值钱的对照点，151.5s）**："浏览器能拿到数据，但只要纯协议就直接拿不到数据"——**错。不是纯协议拿不到，是他选的 h5st API 通道需要签名+账号**。同日我机实证：`item.m.jd.com/product/{sku}.html` SSR 通道零签名零账号纯协议直出全字段（见"京东商品页纯协议实战"章）。**"纯协议不行"必须限定到"哪条通道不行"，通道选型错误会被误判成协议端不可行**——与 pxb7"TLS 指纹假设被推翻"同型。
+- **对照结论表**：同一目标站，通道选型决定风险量级——API 签名路线（他的选）=账号+签名双墙，失败烧账号；SSR 旁路路线（我的选）=只有频控墙，失败冷却 15s。**先穷举旁路（移动端域名/SSR/无登录接口）再考虑签名路线**，与"先弱试再逆向"纪律互证。
+- **AI 立项的正确用法（他 122-131s 结论，与我方判断一致）**：简单项目 AI 直出可行；复杂项目 AI 会盲试烧资源，必须人有经验先定通道再让 AI 执行——"人的价值=打断+给关键事实"的通道层扩展。
+
 ### 本机视频转文字工具链（2026-12-17 打通验证）
 - **链路**：curl_cffi 下载抖音视频（分享页 `_ROUTER_DATA` 拿 play_addr → `aweme.snssdk.com/aweme/v1/playwm/?video_id=...` 直下 mp4，移动 UA）→ imageio-ffmpeg 提音频（系统无 ffmpeg 时用它绑定的 exe）→ faster-whisper small int8 CPU 转录。
 - **模型下载**：huggingface 直连被墙 → `HF_ENDPOINT=https://hf-mirror.com` 也可能卡（huggingface_hub 内部超时）→ **手动 curl_cffi 下载 5 个文件到本地目录**（model.bin 483MB + config.json + tokenizer.json + vocabulary.txt）→ `WhisperModel(本地路径)`。文件清单用 `https://hf-mirror.com/api/models/<repo>` 查（注意是 vocabulary.txt 不是 vocabulary.json，后者 404 但 hub 会静默写空文件）。curl_cffi 的 Response **不支持 with 上下文**，stream 下载要手动 close。
 - **两个致命坑**：①faster-whisper 1.2.1 与 PyAV 19 不兼容（`decode_audio` 传 `metadata_errors` 参数报 TypeError）→ 升级 av 无用，**绕过法：手动 av 解码 wav → numpy float32 → `model.transcribe(audio_np)`**。②**beam_size=5 会让长音频卡死**（440s 只出 1 段幻觉文本），VAD 也可能误杀 → **解法：90s 分段 + beam_size=1（贪心）+ vad_filter=False + condition_on_previous_text=False**，实测 440s 出 223 行正常文本。
+- **音频静音/时长翻倍双坑（2026-12-19 补充）**：①**手写 wave 链路产出全静音**（rms=0）——直接 `frame.to_ndarray()` 后手动重采样在 PyAV 19 上不可靠；**正解=AudioResampler(format='s16', layout='mono', rate=16000).resample(frame) 逐帧提取**。②**stereo 布局拼接轴错误→时长翻倍**（176.5s→353s）：chunk shape 不齐时 `np.concatenate(chunks, axis=-1)` 会把声道错当时间轴；且 shape(1,N)/(1,M) 不齐直接 concat 报错——mono 布局+逐帧 append `buf.append(arr.mean(axis=0) if arr.ndim==2 else arr)` 再 concat。③**float32 归一化别忘**：s16 范围数组（max 32768）直接喂 whisper 静默 0 行——必须 `/32768.0`。验收三件：dur≈元数据 duration/1000、rms>0.05、whisper 首段非幻觉文本。
 - 全套脚本锚点：`E:\YMBCC\douyin_distill\`（download_model.py / transcribe_full.py / transcript.txt）。
 
 ## 失败教训
