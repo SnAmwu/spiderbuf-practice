@@ -860,3 +860,9 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **建签到**（教师）: `POST mobilelearn/v2/apis/sign/saveOrBegin?courseId&classId&otherId&timeLong...` body `title&signCode` → data=activeId。**网页端入口在 fanyav3/tch SPA「教学活动」iframe 里的 `page/active/activeList`**——不是 stuActiveList，不是 vtemplates（500 死路）。otherId: 0普通/2二维码/3手势/4位置/5签到码；otherId=1 无效。**签到必须建到学生所在班**，建到教师默认班学生端报"非本班学生"。
 - **盲签穿透结论：5 类全灭**。普通=需学生身份但无风控时零验证（协议端可签真老师的普通签到）；手势/签到码=空参数计错，**5 次锁 1 小时**（枚举不可行）；**位置/二维码=服务端按端特征硬拒"不支持PC端签到"**（无提交资格，连验证都不给）。防爆破计数在服务端按活动计，换会话不清零。
 - 通用教训: ①SPA 找功能入口，**让用户发一张真实页面截图（含地址栏）是最便宜的探测方式**，比盲猜 URL 快 10 倍——本次盲猜 20+ 路径全 500，用户一张截图直接终结；②mobilelearn 对不存在路径一律 500 非 404，状态码探活失效，只能靠内容判别；③"活动"在课程班与教师默认班是隔离的，跨班操作先验成员身份。
+
+### 超星签到二轮: 凭证流+端判定真相（2026-12-19 实测）
+- **建签到格式坑**: saveOrBegin 必须 UI 同款**全 body**（form-urlencoded 所有参数进 body、URL 无 query、`timerCron=0,0,...&dateCron=08,00` 也要带）——URL query 版服务端不存 signCode。通用教训：**复刻写接口时把 UI 抓包的 body 逐字段复刻，不要"挑重要的"拼 URL**。
+- **凭证流全通**: 教师随时读当前码 `refreshQRCode?activeId&time`→{signCode,enc}（签到码=4-8位数字、手势=九宫格序号串无逗号如 `159`）；学生 `signIn?activeId&signCode` 即签。**重新保存活动会清零防爆破计数**（5次锁1h 的解法）。
+- **端判定真相（位置/二维码拒 PC 的根因）**: 不在 UA/参数——在**会话渠道绑定**。二维码链路必须 wx.chaoxing.com 微信 openid 会话（mobilelearn 域的 /widget/weixin/* 已下线返 tengine 500，wx 域无 openid 404）；位置签到 GPS 由学习通 App 原生采集提交。**伪装 UA/加坐标/appType 全部无效（已穷举实测）**——判定"能不能伪装端"先看服务端拿什么识别会话渠道，session 里绑死的渠道标记是伪装不了的。
+- 万能探测技巧: 落地页按 UA 出不同页面时（PC 1313B 提示页 vs 手机 16591B 功能页），**手机版页面的 JS 里藏着真实提交链**——先拿手机 UA 拉 HTML 存盘再分析，比盲试接口快。
