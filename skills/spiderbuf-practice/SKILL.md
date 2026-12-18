@@ -600,6 +600,26 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - **HttpOnly cookie 读取**：jsdom 页面 document.cookie 拿不到；CDP `Network.getAllCookies` 全量拿（含 sso HttpOnly + api.pzds.com acw_tc）。
 - **最终交付**：`pzds/pzds_realtime.py`（SSR 通道 1s 轮询 diff 报警）+ `waf/parse_nuxt.js`（__NUXT__ 解析器）+ `attach_login.py`（12h 登录桥，短信验证码人工输入一次）。业务 token 12h 失效后重跑 attach 即可。
 
+## 网易易盾拼图验证码协议端全链实战（2026-12-19 打通，dun.163.com/trial/jigsaw 实测 result:true）
+> 触发场景：页面出现 `.yidun--jigsaw` 拼图 + JSONP 请求 `c.dun.163.com/api/v3/get`→`/check`（data 参数含 d/m/p/f/ext 五字段密文）。资产 `E:\YMBCC\yidun_reverse\`（yidun_proto.py 全链 + core_optimi.js 混淆源 + get_req_v7.json 种子样本）。
+### 算法层（core-optimi.m25b40.v2.28.5.min.js 逆向，运行时断点 oracle 对拍 MATCH）
+- **加密栈三层**：①`xorEncode(key, plain)`=b64_3a(xors(stb(plain), stb(key)))——轨迹/字段内层 ②`aes(msg)`=[rand4]+64B 块链（pre变换→xors(key)→shifts(cur)→xors(cur)→SBOX双层）+crc32hex(8B)+4B 长度——d/p/f/ext 外层 ③两套自定义 base64 字母表：aes 输出用 `MB.Cf..y`+pad'7'，xorEncode 用 `i/x/1..y`+pad'3'——**同站两套表并存是最大坑**（解密时表用错=乱码且长度对不上）。
+- **常量运行时提取法**：`__SBOX__/__SEED_KEY__/预变换串(037606da0296055c)/两套字母表` 全部闭包内无全局导出——**在 `return _0x2a136f(_0x7fbfd6)`（aes 返回处）下断点，reload 页面自然命中**，`evaluate_on_paused` 直接读闭包变量。静态还原死路（webpack 闭包+SBOX 模块不在源码字面量里）。
+- **oracle 对拍关键**：断点暂停帧里把 (msg, rand4, 输出) 三元组挂到 DOM（`textarea#dump`）——**CDP evaluate_on_paused 与 evaluate_script 是两个隔离 world，window 不互通，DOM 才是跨世界桥**。Python 复刻后用同 rand4 重放密文逐字节对拍，16/16 字节级 MATCH 才算复刻成功。
+- **toByte 语义**：JS `toByte(x)` 递归归到 [-128,127]——Python 写成 `x &= 0xff` 会错符号；正确 `x=(x+128)&0xff; return x-128`。位运算后必须过它，否则 1 字节差 256 的幽灵 bug（15/16 字节对、1 字节符号翻转=此坑）。
+- **check data 五字段（type=2 jigsaw, onMouseUp@7104 行）**：`d=aes(":".join(xorEncode(token,"x,y,dt,2")))`（轨迹采样 50）、`m=""`、`p=aes(xorEncode(token, str((drag终点+20)/width*100)))`、`f=aes(xorEncode(token, ",".join(轨迹点flat)))`、`ext=aes(xorEncode(token, f"mouseDown数,轨迹段数"))`。**isTrusted 填 2（synthetic）也过**——易盾判位置+轨迹形态，不拒绝合成事件。
+### 坐标校准（浏览器地面真值，比猜偏移量可靠）
+- 拖动映射：`拼图 left = dragX + 20`（拼图初始 left=20px 非 0）。target_dragX = gap_x - 20；p 百分比 = (target+20)/320*100。校准法：页面内 dispatchEvent 拖到已知 dragX=100/200 读 `jigsaw.style.left`（120/220）即得线性映射。
+- **缺口识别**：front PNG 的 alpha>128 轮廓作 mask → `Canny(mask,50,150)` 边缘环 vs `Canny(bg,100,200)` 边缘 → `TM_CCORR_NORMED` → maxLoc.x **再 -6**（成功轮校准 186→真值 180）。直接用拼图原图做模板匹配会匹配到拼图自身残影（maxVal<0.53 不可信）——**必须用边缘环**。
+### 协议链与种子
+- 链路：`getconf`(取 dt) → `get`(取图+token) → 缺口识别 → 构造轨迹 → `check`。**get 的种子参数（dt/irToken/fp）一次性**——同参数二次重放即 `param check error`。dt 存 localStorage `ujg3ps2znyw`；irToken 由 ir-sdk（POST ir-sdk.dun.163.com/v4/j/up，body 含 2.9KB 加密设备指纹 d）签发。
+- **全通形态（实测 2026-12-19）**：浏览器播种（点刷新触发新 get 请求导出参数）→ curl_cffi 同参数重放 get（得新 token/图）→ 纯 Python 构造 20 段匀步进轨迹（x 匀递增/y=0/dt≈46ms/isTrusted=2）→ 五字段加密 → check 返回 `result:true + validate 非空`。种子一次性=每次验证需浏览器重新播种（成本 10s/轮）。
+- **协议端剩余天花板**：ir-sdk 的 `d` 参数（2.9KB 混淆设备指纹，ir_sdk.js 214KB）未逆向——种子必须浏览器来。要 100% 零浏览器需再啃 ir-sdk（预计一天级工程）。
+- **轨迹最低要求实测**：20 段、匀步进、y=0、dt 恒定 46ms——"假到极致"也过。与阿里 V3（180 生成轨迹 AUC=1.000 完美可分）对比：**易盾轨迹判定松、位置判定准**；别把阿里轨迹仿真强度搬来浪费。
+### 与既有认知的对照修正
+- 青木 2026-09 视频说"补环境三坑（坐标换算/事件冒泡/502 内部判定）"——本战实弹确认坐标坑的本质就是 `left=dragX+20` 的 20px 差（他说"拼图块/滑块宽度差 20px"，量纲一致）；事件冒泡坑在纯协议端不存在（不跑 JS）。
+- 验收三条（服务端明确通过/两轮令牌相同/凭证非空）本战全部达成——该标准可作为所有验证码协议端交付的统一验收线。
+
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
 - nine 路线：Chinese-CLIP 伪标注起步（~1200 张原图/120 轮），提示图必须 question-repeat。
