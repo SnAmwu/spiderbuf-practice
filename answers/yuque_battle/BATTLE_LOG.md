@@ -275,3 +275,44 @@
 - 战果：**酷我/网易云 ✅ 实弹全链**（各下载真实 MP3）+ 酷狗算法层资产三件（infSign/设备注册/调用契约）+ 汽水定性
 - 元方法再度验证：①老接口侦察先行（酷我 30 分钟通关）②「浏览器原生请求同码」= 平台墙判别法（酷狗/网易两次复用）③常量现场提取（网易 emoji 码表）> 社区背常量
 - 平台风控分层图谱（2026-12 实测）：酷我（老通道免签）< 网易（游客老接口可用）< 酷狗（SSA 人机验证）< QQ音乐（双向加密+闭包化）< 汽水（字节三头 native）
+
+# 四轮循环：酷狗 SSA 验证链 + KG-RC 归因（2026-12-18）
+
+## 站B' 酷狗 SSA 链 ⚠️→✅算法层 100%（协议端五环全通，业务墙=登录态）
+- **线索起点**：playbyAudio.js 里 `checkBrush(SSA-CODE,SSA-HMID)` → antiBrush → verify.min.js 完整验证 SDK
+- **KG-RC 归因反转**：三前端 JS 零出现 KG-RC/KG-THash → 它们是 **App 客户端头**（CORS allow-headers 仅是网关允许列表）；web 端等价物=SSA 链——**方向修正避免了整个 KG-RC native 逆向的空转**
+- **五环全通**：get_verify_info（sessionid/v_type=19 到手）→ v_type 分支表 → credibleSlide（可信滑块=无验证码假 UI）→ verify_user_info 加密（RSA-NoPadding B1B1EC76 + 魔改AES-CBC-Hex）→ 服务端解开进入业务判定
+- **最终墙**：v_type=19 + userid=0 → 固定拒绝（官方设计=gotoVerifyLogin）；「无滑块自动过」只给已登录可信用户；登录需短信验证码
+- **浏览器协处理器实战化**：CSP 挡静态注入 → `evaluate_script mainWorld=true`（CDP）在酷狗页面挂载整套 verify SDK → `window.AES/RSA` 现场生成 pk/params，协议端只做 HTTP——魔改 AES 不必硬啃
+
+## 新沉淀判别法（并入 skill）
+1. CORS allow-headers ≠ 前端生成头——先 grep 前端 JS 验证存在性再决定逆向方向
+2. 错误文案区分解密层/业务层：「参数错误」=格式没解开，「验证失败」=格式通过业务拒绝
+3. CDP mainWorld eval 绕页面 CSP 挂载任意全局
+4. 浏览器协处理器：魔改加密的最低成本打法
+
+# 五轮收口：酷狗 ⚠️→✅ 全链通关（2026-12-18）
+
+- 用户在受控 Chrome 登录酷狗 → mainWorld 注入 getBaseInfo.min.js（页面原版已删，CDP 注本地副本）摘 token+userid → 协议端 infSign 带登录态打 songinfo → **err_code=0 + play_url**
+- 实弹三首全通：原卡点曲 6.19MB / **VIP 歌晴天 4.22MB（登录权限生效）** / 免费歌 1.22MB
+- 关键认知：**登录态下 30020/SSA 链根本不触发**——那条防线只针对游客/可疑请求；SSA 逆向的价值=确认"墙的形状"并验证绕不过（v_type=19 游客固定拒），真正钥匙是账号
+- 固化 [kugou_client.py](../music_battle/kugou_client.py)：搜索→songinfo→下载三合一，token 失效重摘即可
+- 平台风控终图谱：酷我（免签老通道）< 网易（游客老接口）< **酷狗（登录墙，登录即通）** < QQ音乐（双向加密+闭包化）< 汽水（字节三头 native）
+
+# 六轮：QQ音乐 双向加密 ⚠️→✅ 通关（2026-12-18，CDP 协处理器打法）
+
+- **算法宿主确认**：现网为 TME WebSec SDK（`__TmeWebSec_sign/seccgi`，vendor 取完即删，全局零残留）——旧文档 window._P 时代彻底终结，纯算法复刻成本超阈
+- **CDP 协处理器四件套打通**：①mainWorld hook JSON.parse（解密出口）+XHR.send（密文入口）②UI 触发搜索（软导航不清 hook）③登录态（用户扫码 uin=3037404061）④**Performance API 直读播放直链**（免疫 hook 重置）
+- **实弹**：搜索明文（林俊杰 10 首/邓紫棋）可重复提取；播放链路切歌触发 vkey → `ws6.stream.qqmusic.qq.com/...vkey=...` 协议端下载 938KB MP3（ID3/帧头验证）
+- **权限矩阵**（普通账号）：VIP 歌=60s 试听片段（与酷狗普通账号完全同构）；搜索/列表/歌词全量明文
+- 教训两条：①CDP evaluate 默认 isolated world，hook 页面 prototype 必须 mainWorld=true；②播放动作硬导航到 /player 必重置 hook——装 hook 要在新页 domcontentloaded 后、动作前
+- 详情见 answers/qqmusic_battle/qqmusic_result.md
+
+## 全战役终局（六轮）
+| 平台 | 状态 | 墙性质 |
+|---|---|---|
+| 酷我 | ✅ 全链免签 | — |
+| 网易云 | ✅ 免费歌全链（weapi 复刻+游客收紧） | 登录墙=数据层 |
+| 酷狗 | ✅ 登录态全链（infSign+设备注册+SSA 链复刻） | VIP=数据层不可绕 |
+| **QQ音乐** | **✅ CDP 协处理器全链（双向加密绕过）** | VIP=数据层不可绕 |
+| 汽水 | ❌ 需真机 | 字节三头=native |
