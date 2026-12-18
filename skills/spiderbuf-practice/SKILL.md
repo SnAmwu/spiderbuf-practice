@@ -124,6 +124,12 @@ spiderbuf-practice/
 - **算法层 vs 业务层归因分离**（本轮最大收获）：**200 合法业务响应=算法层通关铁证**。判别矩阵：406=签名拒（算法层未过）/ 404 "Unsupported path"=签名已过路径旧 / 200+2483「请先登录」=算法全过登录墙 / 200 空模板=设备指纹过滤（真浏览器同现象即非算法问题）/ -101 无登录信息=登录墙（HTTP 层已过）。
 - **纯 Python a_bogus**（Big-fat-dog 某音ab醇酸）：gmssl SM3+魔改 RC4（s_box 初始化 `255-i`）+双 SBOX 表，无 VM 无补环境，比 VM 法轻一个数量级。坑：url_params 过长会 `middle_95[idx]` IndexError。
 - **京东 h5st 5.3 三件**：ParamsSign（js_code 447KB）+envproxy+`_$sdnmd(u)` 入口（u.body=SHA256(params)）；api.m.jd.com 403 空 body=eid 设备指纹+JD cookie 校验（同 C14/C15 档案）。
+- **【2026-12-19 实弹终局：h5st 算法层通关实锤+网关层天花板】青木视频挑战战（零账号约束下打他的项目）**：资产 `E:\YMBCC\jd_h5st\`（jd_h5st_community 克隆+签名器可跑）。
+  1. **算法层已通关**：GitHub 考古 dengbaikun/jdh5st（⭐62，2026-12 活跃）——js_security_v3_0.1.8.js（与 PC 壳现役同版本）+Node 补环境签名器。`preferMock:true` 纯 Node eval 路线即可出签：h5st 5.3 格式 `时间戳;random;fb5df;tk06...;md5;5.3;ms` + _stk/_ste，**依赖仅 node+xhr2+crypto-js，不需要 Chrome**。Chrome 真签路线（puppeteer-core+真 Chrome）也跑通作为对照。
+  2. **网关层天花板实锤**：算法签出的 h5st 打 `pc_detailpage_wareBusiness`(appid=pc-item-soa) 稳定 **403 空 body + `x-api-code:1` + 下发 `X-Rp-Sdtoken`**——四级对照实验全灭：mock 签/Chrome 真签/种 12 个会话 cookie/补 uuid。**且**：无登录态访问 item.jd.com 被 patchright Chrome 重定向「京东-欢迎登录」登录页；item.m.jd.com headless Chrome 触发 JDR_shields 验证页（同 URL curl_cffi 却通——headless 特征被识别）。
+  3. **归因矩阵更新（接 124 行判别矩阵）**：api.m.jd.com 的 `x-api-code:1`+403 空 body = **网关权限层拒绝匿名会话**，不是签名错——signature 正确与否已无法用响应区分（签名对了也 403）。社区作者本人在 handle_risk_control 注释里自认 "Stop retrying, use official API"（他的成功案例金豆签到走 `pf.jd.com` 网关+thor 登录 cookie，非主网关）。
+  4. **两问判别法（api.m.jd.com 类主网关）**：打接口前先拆两个独立问题——①签名层：h5st 能不能造出来（社区考古大概率能）②**准入层：这个 functionId 认不认无登录会话**（pc-item-soa 族全不认，'no access'/403-x-api-code:1 同义）。签名成功≠数据到手，**准入层是零账号约束的硬天花板**，除非授权 API/官方开放平台。
+  5. 对照青木视频结论修正：他"纯协议拿不到数据"在他的项目定义下**反而是对的**（他要的就是 soa 主网关接口，准入层锁死登录态）——但结论表述仍是错的（不是协议不行，是这个接口族不行）。我此前的 SSR 旁路结论不变：要"商品详情数据"协议端可行（item.m.jd.com），要"wareBusiness 综合接口"协议端在零账号下不可行。**旁路能不能绕，取决于需求字段是否只在正门接口里**。
 - **React/Next.js 站点击法**：querySelectorAll 文本匹配失败时（React 事件不走 onclick），用 `dispatchEvent(new MouseEvent('click',{bubbles:true}))` 在 childElementCount===0 的文本节点向上 4 层父链逐层派发。
 - **拼多多 careers 现役协议**：pddglobalhr.com 域+`POST /api/careers/api/recruit/position/list` body `{"page":1,"pageSize":10,"t":null}` **无 anti**（旧 400023 风控已下线）+curl_cffi chrome124+`_nano_fp` cookie→200。真路由靠 Network 监听+DOM 交互导航（猜路由必 404）。
 - **过期情报要重测**：拼多多 7 个月前的 400023 已不存在——**别拿旧结论当现状，每个循环先重测再归因**。
