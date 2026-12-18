@@ -880,3 +880,8 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **网上老方案（GitHub 超星签到项目 2023-2024 全部）位置签到已死**: 接口 pptSign/stuSignajax 还在，但超星 2026 版加了 `locationAuthError_LCR007` —— preSign 定位页要求学习通 App 通过 jsBridge 回调定位 JSON、**设备指纹 flagInfo**、虚拟定位检测结果(mockData)，提交必须带 `locationResult+deviceCode`。字段全能手搓，唯独设备指纹是 App 原生签名，协议端无法伪造。
 - 通用方法论: **找协议端路线先看目标页有没有 jsBridge/jsBridge.bind**——有就说明该功能依赖 App 原生能力（定位/指纹/拍照），web 协议端注定走不通，别浪费时间穷举参数（本次穷举 8 种组合全 LCR007 才认清）。
 - 调研技巧: GitHub 搜中文项目名 + 用 api.github.com/repos/{repo}/issues?state=all 直接拉 issues（无需登录），老项目的 issues 区往往有"接口失效"的最新讨论——**issue 区比代码更能反映协议的时效状态**（代码可能是 2023 年的，issue 里有 2024-2025 的失败报告）。
+
+### 二维码签到翻案: 扫码页链路是死胡同, stuSignajax+enc 才是协议正道（2026-12-19）
+- 之前判断"二维码需微信 openid 会话"是错的——那是**给人扫的页面链路**（widget/sign/e → wx.chaoxing.com）。真实协议: 教师端 `refreshQRCode?activeId` 读出 `{signCode, enc}` → 学生 `GET /pptSign/stuSignajax?enc={enc}&name&activeId&uid&location={JSON}&latitude=-1&longitude=-1&fid&appType=15` 直接 success。**enc 就是全部凭证**，无设备指纹无微信会话。
+- 通用教训: **逆向签到/提交类功能时，先试"老版扁平接口"（pptSign/stuSignajax 这类无页面依赖的 ajax 端点）再分析新版页面链路**——超星新前端页面是给人用的，底下老接口往往还活着且校验更松。判别法: 抓包时同时看"页面 JS 发的请求"和"社区项目的老接口"，两边对照，页面链路复杂≠协议必须走页面。
+- 同理修正位置签到判断: 位置卡死在 deviceCode 是真的，但二维码的"渠道绑定"判断是误判——被页面链路误导了。
