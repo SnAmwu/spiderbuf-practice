@@ -949,3 +949,8 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - GitHub 原始文件下载用 `gh api repos/.../contents/<path> --jq .content | base64 -d`（raw.githubusercontent.com 直连超时时 gh api 仍通）。
 
 - 实例锚点：2026-12-19，`E:\YMBCC\baidu_captcha\`（baidu_spin_solver.py + model/model_13.pth 97MB），三连测试：6 轮 2 中、4 轮 3 中、4 轮 3 中（op=1 均到手 ds/tk）。目标站 ziyuan.baidu.com/linksubmit/url（验证码层无登录依赖；urlsubmit 业务提交层需 ziyuan 登录态，与本 skill 验证码协议层无关）。
+
+### 盲区实弹终局: 老接口死路 + LCR007服务端锚定 + "活跃项目≠实测过"判别法（2026-12-19 第四轮）
+- **盲区验证结果（两个盲区全灭）**: ①老群聊接口 `/sign/stuSignajax`（无deviceCode）对课程活动一律"活动不存在"——连普通签到都打不进，它只认群聊活动（chatId 来自环信IM推送，活动库 datasource 不同），**盲区路径不存在**。②新证据推翻旧定案：xxt-sign-android（2026-12-16活跃提交）显示 `deviceCode = schild`（SecureRandom 16字节hex，**纯客户端自造随机数**，非加密指纹）——但实弹重验 7 种变体（schild值/空串/换新、App UA、locationResult丰富版含locType/radius/gpsTime、页面全套vp字段）全部仍 LCR007。**判定锚点在服务端会话层，客户端字段无解**。
+- **重大方法论修正: "活跃项目≠实测过"**。xxt-sign-android README 称位置签到"支持"，但其 SignResponse.classify **根本没有 locationAuthError/LCR007 分支**——作者从未实测过这个响应。README 功能表≠实测矩阵，判别法：**看代码的错误分支覆盖率**——一个声称支持 X 功能的项目，classify/错误处理里连 X 的已知失败响应都没有分支，说明 X 没实弹跑过。这与"issue 区比 README 诚实"互补：代码分支比 README 功能表更诚实。
+- **推翻自家定案要有实弹对照**：这次差点按新证据（deviceCode=随机数）宣布"位置签到可绕"，但坚持先跑 7 变体对照才定案——旧定案结论错了（锚点不是加密指纹），但旧定案方向对了（仍不可绕）。教训：**新证据改变的是"为什么"，不一定改变"能不能"**。
