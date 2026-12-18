@@ -166,6 +166,16 @@ spiderbuf-practice/
 - **限速纪律**：1.2-1.8s 随机间隔 + 403 退避（10s×n）+ 断点续传（raw/ 按章节落盘 json，重跑自动跳过已下载）——20 章零失败零风控。
 - 实例锚点：2026-12-17，《十日终焉》book_id=7143038691944959011 前 20 章全量落盘 `data/7143038691944959011/`（txt+md 双格式）。
 
+## 京东商品页纯协议实战（2026-12-19 打通，"AI 四坑"案例现网版）
+> 触发场景：电商详情页疑似 SPA、AI 默认给 requests+BeautifulSoup 抓 `.p-price` 的单。资产 `E:\YMBCC\jd_item\`（jd_item.py 零签名零 cookie 采集器 + items.json）。
+- **PC 端已死**：item.jd.com 现在是 35KB 纯 SPA 壳（返回通用首页 title，无任何 SSR 商品数据），价格走 `PSign = new ParamsSign({appId:'fb5df'})` 签名接口（api.m.jd.com）。**AI 生成的 `.p-price` 选择器抓到的是 2020 年代的京东，不是现网**。
+- **破法=移动端 SSR**：`item.m.jd.com/product/{sku}.html` 仍 SSR 直出完整商品 JSON（~240KB），curl_cffi impersonate='chrome' + Referer 即 200，**无需登录/签名/cookie**。可白嫖字段：skuName（标题）/ jdPrice+salePrice（价格）/ shopName+venderId（店铺）/ brandName / productArea / jfs 图片路径（拼 `https://img14.360buyimg.com/n1/` 前缀）。
+- **两级降级形态判别（页面长度一秒分类）**：①全价页 ~240KB，jdPrice/salePrice 明文；②**打码页 ~239KB（少 224B）**：服务端把价格降级成 `"2??"`（首真+问号）并清空 realPriceExt——这是**频控降级不是风控**，同 Session 重试或冷却即恢复真价，`isPassJDprice:true` 时照出现，别误判成账号/签名问题；③**风控页 2.7KB**：title「京东验证」+JDR_shields JS 挑战，连发触发，冷却 15-20s 即解除。
+- **price 字段是 PUA 字体反爬但不用破**：`"price":"\ue2b1..."` 字体码点形态，但同段 `jdPrice`/`salePrice` 是明文数字——**绕过 PUA 而非破解**（同番茄正文混排思路：找明文旁路）。
+- **限速纪律**：SKU 间 3s+ 随机间隔零风控；连发（<1s 间隔×多次）→ 打码率飙升 → 风控页。打码轮判定式：`len(html)<2700`=风控退避；`"?" in price`=打码重试。
+- **历史接口现状**：p.3.cn（老价格接口）连接超时已死；cd.jd.com 返回 SPA 壳——旧教程资产全过期，移动端 SSR 是 2026-12 现役唯一免签名通道。
+- 通用结论：**大厂 PC 端 SPA 化后，移动端/小程序域名常保留 SSR 直出**——PC 拿到空壳先试 `item.m.` / `m.` 前缀，比逆向 h5st 签名省一个数量级成本。
+
 ## 平台抓取技巧补充
 - **语雀密码知识库**：requests POST 解锁被 403 风控 → browser-use 填密码一次解锁；之后 window.appData JSON 里有 book.toc 全目录，正文 DOM #content，文档 URL /<user>/<book>/<slug>
 - **飞书云文档**：正文若是 board/思维导图 → 只有 internal-api-drive-stream 预览图（需浏览器会话 cookie fetch 导出）；彩色思维导图本机 OCR（RapidOCR/ddddocr）识别不了，留图人工看
