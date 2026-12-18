@@ -915,3 +915,37 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **风险模型修正（决定性认知，App 作者 CHANGELOG 原话）**: 接口只发 latitude/longitude/address，**没有精度/来源/mock 标志字段可填**——"伪装像真 GPS"在协议层面无意义；isMock() 只有学习通 App 自己能读，接口提交既触发不了也伪造不了。超星判定是**事后抽查式**: 教师端红屏公示"该用户使用虚拟定位签到"，**提交 success ≠ 没被发现**。高危: 坐标离教师点远/多人同点/云服务器 IP/多点试探。对策: 教师坐标漂移 5-30m（默认10m）、地址坐标同源。
 - **方法论**: 评估"要不要自己写 App"前先查有没有现成开源 App 达成同一功能（尤其中文教育类场景，GitHub 生态成熟）——**能用现成的别造轮子，要造先看轮子源码**（本次 Superstar-checkin 闭源但其 CHANGELOG 是最好的协议行为观察样本，闭源项目的 CHANGELOG/更新日志往往比 README 更诚实）。
 - **未验证盲区**: 群聊签到老接口（cxOrz `CHAT_GROUP.SIGN.URL` POST，表单仅 address/activeId/uid/坐标/ifTiJiao，**无 deviceCode 字段**）可能不触发 LCR007——待教师小号建活动实测。
+
+## 百度旋转验证码协议端全链路（passport.baidu.com/cap/*，2026-12-19 实弹 op=1 三连验证）
+
+> 触发特征：页面出现「拖动左侧滑块使图片为正」圆形旋转图 + 网络链路 `passport.baidu.com/cap/init|/cap/style|/cap/img|/cap/log`；前端 SDK 为 `ppui-static-wap.cdn.bcebos.com/static/sdk-machine/js/mkd_v2.js`（挂 `window.sdkMachine`）。业务侧调用形如 `new sdkMachine({ak, type:'click', scene, verifySuccessFn})`，成功回调拿 `ds/tk` 再 POST 业务接口（ziyuan linksubmit 即 `/linksubmit/urlsubmit`）。资产 `E:\YMBCC\baidu_captcha\`（baidu_spin_solver.py 一键跑）。
+
+### 请求链与轮次纪律
+- **轮次四件套**：init(tk/as) → style(backstr/captchalist/图URL/ext.p/ext.en_conf) → img → log(cv=submit)。**tk/as/backstr/ext.p/图 一律同轮绑定，op=3 后必须整轮刷新**（换图重拿），同图多猜必败（实测 8 连败里一半是同图重试）。
+- init/style 请求头必须 `Referer: <真实业务页>` + `Origin: <业务域>`——服务端校验请求头 Referer（本地 127.0.0.1 页面跑 SDK 会报 `Unauthorized Host/User`）；body 里另有 `refer` 字段（window.location.href）。`ak/scene` 产品绑定（linksubmit: ak=ecufIZkFOt4DBhoSHZDu3qWRqrP3kZRf, scene=search），勿跨产品混用。
+- 成功判据：`/cap/log` 响应 `code==0 && data.op==1`；op=3=角度错；**opp=3=风控/打包信号**（勿再盲试角度）。telemetry 与 submit 共用 /cap/log URL——带 `cv=submit&typeid=spin-0` 的才是验证请求。
+
+### fs 双层加密（getNewKey 密钥体系，Keccak 大坑）
+- `getNewKey(as)`：`as+'appsapi2'` 按末位字符选哈希取前 16 hex——A-G→MD5 / H-N→SHA1 / O-T→SHA256 / U-Z→SHA512 / **0-4→SHA3-256、5-9→SHA3-512，但 CryptoJS 的 SHA3 是 Keccak 原版（padding 0x01），Python 必须用 `Crypto.Hash.keccak`，用 `hashlib.sha3_*`（NIST, padding 0x06）会得到错误 key**（本次实测卡点：hashlib 解不出 newKey=29b868da…，keccak 一发命中）。
+- fs 外层：`AES-ECB(newKey, ZeroPadding) JSON({common_en:fs1, backstr})`；内层 fs1：`AES-ECB(secondHandle.key||getNewKey(as)) JSON(rzData)`。`secondHandle` 来自 style 响应 `ext.en_conf` 解密（key 通常为空串→回退 getNewKey(as)，两层层同 key）。AES 用 ZeroPadding（非 PKCS7）。
+- rzData 明文形态（社区验证可直接过）：`{common:{cl/mv/sc/kb/sb/sd/sm 全空数组, cr:屏幕信息, simu:0, ac_c:0}, backstr, captchalist:{'spin-0':{cr:控件几何, back:图块几何, ac_c:<旋转比例>, p:{t,an}}}}`。**common.mv 留空数组比伪造轨迹更稳**（伪造 mv 是 8 连败主因之一；SDK 真实事件流里 mv 时间戳全同毫秒也是机器人特征）。
+- ac_c 语义：`round(顺时针转正角度/360, 2)`，即滑块 percent；**distance/238 与 ac_c 数值等价**（trackWidth 290 - 滑块 52=238 分母只是 UI 层）。
+- PoW：style 响应 `ext.p = {q:{'spin-0':origin}, m:'s'|'m', c:前导零个数}` → 找 an 使 `sha1(q+an)[:c]=='0'*c`，提交 `p:{t:耗时ms, an}`（t=0 社区实测也收）。
+
+### 角度识别（旋转验证码通用）
+- **模型选型实测（三模型对照）**：8yteDance CNN(40x40 输入, 小红书双图域)≈瞎猜；lumina37 RotNetR(COCO 训练+百度测试集, 误差 6.6°)可用但 128 类粒度 2.8°；**HarderThenHarder/rotate_image_classifier model_13.pth（ResNet50-360 类, 244x244, ImageNet 归一化）实弹最准——3 次端到端测试全部 2-3 轮内命中 op=1**。预处理：BGR→RGB→resize(244,244)→/255→ImageNet mean/std。
+- **预测语义**：模型输出=顺时针转正所需角度，`ac_c=round(pred/360,2)` 直接提交（社区 aqc_spin_v2 同映射实打 op=1 验证过）。
+- **180° 孪生陷阱**：top3 里常见 (X, X+178±) 双峰（图内容近 180° 对称时模型摇摆），置信度低于 0.15 时建议弃图重开轮（op=3 后刷新免费）。
+- 经典 CV 法（边缘直方图/水平能量/亮度先验）对 AI 生成图全部失效（90° 倍数假峰/纹理误导）——别在经典法上恋战，直接上 CNN。
+
+### 本地复现 SDK 的坑（静态分析→动态验证）
+- mkd_v2.js CDN 有 **Referer 白名单**（本地页 `<script src>` 302→error.html, x-error-info: RefererWhite）；fetch+`new Function(code)()` 可绕。但 init 请求仍会被 `Unauthorized Host` 拒（Referer 头校验）——**SDK 动态调试要在真实业务域页面跑**（ziyuan.baidu.com 任一页 evaluate 注入 SDK 即可，无需登录；cap API 不依赖 ziyuan 登录态）。
+- 事件总线驱动：`window.passModEvent_<rand4>` 上 `emit('moveData',{type:'spin',id:'spin-0',eventName:'mv',fx,fy})` + `emit('dataSubmit',{type:'spin',id:'spin-0',data:percent})` 可免真实拖拽触发提交——但 moveData **必须带 id 字段**（缺 id 会静默写入 captchalist[undefined]），且 evaluate async 循环会超时吞提交——调试可用，交付必转纯协议端。
+- `navigator.webdriver` 进 `common.simu`；CDP/纯 requests 无此问题（simu=0）。
+
+### 工具坑（本机）
+- js-reverse MCP 的 Chrome profile 被残留进程锁（`Target page closed`）→ `Stop-Process` 杀 `chrome-devtools-mcp` profile 的主进程再 launch。
+- torch CPU 版 200MB 一次性投资（`pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu`），CPU 推理 ResNet50 单图 <1s。
+- GitHub 原始文件下载用 `gh api repos/.../contents/<path> --jq .content | base64 -d`（raw.githubusercontent.com 直连超时时 gh api 仍通）。
+
+- 实例锚点：2026-12-19，`E:\YMBCC\baidu_captcha\`（baidu_spin_solver.py + model/model_13.pth 97MB），三连测试：6 轮 2 中、4 轮 3 中、4 轮 3 中（op=1 均到手 ds/tk）。目标站 ziyuan.baidu.com/linksubmit/url（验证码层无登录依赖；urlsubmit 业务提交层需 ziyuan 登录态，与本 skill 验证码协议层无关）。
