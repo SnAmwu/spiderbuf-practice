@@ -195,6 +195,7 @@ spiderbuf-practice/
 > 触发特征：政府/事业单位 CMS 站，HTML 里无文章列表数据、只有壳+`<script id="..." src="/cms_files/default/script/AuthorizedRead/unitbuild.js" queryData="{'parseType':'buildstatic','webId':...,'tagId':...}" url="/api-gateway/jpaas-publish-server/front/page/build/unit">`——hanweb（大汉版通）jpaas 架构，数据全部异步 unit 注入。附 `count="811" rows="15" pageNo="1"` 属性含总条数/页大小。
 - **打法（零浏览器，10 分钟通）**：①读壳页挖出 queryData 单引号 JSON（`replace(/'/g,'"')` 转 dict）②看配套 `searchPage/pageSearch.js`/`unitbuild.js` 确认请求形态——**jQuery `data: queryData` 是把对象展开成独立 query 参数，不是整个 JSON 串**（整串发=500"不支持的HTTP方法"，展开发=200 success）。翻页额外加 `paramJson=JSON.stringify({pageNo:N,pageSize:'15',search:''})`（注意 pageSize 是字符串）。③响应 `data.html` 是**服务端渲染好的 HTML 片段**，正则直接抽 `<a href="...title="...">`+日期。④详情页常仍是 SSR 直出（`<h1>`+`pages_content` div），requests 直取。
 - **判别顺序**：POST JSON → 500"不支持的HTTP方法" → 试试表单 → 不行就按前端 JS 原样 GET 展开。jpaas 的 500 消息会骗人（提示改 HTTP 方法，真因是参数形态不对）。
+- **反爬画像（gdca 实测 2026-12-19，加速乐/知道创宇创宇盾：403 页 `X-Via-JSL`+cookie `__jsluid_s`+365cyd 署名）**：①唯一有效墙=**UA 层+频控打标**：无 UA/爬虫 UA 直接 403；**0.5s×9 连发触发 IP 全站 403**（API/列表/详情/首页全拒，不分路径）；②**冷却 30s 即解封**（比 DataDome 宽松一个量级，45s 退避×3 足够）；③**TLS 指纹层不存在**：requests 裸 TLS 与 curl_cffi chrome124 同样 200（区别于 spiderbuf C14/C15 的 JA3 检测型）；④无 JS 质询/无签名/接口零加密——**政务站=规则浅+频控急**，采集器 3-4.5s 间隔+403 退避即可长期稳定跑。通用判别：403 页含 `wafblock`/`365cyd`/`__jsluid` 即加速乐系，先冷却 30s 重试别急着换工具。
 - 姊妹站复用：全国省级 miit 通信管理局（hanweb 市占率高）大概率同构——先 grep 壳页 `jpaas-publish-server` 确认。
 - 实例锚点：2026-12-19，采集器 `E:\YMBCC\gdca_probe\gdca_collect.py`（列表 811 条 55 页+正文 JSON 落盘），侦察中间文件 home.html/szyw.html/*.js 已留档。
 
@@ -631,6 +632,43 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - **REA 的实测短板（视频自曝，很有价值）**：①反复自己关浏览器重开（AI 决策不稳）②文件乱放（没在 skill 里写死输出路径）③第一轮跑通后第二轮失败归因绕远（识别算法准度问题，非协议问题）④全程约 20 分钟人工盯流程+频繁人工纠偏。**对照我们：目标明确时人工拆算法+断点 oracle 对拍约半天一次性打穿，协议端产物可脱离 AI/浏览器并发复放**——REA 适合"快速验证可行性/演示"，要交付稳定采集器还是拆透协议。
 - **两路线产物对比（易盾场景）**：补环境 run.js——抗易盾小版本更新（JS 一换自动跟）、绑浏览器/串行、无缺口的种子问题但要背整套 V8 环境；协议端 yidun_proto.py——缺口识别+轨迹+五字段加密全自己控、可并发、但 irToken 种子仍要浏览器播种（ir-sdk 未拆的天花板两边一样：他也没碰 ir-sdk，照样走浏览器初始化拿种子）。
 - **结论修正**：青木两次视频（09 补环境/10 REA）都没拆 aes/xorEncode 算法层——算法层我们已 MATCH 级打通，这一层是纯增量优势；且他两轮验收同样"一轮败一轮过"（缺口识别准度），与我们 Canny 边缘环 + offset -6 校准的结论同源。**"第一轮失败→只调识别算法"是补环境路线的固定收尾模式**，协议端路线在种子有效期内可无限次调轨迹/坐标直到过，调试反馈环更短。
+
+## 青木四项目自解×对照（2026-12-19，"先自解禁看答案、做完再对照"工作流实证）
+> 触发场景：用户给一批逆向/风控视频要求复刻项目并与视频方法对比。工作流=每个视频转录后**先自己按已有认知做一遍，全部做完才看视频方法对照**。资产 `E:\YMBCC\qingmu4_projects\`（对照报告.md 为总表），视频转录 `E:\YMBCC\douyin_distill\transcript_{cf502,captcha,gesvg,aicap}.txt`。
+
+### P1 CF 盾 502 重试（对照结论：认知同源，交付我方更优）
+- 视频三前提（原站 vs 边缘归因/传输层异常无状态码/时间窗口+一次性凭证）与我 skill 判死信号论完全同构——**独立推导收敛到同一套认知=方法论已稳态的信号**。
+- 增量打法：mock CF 链路服务器复现失败分布（15% 传输层断连/15% 原站 502/10% 边缘 502/凭证一次性），三策略跑分量化——天真重试 0% 通过烧 8.66s，四前提全量 62.5% 通过 0.12s。**"给方法论造可复现实验"是视频给不了、自解独有的交付层优势**。
+
+### P2 腾讯天御滑块（对照结论：错误码逐码归因修正视频论断）
+- 实测归因：errCode **50=坐标错、9=轨迹特征可疑**；视频预告的 errcode 12=凭证过期在我们的新会话现签凭证打法下未复现。
+- **修正视频结论**："手动滑能过=凭证新鲜，脚本过不去=凭证旧"只对一半——凭证新鲜时坐标/轨迹不达标同样拒绝。**失败信号必须逐码归因，不能一概归到凭证**。
+- GitHub 考古（搜"腾讯滑块 VMP 公式化"）拿到 TEA 加密 collect 全公式：字符串转 int 小端打包（charCode 左移 8i 位按位或）→XTEA 32 轮→base64；且 **collect 三段环境串不含滑块坐标——服务端不校验轨迹内容，轨迹模拟可整段省略**（省时技巧）。
+
+### P3 极验 GT4 icon 点选（对照结论：协议有标准答案，识别无）
+- 协议端（w=AES-CBC(iv=16个'0')+RSA-PKCS1v1.5、PoW sha256、biht=GCT 双 5381 哈希+XOR 字符串表后缀）与视频揭示机制完全一致——**协议逆向=有标准答案的题，做对即等价**。
+- 识别层三轮迭代的教训（视频没讲识别，全是增量）：
+  1. **ques 与 bg 的图标形态不同**：ques=白底黑实心图标，bg=暖色纹理底上紫/青半透明剪影——同语义不同渲染，直接灰度/彩色 TM 全错（0/4、0/6）；
+  2. **正确姿势=两边各自二值化成剪影再 TM_CCOEFF_NORMED**：bg 用冷色差 B-R>percentile 提剪影（纹理底 R>B 被滤掉），ques 用灰度<128；
+  3. **二值极性坑**：mask 命中的是"冷色差大"区——第一次写反（图标变黑背景），TM 分数 0.02-0.27 的低分就是极性错信号，**反相 255-mask 后图标=白前景与 ques 一致**。低分(≈0.1)=极性/形态错，中分(≈0.5)=部分对，0.8+=可信匹配——分数分布本身就是诊断信号。
+
+### P4 数美空间推理 spatial_select（对照结论：10 连 PASS 真实闭环，识别同构+工程全增量）
+- 识别器与视频同路线（HSV+taper，无需训练），我方加 slope 特征区分圆柱/方体（|slope|<0.06 且 aspect>1.05）、moments 质心替代包围盒中心：
+  ```
+  颜色: HSV 四色阈值(蓝100-130/黄15-40/红0-10/绿35-85, S,V≥60)
+  taper = 顶部15%行宽均值/底部15%行宽均值（mask行切片！轮廓点采样会因行不连续除零出 taper=12/47 幽灵值）
+  锥体<0.55（圆锥0.15-0.2/三棱锥0.4-0.5）；球体 aspect 0.85-1.15；圆柱 |slope|<0.06
+  "最小/最大" = 候选 area 极值
+  ```
+- **7 轮全错的根因=坐标换算**（视频完全未展示的部分）：题图 600x300 页面显示 300x150，必须 `screen = rect.xy + centroid × (rect.size / natural_size)` 实时 getBoundingClientRect 换算——y 没乘 0.5 时点击全落到题图外空白，且**前端表现与判错一模一样**（都静默出下一题）。
+- **数美判定不可见性**：fverify 是 JSONP（script 标签），fetch/XHR hook 全落空——用 MutationObserver 抓 `script.src` 或 `performance.getEntriesByType("resource")`；判定结果要**重放 fverify URL 看响应**（PASS=`riskLevel:"PASS",code:1100`）才能区分对错，前端表现不可区分。
+- 数美词典：立方块=长方体、六棱柱=圆柱；体验页是**无限闯关**（连续 PASS 一直出新题无终点），完整闭环以"连续 N 轮服务端 PASS"为验收（实测 10 连）。
+- 题图抓取坑：跨域图 canvas.toDataURL 抛 Tainted——直接 `fetch(img.src)` 转 blob→FileReader→dataURL。
+
+### 四项目总教训（跨项目可迁移）
+1. **"先自解后对照"工作流有效**：P1 认知收敛验证了既有方法论的稳态；P2/P4 的错误码归因与坐标校准是视频没有的增量；说明已有 skill 资产（判死信号论/判定码分诊/协议不变式）已覆盖主流风控认知，视频学习重点应放在"没见过的厂商细节"而非方法论。
+2. **判定不可见时的调试纪律**：先确认"请求发了没有"（JSONP 要换抓法）→再重放看"服务端怎么判"→最后才归因自己的坐标/轨迹。P4 的 7 轮失败若一开始就这么查，能省 5 轮。
+3. **视觉识别的分数分布是诊断器**：TM 分数持续 <0.3 = 极性/形态级错误（不是"差一点"），先可视化中间产物（mask/二值图）再调参。
 
 ## 验证码视觉训练（captcha-vision 蒸馏）
 - GT4 icon 路线已验证：批量 `/load` 采集（bg/ques/manifest/真实 verify 响应）→提示图建 icon class 字典→合成 YOLO detect 数据+server-oracle 成功样本 mixed fine-tune→pair/assignment ranker→active mining（3 失败后 24 次 oracle search，成功为正失败为 hard negative）。稳定口径 50+ fresh rounds（3-attempt 84%）。
