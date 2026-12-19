@@ -191,6 +191,13 @@ spiderbuf-practice/
 - **ProcessOn 导图**：正文在 iframe editor/view/mind?linkId= 的 contentDocument.body.innerText（无需登录）；导出 API 需登录（423）；down/dump/get/state API 可匿名拿 chartId 映射
 - **码上爬 mashangpa**：Django 站。数据 API `/api/problem-detail/<n>/data/?page=1`（免登录读元数据，current_array 需登录）；注册 POST /register/（csrfmiddlewaretoken+邮箱验证码）；发码 `/send_verification_code/` **JSON body** {email}+X-CSRFToken 头（表单 data 会 400 无效 JSON）；登录页是扫码不可 requests 化。页面内联 JS 泄露各题加密入口：题11=/static/wasm/encrypt.wasm、题13=jqueryxhr.js、题14=xhr.js、题16=PcSign.js、题18=actoken.js（先下载分析可省浏览器调试）
 
+## hanweb jpaas 型政务站（2026-12-19 实弹：gdca.miit.gov.cn 时政要闻）
+> 触发特征：政府/事业单位 CMS 站，HTML 里无文章列表数据、只有壳+`<script id="..." src="/cms_files/default/script/AuthorizedRead/unitbuild.js" queryData="{'parseType':'buildstatic','webId':...,'tagId':...}" url="/api-gateway/jpaas-publish-server/front/page/build/unit">`——hanweb（大汉版通）jpaas 架构，数据全部异步 unit 注入。附 `count="811" rows="15" pageNo="1"` 属性含总条数/页大小。
+- **打法（零浏览器，10 分钟通）**：①读壳页挖出 queryData 单引号 JSON（`replace(/'/g,'"')` 转 dict）②看配套 `searchPage/pageSearch.js`/`unitbuild.js` 确认请求形态——**jQuery `data: queryData` 是把对象展开成独立 query 参数，不是整个 JSON 串**（整串发=500"不支持的HTTP方法"，展开发=200 success）。翻页额外加 `paramJson=JSON.stringify({pageNo:N,pageSize:'15',search:''})`（注意 pageSize 是字符串）。③响应 `data.html` 是**服务端渲染好的 HTML 片段**，正则直接抽 `<a href="...title="...">`+日期。④详情页常仍是 SSR 直出（`<h1>`+`pages_content` div），requests 直取。
+- **判别顺序**：POST JSON → 500"不支持的HTTP方法" → 试试表单 → 不行就按前端 JS 原样 GET 展开。jpaas 的 500 消息会骗人（提示改 HTTP 方法，真因是参数形态不对）。
+- 姊妹站复用：全国省级 miit 通信管理局（hanweb 市占率高）大概率同构——先 grep 壳页 `jpaas-publish-server` 确认。
+- 实例锚点：2026-12-19，采集器 `E:\YMBCC\gdca_probe\gdca_collect.py`（列表 811 条 55 页+正文 JSON 落盘），侦察中间文件 home.html/szyw.html/*.js 已留档。
+
 ## 通用解题模板
 1. GET 页面带 UA（+Referer）→ lxml 解析
 2. 表格：`//table//thead//th` + `//table//tbody//tr` + `td.xpath('string(.)').strip()`（td 嵌套用 string(.) 取全文本）
