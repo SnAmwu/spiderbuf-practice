@@ -200,6 +200,17 @@ spiderbuf-practice/
 - 姊妹站复用：全国省级 miit 通信管理局（hanweb 市占率高）大概率同构——先 grep 壳页 `jpaas-publish-server` 确认。
 - 实例锚点：2026-12-19，采集器 `E:\YMBCC\gdca_probe\gdca_collect.py`（列表 811 条 55 页+正文 JSON 落盘），侦察中间文件 home.html/szyw.html/*.js 已留档。
 
+## 微信公众号 profile_ext 历史文章实战（2026-12-19~20，资产 E:\YMBCC\_work\wechat_rss\）
+> 触发场景：抓微信公众号全部历史文章转 RSS。接口 `mp.weixin.qq.com/mp/profile_ext?action=getmsg`（未文档化），凭据 5 元组 uin/key(256hex)/pass_ticket/wap_sid2/appmsg_token。
+- **凭据墙（★★）**：key ~30 分钟过期且离线不可构造。破法=mitmproxy 中间人抓包流水线：`--allow-hosts 'mp\.weixin\.qq\.com'` 只解密目标域（加速页面加载）→ addon 按 `"key=" in path` 标记关键请求 → `extract_creds.py` 自动提取最新凭据 → `refresh_creds.ps1` 一键化（起 mitmdump→开系统代理→用户刷一篇文章→抓到 key 后 12s 收尾→关代理→提取）。**requests 必须 `trust_env=False`** 避免撞抓包代理证书（CERTIFICATE_VERIFY_FAILED）。
+- **ret=-6 账号级限流（★★★）**：~220 次翻页后该账号所有请求 -6（换 key/换会话/offset=0 全拒=纯账号打标）。破法三件套：**限速 10s/页 + 单轮 150 页上限 + 断点续抓**（crawl_state.json 记 offset）；打标后**立即止损**（异常/空页即停不探测），等数小时自动衰减再续。RET_HINTS 字典化错误码提示（-6/200013/-3）。
+- **多图文解析**：一条群发 = `app_msg_ext_info`（主文章）+ `multi_app_msg_item_list`（子文章数组），都要收；链接去重必须按 **sn+mid+idx**（微信文章唯一 ID）而非完整 URL——不同接口给的链接参数后缀不同（scene/chksm 差异），按字符串去重必误判。
+- **代理广播坑**：注册表改 ProxyEnable 后 Chromium 内核 52s 才感知 → `SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, 'Internet Settings')` 后 10s 内生效（proxy_on/off.ps1）。
+- **微信读书备援通道**（-6 期间的替代增量源）：移动端 i.weread.qq.com，扫码登录（QR 存 PNG + `os.startfile` 弹出，微信仅支持摄像头扫屏不支持长按/相册识别）+ refreshToken 自动续签（签名=sha256(timestamp+deviceId+random)，-2012/-2013 自动 mint）。增量监控链：`/mp/cover`（最新1篇 reviewId）→ `/review/single`（换 doc_url/标题/时间）→ `/review/list listType=2`（热门25条补探）。**坑**：微信读书接口时间戳毫秒/秒混发——统一 `while t>1900000000: t//=1000` 归一；`/shelf/add` body 必须 `{albumIds:[],archiveIds:[],bookIds:[id]}` 数组形状（猜 `{bookId}` 返回 succ:1 但书架不生效）。RSS 全自动更新：Windows 计划任务 20 分钟轮询 + sn 去重 + XML 重建。
+- **判别价值**：-6（profile_ext）与 -2041（weread）是两种不同风控——前者纯频率限流（衰减期数小时），后者人机验证挑战（需过码）；同站不同接口风控类型不同，别拿一个接口的失败结论外推另一个。
+- 实例锚点：2026-12-20，2990 篇（2020-03-18~2026-12-19）+ 3 个 RSS XML + 20 分钟定时任务；全链路脚本在同目录。
+
+
 ## 微信读书网页版公众号全量目录实战（2026-12-20 打通，资产 E:\YMBCC\_work\wechat_rss\wrpa\）
 > 触发场景：移动端 API（i.weread.qq.com）被 -2041 人机验证锁全量接口，网页版（weread.qq.com）同账号同打标——但网页版自带"真人过验证"的完整通道。
 - **接口图谱（移动端 vs 网页版）**：全量目录只有一处=`/mp/chapters`（移动端）/`/web/mp/articles`（网页版），其余全是截断视图——`/mp/cover` 1 篇、`/review/list` listType=2/8 封顶 25 条热门、`/book/chapterInfos` 公众号书恒空、`/mp/list` 空列表。**"换端点绕过全量限制"在此站不成立**（与京东 SSR 旁路案例对照：旁路存不存在取决于站方架构）。
