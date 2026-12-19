@@ -1025,3 +1025,9 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **盲签边界矩阵补全（2号交叉验证）**: 班级归属是 signIn 的**第一道硬校验**（先于签到状态/码校验）——跨班带正确码也是"非本班学生"。多账号打同一活动的前提是**多个号都在班内**。
 - **进班是新瓶颈**: 协议端进班（扫码/邀请码机制）尚未逆向——教师端 class/qrcode 三个常见端点全404。已知 2号有50门课=App 扫码进班的，这个链路在 App 里，协议端复现待挖。
 - **实验设计**: 多账号测试要交叉验证（1号结论 2号复现），排除单账号特例（如教师小号特权）；双号对照能测出"同活动多账号独立签"的服务端接受边界——这是评估"代全班签到"可行性的关键实验。
+
+### 双号班内盲签闭环 + 入班协议全解（2026-12-19 第七轮c）
+- **入班三条路全逆向**: ①教师端 `/mooc2-ans/tcm/addstubyhand?loginName=手机号&realName=真实姓名&handAddStudentType=1&clazzId=...`（协议端✅，姓名必须与账号实名完全一致，响应带person对象，"班级中已经存在"=已成功）；②学生端 `POST i.chaoxing.com/base/getInviteCode {invitecode}` 是"课程/应用/小组"邀请码专用，**不认班级6位码**（班级码是手机App专属，toParticipateCls H5只是App引导页"立即打开"→chaoxingshareback scheme）；③班级管理页在 `/mooc2-ans/tcm/clazz-manage`，其添加学生逻辑在 addStudent.js。
+- **双号同班盲签实测通过**: 两账号同班各带码 signIn → 双双 result:1 且 getAttendInfo 各自落库（name 确认）。**多账号代签的服务端边界 = 班级归属**，同班多号各签各的完全合法于服务端（是否触发事后风控是另一层，未见拦截）。
+- **字段陷阱**: attendNum 字段不实时（恒0），落库判定以 getAttendInfo 返回的 name/id 为准；status:1=正常签到、status:9=迟到（lateMinute 边界）、过期活动重存(saveOrBegin 同 activeId)后旧记录判旧版本——**测统计要开全新活动**。
+- **风控体感**: /base/getInviteCode 短时多次请求会触发 IP 级验证页（"您的操作出现异常，请完成验证"+iconclick 点选, captchaId=fvLGU3UtTpn8UiNZrcpuEoQhy6fTLweO），冷却数分钟即可恢复。
