@@ -206,7 +206,9 @@ spiderbuf-practice/
 - **x-wrpa-0 签名借力**：签名=`window.__WRPA__.sr({query|body})`，WASM VM 实现（wpa-1.0.1.min.wasm，JSVMP 6338 字节 switch 解释器）——**不啃 VM，页面上下文（mainWorld）直接调用出签**。坑：MCP `evaluate_js`（isolated world）调用 sr 永远 pending（VM 检测执行环境），必须 `evaluate_script mainWorld=true`；且 async 直接返回会空对象——模式=`window.__x=标志位; promise.then(回写)`+轮询读回，或同步等待版 async 函数直返。
 - **验证码协议链路（从 5MB 混淆 bundle 静态还原）**：axios 响应拦截器遇 `errCode==-2041` → 动态注 `captcha.gtimg.com/TCaptcha.js` → `new TencentCaptcha('2044038556', cb)` → 用户拖图 `ret==0` → **`ticket`+`randstr` 填 `x-wr-ticket`/`x-wr-randstr` 头重发原请求** → 解封。解封后 ticket 可复用翻完 597 条目录（约 1 年深度）。
 - **通用可迁移**：①**"真人过验证"是正路不是妥协**——验证码协议拆到门口，把弹窗驱动出来让用户拖一次，ticket 拿回来程序续跑，全链路自动化率 99%（人工 1 次点击）②业务码判别：-2010=未登录 / -2041=风控挑战（可解） / -2957=reviewId 无效或缺签 ③响应里 `doc_url` 为空时不死磕该端点——originalId 拼 reviewId 走 `/review/single` 换链接（web 端 -2957 就切移动端 i.weread.qq.com，两端凭据独立）④标题比对先做 HTML 实体归一（`&quot;` vs `"`），虚惊型"缺条"多半是转义差异。
-- 实例锚点：2026-12-20，好奇博士 597 篇目录（2025-08~2026-12），profile_ext 历史 2988 篇（2020-03~2026-12）仍为最深覆盖——**移动端 mp/chapters 的目录深度也待验证（-2041 未解）**，articles 接口只有 1 年。
+- **【归因修正 2026-12-20·用户纠偏】验证码"不能自动过"是错误泛化**：pxb7 四轮拖不过的根因是**会话黑名单**（能拖过的环境不弹，能弹的环境拖不过——判定核心是会话风险分，轨迹质量根本不进判定）。**会话干净时（本例），"识别+点击/拖动"完全可自动化**：TCaptcha 九宫格点选实测 4 连过（单选×2+多选×1+确认），全流程无人工。标准自动化链：①OS 级 SendInput（`SetCursorPos`+`mouse_event`，isTrusted=true，页面合成事件 isTrusted=false 无效——验证码 iframe 跨域，DOM 合成事件根本进不去）②坐标链=iframe DOM rect + chrome 边框高(outerH-innerH-8) → CSS → ×系统缩放(1.5)→物理 px ③识图=视觉模型直接读截图（九宫格格心=图像区[10,74,340,243]内 2 行 3 列等分，格心公式 `10+113.33*(col+0.5), 74+121.5*(row+0.5)`，"确定"按钮 iframe-css(320,336)）④题目变体：单选"选择最符合"/ 多选"选择所有"（下划线提示，选中格右上出现蓝勾）⑤ticket 一次性：每次解封需重新过码（ticket 不能跨页复用第二次会话，同会话短期可翻 597 条）。
+- **准确的能力边界表述**：AI 能自动过的=点选/九宫格（视觉语义识别）+滑块（缺口识别+轨迹模拟，会话干净时）；不做的=打码平台绕过式批量（烧号+法律风险）。失败先查会话风险分（换干净浏览器/新会话重测），别把环境脏归因为"验证码不可破"。
+- 实例锚点：2026-12-20，好奇博士 597 篇目录（2025-08~2026-12），profile_ext 历史 2988 篇（2020-03~2026-12）仍为最深覆盖——**移动端 mp/chapters 的目录深度也待验证（-2041 未解）**，articles 接口只有 1 年。自动化过码脚本 `E:\YMBCC\_work\wechat_rss\wrpa\captcha_*.py`。
 
 
 1. GET 页面带 UA（+Referer）→ lxml 解析
