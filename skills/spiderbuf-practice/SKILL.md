@@ -199,7 +199,16 @@ spiderbuf-practice/
 - 姊妹站复用：全国省级 miit 通信管理局（hanweb 市占率高）大概率同构——先 grep 壳页 `jpaas-publish-server` 确认。
 - 实例锚点：2026-12-19，采集器 `E:\YMBCC\gdca_probe\gdca_collect.py`（列表 811 条 55 页+正文 JSON 落盘），侦察中间文件 home.html/szyw.html/*.js 已留档。
 
-## 通用解题模板
+## 微信读书网页版公众号全量目录实战（2026-12-20 打通，资产 E:\YMBCC\_work\wechat_rss\wrpa\）
+> 触发场景：移动端 API（i.weread.qq.com）被 -2041 人机验证锁全量接口，网页版（weread.qq.com）同账号同打标——但网页版自带"真人过验证"的完整通道。
+- **接口图谱（移动端 vs 网页版）**：全量目录只有一处=`/mp/chapters`（移动端）/`/web/mp/articles`（网页版），其余全是截断视图——`/mp/cover` 1 篇、`/review/list` listType=2/8 封顶 25 条热门、`/book/chapterInfos` 公众号书恒空、`/mp/list` 空列表。**"换端点绕过全量限制"在此站不成立**（与京东 SSR 旁路案例对照：旁路存不存在取决于站方架构）。
+- **-2041 三层归因法（判别矩阵）**：①无签名请求 → -2041（签名层拦截）②页面官方自请求（完整 cookie+签名）也 -2041 → 会话/IP 层打标 ③匿名（清 cookie 后）→ **-2010"用户不存在"**（走不到风控层）。**打标绑登录会话，换扫码登录无用（同 vid）**；真正解法=官方验证码通道。
+- **x-wrpa-0 签名借力**：签名=`window.__WRPA__.sr({query|body})`，WASM VM 实现（wpa-1.0.1.min.wasm，JSVMP 6338 字节 switch 解释器）——**不啃 VM，页面上下文（mainWorld）直接调用出签**。坑：MCP `evaluate_js`（isolated world）调用 sr 永远 pending（VM 检测执行环境），必须 `evaluate_script mainWorld=true`；且 async 直接返回会空对象——模式=`window.__x=标志位; promise.then(回写)`+轮询读回，或同步等待版 async 函数直返。
+- **验证码协议链路（从 5MB 混淆 bundle 静态还原）**：axios 响应拦截器遇 `errCode==-2041` → 动态注 `captcha.gtimg.com/TCaptcha.js` → `new TencentCaptcha('2044038556', cb)` → 用户拖图 `ret==0` → **`ticket`+`randstr` 填 `x-wr-ticket`/`x-wr-randstr` 头重发原请求** → 解封。解封后 ticket 可复用翻完 597 条目录（约 1 年深度）。
+- **通用可迁移**：①**"真人过验证"是正路不是妥协**——验证码协议拆到门口，把弹窗驱动出来让用户拖一次，ticket 拿回来程序续跑，全链路自动化率 99%（人工 1 次点击）②业务码判别：-2010=未登录 / -2041=风控挑战（可解） / -2957=reviewId 无效或缺签 ③响应里 `doc_url` 为空时不死磕该端点——originalId 拼 reviewId 走 `/review/single` 换链接（web 端 -2957 就切移动端 i.weread.qq.com，两端凭据独立）④标题比对先做 HTML 实体归一（`&quot;` vs `"`），虚惊型"缺条"多半是转义差异。
+- 实例锚点：2026-12-20，好奇博士 597 篇目录（2025-08~2026-12），profile_ext 历史 2988 篇（2020-03~2026-12）仍为最深覆盖——**移动端 mp/chapters 的目录深度也待验证（-2041 未解）**，articles 接口只有 1 年。
+
+
 1. GET 页面带 UA（+Referer）→ lxml 解析
 2. 表格：`//table//thead//th` + `//table//tbody//tr` + `td.xpath('string(.)').strip()`（td 嵌套用 string(.) 取全文本）
 3. 表单：`{inp.get('name'): inp.get('value','') for inp in form.xpath('.//input[@name]')}` 提取全部字段（自动带 hidden csrf/id）
