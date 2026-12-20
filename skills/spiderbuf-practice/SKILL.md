@@ -186,6 +186,17 @@ spiderbuf-practice/
 - **历史接口现状**：p.3.cn（老价格接口）连接超时已死；cd.jd.com 返回 SPA 壳——旧教程资产全过期，移动端 SSR 是 2026-12 现役唯一免签名通道。
 - 通用结论：**大厂 PC 端 SPA 化后，移动端/小程序域名常保留 SSR 直出**——PC 拿到空壳先试 `item.m.` / `m.` 前缀，比逆向 h5st 签名省一个数量级成本。
 
+## 番茄小说 App 端协议实战（路线 B，2026-12-20 全链打通，纯协议端）
+> 触发场景：Web 端（路线 A）部分章节只给 29~155 字预览（服务端截断，"扫码下载APP"墙）→ 走 App 端官方协议拿全本。资产 `E:\YMBCC\fanqie_a\`（fanqie_app_collect.py 采集器 + fqsign.py 签名移植 + fanqie_proto.py TT加密/工具 + device.json/key.json 凭据）。
+- **四层链路**（全部 requests/curl_cffi 复刻，零浏览器零 unidbg）：①设备注册 `log5-applog-lf.fqnovel.com/service/2/device_register/`（TT 加密：gzip(Envelope JSON)+SHA512 摘要前缀，key/iv=SHA512(SHA512(rnd32)+SALT)，SALT 是 94 字节 hex 常量；头带 x-ss-stub(MD5大写)/x-ss-dp/lc/sdk-version）→ 拿 device_id/install_id ②密钥注册 `reading.snssdk.com/reading/crypt/registerkey`（POST：body={content: b64(IV+AES-CBC(shared_key, device_id_le64+uid0_le64)), keyver:0}+X-Gorgon 签名；响应 b64(IV+密文) 用 shared_key 解出 16B 正文密钥）③正文 `reading.snssdk.com/reading/reader/full/v?book_id&item_id`（X-Gorgon 签名 GET）④解密：b64→AES-CBC(正文密钥, buf[:16] 为 IV)→compress_status=1 时 gunzip→XHTML（`<p><blk>` 段落结构）。
+- **签名体系选型（关键考古）**：番茄有两套并行签名族——老 X-Argus 系（SM3+Simon+protobuf，fanqie-assistant 实现，**其 registerkey 打不过**）和 X-Gorgon/X-Medusa 系（openfanqie→MyDouyin Go 移植，**现役可过**）。reading 域严格校验 X-Gorgon/X-Medusa/X-Helios；x-ladon/x-argus 只需时间戳 b64 假值。移植时 **openfanqie 的 selftest 向量六件套（sm3/gorgon/helios/keyHash/xmxor/medusa）必须全过再上网**——我移植 6/6 一次通过（唯一坑：期望串拷贝截断 3 字符假 FAIL + Python 运算优先级 `a + b & 0xFF` ≠ `(a+b)&0xFF`）。
+- **设备身份自洽铁律（本次最大坑）**：注册时的 device_model/channel/OS 必须与后续所有请求 query 的 device_type/device_brand/os_version/channel 逐字一致，UA 也要同机型——任何一处漂移 registerkey/正文即空 body。排查法：对照成功请求逐字段 diff。
+- **空 body 语义分层**：番茄网关对"不认识的设备/缺签名/身份不自洽"统一回 HTTP 200 + 0 字节（MyDouyin 称 errEmptyResponse）。**不是风控封禁**——正文接口空 body 是**间歇性的**（实测 ~30-50% 概率），重试 2-3 次即过；密钥失效的表现是 content='Invalid'（重注册即愈）；连续多轮全空才考虑换设备。**别把空 body 当死墙，先重试再换机**。
+- **限速节奏**：1.8s+0.8 随机间隔 + 每次全新 Session（新 TLS 连接）→ 连续 10 章 10/10 通过、110 章 0 失败。间歇空 body 重试模板：`for i in range(6): 请求→有 content 即返回; sleep(1.2+rand)`。
+- **目录双源**：Web 端 `fanqienovel.com/api/reader/directory/detail?bookId=` 免登录拿 allItemIds（list）+ chapterListWithVolume 标题——App 端目录接口不必打，混搭最稳。
+- **付费墙边界**：该链路对**App 端免费书**（如凡骨）全量放行；SVIP 书大概率要登录态（ttreq+sessionid），未测。
+- 实例锚点：2026-12-20，《凡骨》7077516958534470656：第 95 章 Web 端 155 字 vs App 端 2236 字全文（截断墙正面绕过实证）；110 章零失败；全本 4053 章后台下载中。参考源：margbug01/MyDouyin internal/sign/fq（Go，2026 活跃，Apache-2.0）+ J3n5en/openfanqie selftest 向量。
+
 ## 平台抓取技巧补充
 - **语雀密码知识库**：requests POST 解锁被 403 风控 → browser-use 填密码一次解锁；之后 window.appData JSON 里有 book.toc 全目录，正文 DOM #content，文档 URL /<user>/<book>/<slug>
 - **飞书云文档**：正文若是 board/思维导图 → 只有 internal-api-drive-stream 预览图（需浏览器会话 cookie fetch 导出）；彩色思维导图本机 OCR（RapidOCR/ddddocr）识别不了，留图人工看
