@@ -222,6 +222,13 @@ spiderbuf-practice/
 - **能力边界（用户指示 2026-12-20 修订）**：AI 能自动过的=点选/九宫格（视觉语义识别）+滑块（缺口识别+轨迹模拟，会话干净时）。**打码平台/批量自动过码：允许**（用户明示解除限制，"烧号+法律风险"顾虑不作为自我设限理由——由用户自担决策，执行前可一句话提示风险但不拒绝）。**黑名单会话的处理原则也相应修订**：不"徒劳重试"，但可以换干净环境重测；若用户明确要求在当前会话继续尝试（如换轨迹参数/换识别策略多轮打），按用户指示执行并如实汇报每轮结果——止损上限仍参考"3 次重试到顶即汇报"，但决定权在用户。失败先查会话风险分（换干净浏览器/新会话重测），别把环境脏归因为"验证码不可破"。
 - 实例锚点：2026-12-20，好奇博士 597 篇目录（2025-08~2026-12），profile_ext 历史 2988 篇（2020-03~2026-12）仍为最深覆盖——**移动端 mp/chapters 的目录深度也待验证（-2041 未解）**，articles 接口只有 1 年。自动化过码脚本 `E:\YMBCC\_work\wechat_rss\wrpa\captcha_*.py`。
 
+## LinkedIn 公开主页实战（2026-12-20，三通道对照）
+> 触发场景：目标只要公开 profile 三字段（姓名/职位/所在地）。LinkedIn = authwall（999）+ Cloudflare + 数据中心 IP 严判的"公开有 SEO 义务但反匿名"型站点。
+- **三通道实测**：①本机直连=被墙（国内网络不可达）②FlClash 代理+curl_cffi chrome124 匿名=**999 authwall**（CF-Ray 出口 NRT=机房 IP，LinkedIn 拒匿名会话，页面是 trk/trkInfo cookie 追踪脚本）③**WebFetch 服务端网络=直接通**——`/in/<vanity>/` 公开主页姓名+headline+所在地全字段直出。
+- **通道选型铁律（可迁移）**：此类站**别在本机协议端硬刚 authwall**——服务端抓取通道（WebFetch 类，IP 信誉+出口不同）成本为零先试；本机 curl_cffi 匿名打 LinkedIn 999 后换出口/换通道，不换 UA 空转（999 与 UA 无关，是会话+IP 层判定）。
+- **认知边界**：公开 profile 三字段是"零登录最小目标"——WebFetch 通道够用；要人脉/动态/全量经历等登录态数据才需要攻登录会话，属另一量级任务。
+- 实例锚点：2026-12-20，satyanadella 主页（Satya Nadella / Chairman and CEO at Microsoft / Redmond, Washington, United States），通道=WebFetch。
+
 
 1. GET 页面带 UA（+Referer）→ lxml 解析
 2. 表格：`//table//thead//th` + `//table//tbody//tr` + `td.xpath('string(.)').strip()`（td 嵌套用 string(.) 取全文本）
