@@ -195,7 +195,8 @@ spiderbuf-practice/
 - **限速节奏**：1.8s+0.8 随机间隔 + 每次全新 Session（新 TLS 连接）→ 连续 10 章 10/10 通过、110 章 0 失败。间歇空 body 重试模板：`for i in range(6): 请求→有 content 即返回; sleep(1.2+rand)`。
 - **目录双源**：Web 端 `fanqienovel.com/api/reader/directory/detail?bookId=` 免登录拿 allItemIds（list）+ chapterListWithVolume 标题——App 端目录接口不必打，混搭最稳。
 - **付费墙边界**：该链路对**App 端免费书**（如凡骨）全量放行；SVIP 书大概率要登录态（ttreq+sessionid），未测。
-- 实例锚点：2026-12-20，《凡骨》7077516958534470656：第 95 章 Web 端 155 字 vs App 端 2236 字全文（截断墙正面绕过实证）；110 章零失败；全本 4053 章后台下载中。参考源：margbug01/MyDouyin internal/sign/fq（Go，2026 活跃，Apache-2.0）+ J3n5en/openfanqie selftest 向量。
+- **批量接口是提速神器（2026-12-20 补充）**：`/reading/reader/batch_full/v?item_ids=a,b,c&book_id&novel_text_type=1&req_type=1`（同签名）一次请求多章。**服务端单批硬上限 30 章**（第 31 条起条目 code=500/code_i32=101014 无 content 占位）——请求 100 章只回 30 章正文，别误判成失败。串行 30/批 ×3-4s → **4053 章全本 8 分钟**（vs 单章 1.8s×4053=2 小时）。并发度>1 会触发整批空 body（4 线程实测成功率崩到 10%），**单设备串行是硬约束**；尾段缺口（重试 8 次仍 +1 的批）冷却 60s+缩批到 20 即收敛。响应 data 是 dict（key=item_id）或 list 二形态，条目内 novel_data.item_id 兜底取 id。
+- 实例锚点：2026-12-20，《凡骨》7077516958534470656：第 95 章 Web 端 155 字 vs App 端 2236 字全文（截断墙正面绕过实证）；110 章零失败；**全本 4053/4053 章 832 万字 25MB 落盘**（三轮：195s+42s+93s）。快速采集器 `fanqie_batch_collect.py`。参考源：margbug01/MyDouyin internal/sign/fq（Go，2026 活跃，Apache-2.0）+ J3n5en/openfanqie selftest 向量。
 
 ## 平台抓取技巧补充
 - **语雀密码知识库**：requests POST 解锁被 403 风控 → browser-use 填密码一次解锁；之后 window.appData JSON 里有 book.toc 全目录，正文 DOM #content，文档 URL /<user>/<book>/<slug>
