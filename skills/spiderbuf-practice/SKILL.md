@@ -1247,3 +1247,16 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **破法优先级**：①能借浏览器就借（官方通道一次 confirmed 后导出会话，Python 侧业务接口已验证直通，sessionid/sid_tt 30 天）；②纯协议采集（业务数据）不需要过登录墙——登录态是“会话 cookie”不是“签名”，借一次永久复用。
 - **匿名身份 bootstrap 路径（可复用）**：清站点数据→页面加载→TEA/bdms 自动注册匿名账号（LARK_SUITE_ACCESS_TOKEN/user_token/ttwid 全 SDK 签发）→ 导出 cookie 给协议端当“干净设备”用。（本次实测该身份过不了 MFA，但作为设备身份资产可用）
 - **curl_cffi 0.17.1 impersonate 上限=chrome152**，UA 写 159 会有版本错位，采集器建议 UA 与 impersonate 同版本。
+
+## 字节系 metasec 签名体系（2026-12 豆包项目蒸馏，来源 lg071550/tiktok-reverse 开源 + CSDN 纯算系列）
+豆包/抖音/TikTok 同 libmetasec_ml.so 签名同源 | App 协议逆向必查:
+- **X-Gorgon（hex 52 字符）**: state[0..4]=MD5(query)[:4]; state[4..]=stub[:4]; state[16..20]=u32 BE(ts); 全 ^gorgon_mask(20B); 20 轮 block[i]=!((ror4 ^ next).reverse_bits() ^ 20); out=gorgon_prefix(6B)+block→hex。query=URL query string，stub=x-ss-stub，prefix/mask 是 per-build 常量（so 或 assets 提取）
+- **X-Ladon**: salt(4)+Base64；明文 "{ts}-{license}-{app_id}" PKCS7(16)；轮密钥 MD5(salt+app_id)[:32]→4×u64LE+34 轮 Feistel；块: lo/hi u64, hi=k^(lo+hi.ror8); lo=hi^lo.ror61
+- **X-Argus**: SM3+SIMON-128/256+challenge digests v1-v6+nonce 合成 | **TicketGuard**: ECDSA P-256（passport 安全请求关键） | **Passport 字段**: XOR 编码
+- 开源: github lg071550/tiktok-reverse（Rust+PyO3, RequestSigner(device_id,install_id).sign(url)）
+- 架构教训: passport mobile error 16「该应用无权限」常是缺 metasec 签名头白名单（非缺 token）；**gorgon 常量本地提取 > 在线 hook**
+
+## 设备 root 纪律（用户两次纠正）
+- 临时 KernelSU（ghostlock-fix.sh+ksud late-load 恢复）**硬重启即丢**，恢复=/data/local/tmp/ksud late-load --allow-shell --package-name me.weishu.kernelsu
+- **软重启=/data/local/tmp/ksud soft-reboot**（重启前必查 root 类型！）
+- LSPosed 链路: 改模块DB后须 lspd 重启+软重启（bridge 时序）；ZN 状态机: machikado token/disable 自禁/.magic 首启
