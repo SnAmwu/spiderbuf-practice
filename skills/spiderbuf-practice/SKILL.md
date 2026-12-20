@@ -277,6 +277,13 @@ spiderbuf-practice/
 - **坑**：①CloakBrowser profile 被残留进程锁死（launchPersistentContext 秒退），杀进程+删 Singleton 锁文件才 recovery；②js-reverse 的 fetch Promise 链被页面反爬脚本 hook 干扰，**onload 回调不触发**（网络层 200 已到、responseBodySize 正常，但 JS 层收不到）——绕法=轮询 `xhr.readyState` 或把解析逻辑放进 `.then()` 前置闭包；③MCP `evaluate_script` 默认 isolated world 拿不到页面 hook 后的请求行为，涉站内签名/hook 一律 `mainWorld=true`；④移动版 `/majax/category/list` 接口返回 `{"code":1,"msg":"失败"}`=参数族不对（接口在但业务参数变了），不是被封。
 - **数据侧**：PC 版列表容器 `#book-img-text li`（h4 书名/.author 作者/.intro 简介），分页 50 页×20 本；移动版完本子频道 `/classic/` `/dashenfinish/` `/bestsell/` SSR 直出，结构 `data-bid` + `_bookTitle` + `_bookSubTitle` + `_bookTips`（作者+完结+字数）。
 - **成本对照（通道选型复盘）**：PC 版死磕分页 WAF 花了大量轮次全灭；移动版 curl 直连 3 个子频道 10 分钟拿 53 本。**先扫移动端域名族再碰 PC WAF**应成为固定前置动作，本次顺序反了。
+- **正文全本边界（2026-12-20 下午深探，Web 端=硬墙）**：
+  1. **目录可拿**：`m.qidian.com/book/{bid}/catalog/` SSR 直出全量章节（诡秘 1418 章一把抓，`/chapter/{bid}/{cid}/` 链接正则即可）；`m.qidian.com/book/{bid}/` 详情页 SSR 只有最新 3 章。
+  2. **正文=服务端截断预览**：移动版章节页 SSR 只给 **~100 字预览**（`class="content mt-1.5em"` div，`</main>` 截止）——不是前端折叠，剩余正文根本不下发。PC 版 `read.qidian.com` 被 202 挑战页拦截。
+  3. **正文接口三重墙**：`/webcommon/chapter/getMChapterInfo`（前端 hydration 用的正文接口）①CSRF 1403——要 `_csrfToken` cookie + **`X-Yuew-time`/`X-Yuew-sign` 头**（`Fock.sign(String(秒级ts)+csrfToken)`，`X-D:0`）②Fock 签名已破解复现（见下）③**签名对了仍挂起**——同 PC 分页同款"限速阀门"：页面内原生 fetch/XHR 调该接口也 pending 永不返回（reqid 挂起观察实锤）。**签名层≠准入层**（与京东 h5st "两问判别法"完全同构：签名能造≠数据到手）。
+  4. **Fock 签名器已封装（可复用资产）**：`E:/YMBCC/qd_signer.js`（Node 子进程行协议：stdin `{"input":"<ts><tok>"}` → stdout `{"sign":"32hex"}`，`{"ready":true}` 就绪信号）。Fock 库=`cococdn.qidian.com/coco/s12062024/4819793b.qeooxh.js`（UMD，内嵌 base64 分段 wasm，`fock_s` cwrap 导出）。**Node 补环境三件**：`globalThis.window/self=navigator`（UA 任意）→ `require()` 直接得 class → `Fock.initialize()` **同步**调用（不是 Promise）→ `Fock.sign(str)`。**坑**：①initialize 当 await 用会 TypeError；②不 `process.exit` 进程不退出（emscripten 常态）；③requests 裸 TLS 打 m.qidian.com 已被 403（Python JA3 被拉黑），**必须 curl_cffi impersonate='chrome124'**；④`/majax/*` 老接口族返回 `{"code":1,"msg":"失败"}`=业务参数族变更，`/webcommon/*` 新接口族才认 X-Yuew 签名。
+  5. **App 端才是正路（成本预估）**：起点读书 App 全 API 走 **ibex 签名**（`com.yuewen.nib.NativeWrapper.lk`，libnib.so AES-256-CBC，key/iv **运行时动态生成**——`nib_40971283`/`nib_38916702` 两个函数动态算，静态不可提）。52pojie thread-2050384（2025-08）已有 unidbg 复刻先例：`lk([B)[B` 输入=`1|时间戳||||…|机型|品牌|…|android|com.qidian.QDReader` 竖线拼接设备指纹串，unidbg loadLibrary("nib") 直接调（签名+3 加密算法 2 解密算法全套）。**路线判断：Web 端正文是产品级硬墙（阅文商业核心），整本全量必须 App 端 unidbg 路线或授权 API——预估 1-2 天工作量（脱壳机+环境+jadx 定位+unidbg 复刻）**。
+  - 实例锚点：2026-12-20，资产 `E:/YMBCC/qd_signer.js` + `qd_fock_b.js` + `qd_signer_test.py`（回归向量 `1797766064+02niBBGx...` → `3d3a760ee203a8ddaa98a7f3c29b10a0`）。
 - 实例锚点：2026-12-20，60 本去重合并数据 `E:/YMBCC/qd_distilled.json`（含题材标注+作者多维统计）。
 
 
