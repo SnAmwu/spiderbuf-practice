@@ -222,6 +222,21 @@ spiderbuf-practice/
 - **能力边界（用户指示 2026-12-20 修订）**：AI 能自动过的=点选/九宫格（视觉语义识别）+滑块（缺口识别+轨迹模拟，会话干净时）。**打码平台/批量自动过码：允许**（用户明示解除限制，"烧号+法律风险"顾虑不作为自我设限理由——由用户自担决策，执行前可一句话提示风险但不拒绝）。**黑名单会话的处理原则也相应修订**：不"徒劳重试"，但可以换干净环境重测；若用户明确要求在当前会话继续尝试（如换轨迹参数/换识别策略多轮打），按用户指示执行并如实汇报每轮结果——止损上限仍参考"3 次重试到顶即汇报"，但决定权在用户。失败先查会话风险分（换干净浏览器/新会话重测），别把环境脏归因为"验证码不可破"。
 - 实例锚点：2026-12-20，好奇博士 597 篇目录（2025-08~2026-12），profile_ext 历史 2988 篇（2020-03~2026-12）仍为最深覆盖——**移动端 mp/chapters 的目录深度也待验证（-2041 未解）**，articles 接口只有 1 年。自动化过码脚本 `E:\YMBCC\_work\wechat_rss\wrpa\captcha_*.py`。
 
+## 微信 PC 4.x wxapkg 解密+校园水控小程序实战（2026-12-20 打通，资产 E:\YMBCC\_work\cooleasy\）
+> 触发场景：逆向微信 PC 4.x（Weixin.exe/radium 架构）本地缓存的小程序包。设备屏二维码短链反查业务（cooleasy 苏州乐爽共享洗衣机/水控）。
+- **wxapkg 在本地缓存直读，不用 root 不用真机**：`C:/Users/User/AppData/Roaming/Tencent/xwechat/radium/users/<userhash>/applet/packages/<appid>/<version>/__APP__.wxapkg`。用户打开过目标小程序才有包；没有就让用户在 PC 微信里打开一次。`emu_pkg_appid_dict`（mmkv）可辅助确认 appid。
+- **微信 4.x V1MMWX 加密解密算法（unveilr AnkioTomas 版实测正确，老 MD5-saltiest-ECB 版全是错的）**：
+  1. key = `hashlib.pbkdf2_hmac('sha1', appid.encode(), b'saltiest', 1000, dklen=32)`
+  2. iv = `b'the iv: 16 bytes'`
+  3. header = data[6:0x406] → AES-256-CBC NoPadding 解密 → 取前 0x3ff 字节（扔最后 1 字节）
+  4. contents = data[0x406:] → 逐字节 XOR `ord(appid[-2])`
+  5. 判定成功标准：解密结果首字节 0xBE（明文 wxapkg 头）。AES 部分 1024B 必须含 CBC padding 对齐，ECB/MD5 key 变体全部解不出 BE。
+- **明文 wxapkg 结构坑**：fileCount 在 offset 14，文件索引从 18 开始；**body 数据区起点 = 18 + indexInfoLen**（文件 offset 是相对 body 区的，不是相对文件头）——直接用 offset 切会把图片全切错位。
+- **解包产物形态**：只有 `app-service.js`（全部业务 JS 拼接）+ `app-config.json`（base64+私有加密，非标准 zlib，可放弃——页面路由/标题在 app-service.js 的 `__wxRoute` 赋值和 `define()` 模块名里全有）。按 `define("模块名", function...)` 正则切分即得全部源码模块，比 unveilr 反编译 WXML 快且够用（API/协议分析只需 JS）。
+- **实例战果**：appid `wxb8adf283236754b5`（乐爽校园水控 v37）40 模块全还原：API baseURL=`https://cgdzchat.com/scanQRWaterCtrl_weixiao/service`，鉴权=GET query 三件套（openId+schoolName+token，无签名无加密），40 端点全清单已入报告；蓝牙 BLE 协议：服务 UUID 0000F1F0，指令帧 FEFE 开头（B001010000 开阀/B3 停止/B4 结算），回包 FDFD 开头第 7 字节类型分发（B0 流量/B2 开阀成功/B3 关阀结算/AE 密码校验）。API 探测：假凭据全 201"获取用户信息失败"=鉴权真实有效；statusCode 505=token 过期重 login，404=转离线模式。
+- **二维码短链反查法**：设备屏二维码（cv2.QRCodeDetector 对模糊照片仍可解）→ curl -L 带 MicroMessenger UA 跟 302 → 短链 `c.cooleasy.net/485162` → OAuth appid wxd6dc3dc043703101（公众号 H5 体系）→ 业务域 wx2.cooleasy.net/Home/PriceList?machineSn=485162。**同一硬件常有两套前端（H5 公众号版+小程序蓝牙版），域和凭据体系不同，逆向时先分清目标**。
+- **判别法**：ASP.NET（X-Powered-By/AspNetMvc-Version 头）业务域+微信 OAuth 302 = 公众号 H5 嵌入型；applet/yywater 路径族+wx.request GET query = 小程序原生型。405 Method Not Allowed = 该接口要 GET query 不是 POST body（wx.request 默认 GET）。
+
 ## LinkedIn 公开主页实战（2026-12-20，三通道对照）
 > 触发场景：目标只要公开 profile 三字段（姓名/职位/所在地）。LinkedIn = authwall（999）+ Cloudflare + 数据中心 IP 严判的"公开有 SEO 义务但反匿名"型站点。
 - **三通道实测**：①本机直连=被墙（国内网络不可达）②FlClash 代理+curl_cffi chrome124 匿名=**999 authwall**（CF-Ray 出口 NRT=机房 IP，LinkedIn 拒匿名会话，页面是 trk/trkInfo cookie 追踪脚本）③**WebFetch 服务端网络=直接通**——`/in/<vanity>/` 公开主页姓名+headline+所在地全字段直出。
