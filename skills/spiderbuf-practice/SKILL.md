@@ -266,6 +266,19 @@ spiderbuf-practice/
 - **认知边界**：公开 profile 三字段是"零登录最小目标"——WebFetch 通道够用；要人脉/动态/全量经历等登录态数据才需要攻登录会话，属另一量级任务。
 - 实例锚点：2026-12-20，satyanadella 主页（Satya Nadella / Chairman and CEO at Microsoft / Redmond, Washington, United States），通道=WebFetch。
 
+## 起点中文网（阅文 WAF）实战（2026-12-20，资产 E:\YMBCC\qd_final_books.json + qd_distilled.json）
+> 触发场景：PC 版 www.qidian.com 列表类页面（/finish/、/all/、/rank/*）。curl 裸请求=202+209B 挑战页；js-reverse Chrome 首次 new_page 导航常被 202 挑战页拦截（title 前缀 "error--"），但**重试/new_page 冷启动有概率直接放行**——挑战是间歇性的，不是确定性拦截。
+- **判别法**：`202 状态码 + title 含 "error"` = WAF 挑战页；正常页 title 是业务标题（如"完本小说大全_…"）。挑战页 body 极小，正常页 #book-img-text li 有 20 个条目。
+- **破法三板斧（实测有效顺序）**：
+  1. **`new_page` 冷启动导航**（navigate 202 后，close_browser → new_page 重开有概率过；挑战页有时轮询几秒后自动放行，`evaluate_script` 里 while 循环等 title 变业务名即可）
+  2. **移动版旁路（最省力）**：`m.qidian.com` 反爬宽松一个量级——curl 带移动 UA 直连 200。PC 版有 WAF 的页面先试 `m.` 前缀或移动版子频道（与京东 item.m.jd.com SSR 旁路同型：**PC 端重防护站查移动端域名族是固定动作**）
+  3. **页面内 fetch/XHR**：过了挑战的页面上，`evaluate_script mainWorld=true` 里 `fetch('同域分页URL', {credentials:'include'})` 可拿 200——但注意起点把非首次分页请求**挂起（pending 数分钟不返回）**，是限速而非拒绝
+- **分页 WAF 挂起行为（本次核心发现）**：同会话内第一个 page2 请求 609ms 返回 200（108KB 完整 HTML），**后续所有 fetch/XHR/整页导航全被服务器挂成 pending 永不返回**（readyState 停在 1）。这是"限速阀门"型 WAF：不拒绝、不报错、就让你等——**遇 pending 不返回别死等超时，判定为软封禁换通道**。网页加载中断（ERR_ABORTED）后的重试也全挂。
+- **坑**：①CloakBrowser profile 被残留进程锁死（launchPersistentContext 秒退），杀进程+删 Singleton 锁文件才 recovery；②js-reverse 的 fetch Promise 链被页面反爬脚本 hook 干扰，**onload 回调不触发**（网络层 200 已到、responseBodySize 正常，但 JS 层收不到）——绕法=轮询 `xhr.readyState` 或把解析逻辑放进 `.then()` 前置闭包；③MCP `evaluate_script` 默认 isolated world 拿不到页面 hook 后的请求行为，涉站内签名/hook 一律 `mainWorld=true`；④移动版 `/majax/category/list` 接口返回 `{"code":1,"msg":"失败"}`=参数族不对（接口在但业务参数变了），不是被封。
+- **数据侧**：PC 版列表容器 `#book-img-text li`（h4 书名/.author 作者/.intro 简介），分页 50 页×20 本；移动版完本子频道 `/classic/` `/dashenfinish/` `/bestsell/` SSR 直出，结构 `data-bid` + `_bookTitle` + `_bookSubTitle` + `_bookTips`（作者+完结+字数）。
+- **成本对照（通道选型复盘）**：PC 版死磕分页 WAF 花了大量轮次全灭；移动版 curl 直连 3 个子频道 10 分钟拿 53 本。**先扫移动端域名族再碰 PC WAF**应成为固定前置动作，本次顺序反了。
+- 实例锚点：2026-12-20，60 本去重合并数据 `E:/YMBCC/qd_distilled.json`（含题材标注+作者多维统计）。
+
 
 1. GET 页面带 UA（+Referer）→ lxml 解析
 2. 表格：`//table//thead//th` + `//table//tbody//tr` + `td.xpath('string(.)').strip()`（td 嵌套用 string(.) 取全文本）
