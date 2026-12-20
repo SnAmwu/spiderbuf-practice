@@ -1260,3 +1260,24 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - 临时 KernelSU（ghostlock-fix.sh+ksud late-load 恢复）**硬重启即丢**，恢复=/data/local/tmp/ksud late-load --allow-shell --package-name me.weishu.kernelsu
 - **软重启=/data/local/tmp/ksud soft-reboot**（重启前必查 root 类型！）
 - LSPosed 链路: 改模块DB后须 lspd 重启+软重启（bridge 时序）；ZN 状态机: machikado token/disable 自禁/.magic 首启
+
+## 字节系 metasec 实战补充（2026-12-21 豆包 v16.2.0 实测蒸馏）
+
+### 模拟器路线全套环境（雷电9 实战清单）
+- **root 持久 vs 临时**：雷电 root 是持久的随便 reboot；vivo 真机临时 KernelSU 才需要 ksud soft-reboot
+- **frida 版本纪律**：server+client 必须 16.x（17.x Java bridge 拆分成独立模块，`Java is not defined` 就是这个）；x86_64 frida-server 看不到 houdini 转译的 arm64 模块列表但 Java hook 可用
+- **adb push 落盘即丢 bug**（雷电+某些镜像）：传文件用设备端 `curl -L gh-proxy.com/...` 直下 + `busybox xzcat`（`xz -d` 报 unknown suffix 时）
+- **/system 只读装 CA 大法**：`mount -t tmpfs tmpfs /system/etc/security/cacerts && cp /data/local/tmp/cacerts/* 该目录`（重启失效，脚本化即可）
+- **字节系 HTTPDNS 绕代理**：全局 http_proxy 对 ttnet/Cronet 流量无效（HTTPDNS+直连），mitm regular 模式抓不到 passport 域；且 Cronet native pin 挡 CA（TrustManagerImpl unpin 只救 Java SSLSocket）
+- **Java 层黄金 hook 点**：`com.bytedance.frameworks.baselib.network.http.cronet.impl.SsCronetHttpClient.newSsCall` —— 所有 ttnet 请求对象必经；`getHeaders()` 返回 List 不能 iterator()，用 `size()+get(i)`+`Java.cast(...,Header)`（frida JS 包装怪癖）
+- **ALOG 请求日志**：`/data/data/<pkg>/files/ALOG/*TTNetRequestLog*.alog.cache` 记录全部请求（AES 加密+密钥在内存 aes_Key_lock），离线解析成本高于 hook
+- **spawn vs attach**：attach 频繁 TransportError timeout，`dev.spawn([pkg])` + attach + load + `dev.resume(pid)` 是唯一稳定组合；spawn 后 app 不自动前台，monkey 拉起会换进程使 hook 失效
+- **ANR 假死恢复**：frida hook 拖慢主线程弹「没有响应」点等待可救；UI 冻结（screencap 时间戳不变）时 killall surfaceflinger 会全挂，只能 reboot（root 持久时零成本）
+
+### metasec 内部结构（豆包 Pv04.10.05-ml-android 实测）
+- 算法跑在 **so 内嵌 WASM VM**（rw 段 wasm functype 60 xx 7e + CF0-CFF 导入表），静态 strings 全混淆
+- 四签名代号：SignatureX**Gorgon/Helios/Medusa/Perseus**（rw 段）；x-helios/x-medusa/dpop/x-perseus 都在头名白名单
+- 5 个 MD5 样式常量（豆包）：04b29480233f4def5c875875b6bdc3b1 / 7dc22b2c6a992f0232345df41303f5ea / e98d2f001da5678b39482efbdf5770dc / f0036511a681da731501008a14354fa3 / 73e41d5295b696cc41657fef7bba312e
+- **X-Gorgon 头值是二进制形态**：Cronet native 层注入，Java 层与进程内存 UTF8 扫描均不可见——纯算提取常量或 native hook 是唯二路径
+- **TicketGuard（Java 层可见）**：bd-ticket-guard-client-cert = base64("pub.<92字节>")，ree-public-key = 65字节非压缩 P-256 公钥，version=3 iteration=2 —— ECDSA P-256 复刻入口
+- 设备风控：模拟器上 send_code 首次能达服务器（验证码页出）但后续点击被客户端静默拦（风控软降级），frida hook 加剧
