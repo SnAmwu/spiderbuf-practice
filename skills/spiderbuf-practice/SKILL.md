@@ -1281,3 +1281,9 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **X-Gorgon 头值是二进制形态**：Cronet native 层注入，Java 层与进程内存 UTF8 扫描均不可见——纯算提取常量或 native hook 是唯二路径
 - **TicketGuard（Java 层可见）**：bd-ticket-guard-client-cert = base64("pub.<92字节>")，ree-public-key = 65字节非压缩 P-256 公钥，version=3 iteration=2 —— ECDSA P-256 复刻入口
 - 设备风控：模拟器上 send_code 首次能达服务器（验证码页出）但后续点击被客户端静默拦（风控软降级），frida hook 加剧
+
+### 豆包 App 协议登录闭环（2026-12-21 实测通过）
+- **全流程**：模拟器填号→勾协议→下一步(send_code)→真机收码→填码校验→选账号→登录成功；会话提取自 `files/keva/repo/ttnetKevaCookieStorage/ttnetKevaCookieStorage.blk`（高频 32hex=sessionid、120hex=odin_tt）+ `shared_prefs/account_sec_share_data.xml`（sec_user_id/d_ticket）
+- **重大发现：GET 类 passport 接口只要 cookie 对就放行，无需 X-Gorgon**——纯 Python 拿 sessionid+odin_tt 直接过 `passport/account/info/v2` 双域 200；签名头只挡 POST 敏感接口
+- **send_code 失败八成是代理**：http_proxy 挂着时 Cronet pin 拒绝报「网络异常」；`settings put global http_proxy :0` 清掉立通
+- **模拟器按钮点击无效的真相**：光标在 EditText 时 tap 按钮被吞——先点输入框激活再立即点按钮即可；「网络异常」toast = 点击已生效
