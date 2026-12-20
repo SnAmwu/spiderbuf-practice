@@ -1238,3 +1238,11 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **【实测】48px 位图字形余弦的分辨率极限**: "何"字的密文字形与黑体"何"相似度仅 0.640
   (布局偏移: 左竖勾更长/横笔穿透), 排第 27 名; 而密文字形与"们"0.734。字形比对的错不是
   随机噪声而是系统性形近混淆——候选列表必须给宽(20+)才能兜住正解
+
+### 豆包 QR 登录风控判定矩阵（2026-12-20 五轮实测终局）
+> 实验矩阵：浏览器官方✅ / 协议最小集⛔ / 协议自造签名+借msToken+a_bogus⛔ / 协议浏览器SDK匿名身份+TLS chrome152⛔ 全 2046。
+- **协议层已全破（可写进采集器）**：`sign=SHA256(排序前10参"k=v"&...+"&&app_key=2094abfcccefaeaffd24c622475fba10")`、`aid_sign=HMAC(HMAC(ts,APPKEY)[1字节], "aid=&path=&ts=当日UTC12点")`、`qs=XOR5(参数名清单)`、`ts=每日常量`、`fp=verify_+base36(ms)+随机段`。全部离线验证 3/3。
+- **最后一公里 2046 是“确认时刻”的风控画像**：判定输入 = mssdk 环境上报历史（浏览器 account_sdk_source_info 服务端有缓存，协议自造的是第一眼指纹）+ TLS 会话信誉（真 Chrome159 vs curl_cffi chrome152）。**纯 requests 打 QR 登录拿不到会话，但接口受理/扫码事件/状态机全通**。
+- **破法优先级**：①能借浏览器就借（官方通道一次 confirmed 后导出会话，Python 侧业务接口已验证直通，sessionid/sid_tt 30 天）；②纯协议采集（业务数据）不需要过登录墙——登录态是“会话 cookie”不是“签名”，借一次永久复用。
+- **匿名身份 bootstrap 路径（可复用）**：清站点数据→页面加载→TEA/bdms 自动注册匿名账号（LARK_SUITE_ACCESS_TOKEN/user_token/ttwid 全 SDK 签发）→ 导出 cookie 给协议端当“干净设备”用。（本次实测该身份过不了 MFA，但作为设备身份资产可用）
+- **curl_cffi 0.17.1 impersonate 上限=chrome152**，UA 写 159 会有版本错位，采集器建议 UA 与 impersonate 同版本。
