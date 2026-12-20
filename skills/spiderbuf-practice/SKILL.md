@@ -198,6 +198,21 @@ spiderbuf-practice/
 - **批量接口是提速神器（2026-12-20 补充）**：`/reading/reader/batch_full/v?item_ids=a,b,c&book_id&novel_text_type=1&req_type=1`（同签名）一次请求多章。**服务端单批硬上限 30 章**（第 31 条起条目 code=500/code_i32=101014 无 content 占位）——请求 100 章只回 30 章正文，别误判成失败。串行 30/批 ×3-4s → **4053 章全本 8 分钟**（vs 单章 1.8s×4053=2 小时）。并发度>1 会触发整批空 body（4 线程实测成功率崩到 10%），**单设备串行是硬约束**；尾段缺口（重试 8 次仍 +1 的批）冷却 60s+缩批到 20 即收敛。响应 data 是 dict（key=item_id）或 list 二形态，条目内 novel_data.item_id 兜底取 id。
 - 实例锚点：2026-12-20，《凡骨》7077516958534470656：第 95 章 Web 端 155 字 vs App 端 2236 字全文（截断墙正面绕过实证）；110 章零失败；**全本 4053/4053 章 832 万字 25MB 落盘**（三轮：195s+42s+93s）。快速采集器 `fanqie_batch_collect.py`。参考源：margbug01/MyDouyin internal/sign/fq（Go，2026 活跃，Apache-2.0）+ J3n5en/openfanqie selftest 向量。
 
+## 豆包（Doubao）协议登录实战（2026-12-20 全链打通，资产 E:\YMBCC\doubao_apk\）
+> 触发场景：字节系 AI 助手 app（包名 com.larus.nova，v16.2.0/vcode 16020040）。目标=协议端 QR 扫码登录。
+- **APK 获取路径（官网拿不到时）**：官网下载页是 SPA 壳无 APK 直链 → 豌豆荚详情页 `wandoujia.com/apps/com.larus.nova`，HTML 里 `data-app-id/data-app-vid/data-app-vcode/data-app-vname` 属性是全量元数据 → `GET wandoujia.com/apps/{appId}/download` 302 → `ucdl.25pp.com/fs08/...apk` CDN 直链（421MB 可断点流式下）。**判别法：三方市场详情页 data-app-* 属性比"下载按钮"href 可靠得多；应用宝详情页只会给自家 apk**。
+- **豆包网络架构**：业务+登录 API 全走 `www.doubao.com`（页面）+ `accounts.doubao.com`（passport）——**不是** snssdk/zijieapi 族。43 个 dex 全扫也搜不到业务 host（都在 passport SDK 4.4.6 内拼装）；`assets/domains/*.json` 只有 RTC/推送域。applet/log/mon 等辅助域走 zijieapi/doubao.com。
+- **协议登录链路（QR 扫码，纯 requests 零浏览器）**：
+  1. `GET accounts.doubao.com/passport/web/get_qrcode/?next=https://www.doubao.com&{公共参数}` → `data.qrcode`(base64 PNG) + `data.token`(32hex_2char) + `expire_time`(60s)
+  2. 轮询 `GET /passport/web/check_qrconnect/?...&token=` → `data.status`: `new`(未扫)→`confirmed`(确认)/`expired`(过期，响应会带新 token+QR 轮换)
+  3. confirmed 后 set-cookie 会话凭证；redirect_url 若有则 GET 完成会话建立
+- **【本轮最值钱】passport 2035 判定矩阵**：check_qrconnect 带全套浏览器参数（含 account_sdk_source_info/qs/msToken/a_bogus/fp）Python 重放=**2035「非法请求」**；浏览器内手动 fetch 带同样的参数也 2035；**只带最小参数集+sign(query)+x-tt-passport-csrf-token(header)=200**。根因：**sign 与 account_sdk_source_info/fp 存在绑定校验**——借力浏览器的 sign 配上请求方自己的其他指纹值必失败。**破法：全部不带，只留 sign**。通用教训：字节 passport 系接口「参数越全越容易死」——先试最小集，别默认"复刻越像越好"。
+- **`account_sdk_source_info`/`qs` 编码已破**：逐字节 XOR 0x05 → hex。`qs` 解出=参与 sign 的参数名清单（字母序逗号分隔）；`account_sdk_source_info` 解出=浏览器指纹 JSON（hardwareConcurrency/webgl/automation/performance 等）。这是字节 passport web SDK 4.4.6 通用编码（抖音/TikTok web 同构），解码一行：`bytes(b^0x05 for b in bytes.fromhex(s)).decode()`。
+- **公共参数最小集**（aid=497858 豆包 web）：`passport_jssdk_version=4.4.6&passport_jssdk_type=normal&is_from_ttaccountsdk=1&aid&language=zh&account_app_language=zh-CN&ts&p_ca=4.0.26&p_ca_real=1.0.0.1105&multi_login=1&account_sdk_source=web&biz_trace_id&device_platform=web&os_type=1&terminal_type=2` +（check 必须）`sign`。**get_qrcode 连 sign 都不要求**；sign 会话内固定（不含时间项），借力浏览器抓包一次可长期复用直到会话失效。
+- **抓包方法论**：js-reverse MCP 的 `list_network_requests urlFilter=passport` 一把抓到全部登录请求；`get_network_request` 返回结构化 `query.params`（自动 URLDecode）+ 完整 requestHeaders——比手工复制 URL 可靠。页面内 `evaluate_script mainWorld=true` fetch 做对照实验（同 cookie 同源）是区分「参数问题 vs 会话/IP 问题」的裁决者。
+- **APK 解包情报价值评估**：43 dex ×10MB 全扫域名（约 3 分钟）确认「业务 host 不在 dex」本身就是关键结论——省掉无限期猜域名；真接口清单从 web 端 chat bundle 静态搜 `get_qrcode` 白名单数组获得（`/passport/web/get_qrcode|check_qrconnect|scan_qrcode|confirm_qrcode|expire_qrcode...` 全家桶一次列出）。**前端壳=接口清单雷达**（与京东 h5st 案例同款方法）。
+- 登录器：`scripts/doubao_qr_login.py`（生成 QR 自动弹出+轮询+confirmed 落盘会话）；协议客户端 `scripts/doubao_passport.py`。GitHub 同行情报：MYX0915/doubao-android-collector（扫码链路静态分析，/inapp/scan-login 双 POST 流）+ ATEXWONB/doubao-textmod（LSPosed 模块）。
+
 ## 平台抓取技巧补充
 - **语雀密码知识库**：requests POST 解锁被 403 风控 → browser-use 填密码一次解锁；之后 window.appData JSON 里有 book.toc 全目录，正文 DOM #content，文档 URL /<user>/<book>/<slug>
 - **飞书云文档**：正文若是 board/思维导图 → 只有 internal-api-drive-stream 预览图（需浏览器会话 cookie fetch 导出）；彩色思维导图本机 OCR（RapidOCR/ddddocr）识别不了，留图人工看
