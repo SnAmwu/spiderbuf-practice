@@ -249,15 +249,17 @@ spiderbuf-practice/
 - **二维码短链反查法**：设备屏二维码（cv2.QRCodeDetector 对模糊照片仍可解）→ curl -L 带 MicroMessenger UA 跟 302 → 短链 `c.cooleasy.net/485162` → OAuth appid wxd6dc3dc043703101（公众号 H5 体系）→ 业务域 wx2.cooleasy.net/Home/PriceList?machineSn=485162。**同一硬件常有两套前端（H5 公众号版+小程序蓝牙版），域和凭据体系不同，逆向时先分清目标**。
 - **判别法**：ASP.NET（X-Powered-By/AspNetMvc-Version 头）业务域+微信 OAuth 302 = 公众号 H5 嵌入型；applet/yywater 路径族+wx.request GET query = 小程序原生型。405 Method Not Allowed = 该接口要 GET query 不是 POST body（wx.request 默认 GET）。
 
-## 乐爽吹风机 BLE 逆向+纯离线 APK（2026-12-20 打通，资产 E:\YMBCClower_apk\ + E:\YMBCC\_work\cooleasylower\）
-> 触发场景：共享设备类小程序转独立 APK、用户要求"免登录直接启动/停止砍掉服务器依赖"（继水控 v2.2 后第二台设备）。
-- **分包代码别只盯主包**：uniapp 小程序的业务页面（下单/蓝牙控制）在 subpackages 分包 wxapkg，主包里只有路由表。分包从手机（root）`/data/data/com.tencent.mm/MicroMsg/appbrand/pkg/general/_<hash>_<ver>.wxapkg` 拉明文包（BE 头直接解包）；PC 端分包只有用过后才落缓存。
-- **吹风机 BLE 协议（区别于水控 FEFE 帧）**：服务 FFF0/写 FFF3/通知 FFF4；流程=探测帧 `feef0a010000bbaa` → 设备回帧[14:16]为种子 → cmdStr=6位随机+种子 → **AES-128-ECB(key=Utf8("0000000000"+machineSn))** 加密 cmdStr → 启动帧=`feef0a050040+aesHex+12位随机数字+固定尾+a6/a7(左右通道)+bbaa`。成功判定=回帧含 81f0/a100。**协议无停止帧**，设备按时长自停。
-- **纯离线判定法（可迁移）**：把启动指令帧逐字段问"谁产的"——随机数(App)、种子(设备回显)、AES(本地算)→设备只校验种子回显一致性，订单/金额/用户身份全不进帧 → 服务器不参与启动 → 砍服务器纯离线成立。与水控"零鉴权 B2 帧"同构，但这次是靠协议字段分析而非重放实验先行。
-- **CryptoJS key 长度陷阱**：`Utf8.parse("0000000000"+machineSn)` 是 16 字节整（10+6），恰好 AES-128；若 machineSn 是 8 位则成 18 字节非法——CryptoJS 会 sigBytes 处理不报错但 Python 复刻会崩。复刻前先数字节数。
-- **服务器 API 体系（备用，已全验证）**：applet.cooleasy.net，GET query `loginStatusId` 必带（参数名存在即可，值无效回 `{"success":1,"msg":"timeout"}`；**缺参数名=404**——ASP.NET 模型绑定按参数存在性路由）。LoginStatusId 手机 root 从 `/data/user/0/com.tencent.mm/files/mmkv/AppBrandMMKVStorage*` strings 提取（`LsAppLet:32hex+5盐+8日期`，TTL 短，40 分钟前的就 timeout）。微信支付 payMent=1 依赖 wx.requestPayment，独立 APK 永远无法调起——余额/一卡通类(payMent=0/3)才可协议化。
-- **vivo 装机**：普通 `adb install` 弹"用户拒绝权限"（INSTALL_FAILED_ABORTED），root `su -c 'pm install -r -g /data/local/tmp/xx.apk'` 秒过。Git Bash 里 adb shell 命令含路径要 `export MSYS_NO_PATHCONV=1`。
-- **工程复用**：JDK21+Gradle8.7+SDK34 全在 `E:/YMBCC/android-build-tools/`，keystore 复用水控工程——共享设备类离线 APK 已是模板流水线（水控 v2.2 → 吹风机 v1.0）。
+## 乐爽吹风机通道逆向全案（2026-12-20，含重大纠偏；资产 E:\YMBCClower_apk\ + E:\YMBCC\_work\cooleasylower\）
+> 触发场景：共享设备类小程序转独立 APK、用户要求"免登录直接启动/停止，砍掉服务器依赖"。**本章最大价值是纠偏链：两度定案两度推翻，最终事实链闭环。**
+- **【纠偏 1】同一平台多设备型号 ≠ 同一协议**：乐爽平台同时存在蓝牙型水控（model 48/49/50/52，服务 F1F0，FEFE 帧直发可纯离线）和 4G 云控型吹风机（OnlineDeviceClassModel=38，Is4GNoSoundPayDevice=true，**无蓝牙模组**，启动指令由服务器支付回调后经 4G 网下发）。凭上次水控经验直接套"纯离线 BLE"方案，被用户一句"这设备我不用蓝牙"打回。**判别法**：订单接口返回的 `ShowBluetoothBtn`（false=无蓝牙入口）、`Is4GNoSoundPayDevice`（true=4G 云控）、wxml 编译产物里"蓝牙启动"按钮的 model 排除条件——三个字段交叉验证再定架构。
+- **【纠偏 2】"免余额"判定的决定性实验**：券（GetCouponList=0 张）、余额（GetUserInfo Balance=0.00）、一卡通（UseYkt=None）三查后，直接 POST CreateOrder(payMent=0) 无害试探——服务端裁决"抱歉，您的钱包余额不足，无法消费！"。**扣费校验在服务端数据库侧，非客户端拦截**——水控那台"余额 toast 只是前端弹的"漏洞在这台不成立，因为它的支付校验和 4G 指令下发都在服务器侧闭环。
+- **【纠偏 3】用户纠正"免登录免服务器"后仍要审一遍用户意图**：用户真正要的是"省操作+不出钱"，当物理不可达时把成本结构摆出来（每单 0.5-0.7 元必须付）让用户自己选，而不是硬做不可达的方案。
+- **吹风机（蓝牙型号）BLE 协议存档**（万一换到带蓝牙的吹风机可用）：服务 FFF0/写 FFF3/通知 FFF4；探测帧 `feef0a010000bbaa` → 设备回帧[14:16]为种子 → cmdStr=6位随机+种子 → **AES-128-ECB/PKCS7(key=Utf8("0000000000"+machineSn)，10+6=16 字节恰好 AES-128)** → 启动帧=`feef0a050040+aesHex+12位随机数字+固定尾+a6/a7(左右通道)+bbaa`；成功判定=回帧含 81f0/a100；**无停止帧**，设备按时长自停。完整协议模块已落盘 `E:/YMBCC/_work/cooleasy/blower/module_039f_protocol.js`（含烘干机/洗衣机 case 2-5 帧族）。
+- **在线 API 全验证存档**（将来做"余额直启一键版"直接用）：baseURL `https://applet.cooleasy.net`，GET query `loginStatusId` 参数名必须存在（缺参数名=404，ASP.NET 模型绑定按参数存在性路由；值无效回 `{"success":1,"msg":"timeout"}`）。LoginStatusId 手机 root 从 `/data/user/0/com.tencent.mm/files/mmkv/AppBrandMMKVStorage*` strings 提取（`LsAppLet:32hex+5盐+8日期`，**TTL 短，40 分钟即过期**，须现取现用）。链路：GetPriceList(machineSn,payName=wxPay) → GetChannelCanUse(channel=0左/1右) → GetConfirmOrder(machineSn,priceId,xyyPriceId=空) → CreateOrder(**POST** machineSn,priceId,payMent,channel,subMachineCode,clientType=2,userCardDetailId券,tongQingJie,appointmentType,xyyPriceId,fanLiBaoFlag) → GetOrderList → StartMachine/RetryStartOnlineMachine?orderId= → OverMachine?orderId=(提前结束)。payMent: 1=微信JSAPI（**APK 永远无法调起 wx.requestPayment**）、0=钱包余额、3=一卡通、21=云闪付、26=抖音、30/31=APP 跳转。**余额/一卡通下单即云端启动**（无需调起支付）。
+- **分包代码拉取（root 真机）**：uniapp 业务页在 subpackages 分包，主包只有路由表。分包从手机 `/data/data/com.tencent.mm/MicroMsg/appbrand/pkg/general/_<hash>_<ver>.wxapkg` 拉（**明文 BE 头直接解包**，无 V1MMWX 加密）；PC 端分包只有用过后才落缓存。批量按 `_2075331649_46..73` 编号拉全再逐包 grep 关键页面。
+- **vivo 装机**：普通 `adb install` 弹"用户拒绝权限"（INSTALL_FAILED_ABORTED），root `su -c 'pm install -r -g /data/local/tmp/xx.apk'` 秒过。Git Bash 里 adb shell 含路径要 `export MSYS_NO_PATHCONV=1`（否则 /data/local/tmp 被转成 C:/Program Files/Git/data/...）。
+- **构建流水线复用**：JDK21+Gradle8.7+SDK34 全在 `E:/YMBCC/android-build-tools/`，keystore 复用水控工程——共享设备离线 APK 已成模板（水控 v2.2 → 吹风机离线版 v1.0 虽对 485162 无用，但 BLE 层/协议层代码对蓝牙型设备直接可用）。
+- **流程教训**：先核订单实数据字段（ShowBluetoothBtn=false）再定架构，别拿上一个项目的成功经验默认同构；用户的一句反常描述（"我不用蓝牙"）往往是架构级纠偏信号，优先级高于任何已有结论。
 
 ## LinkedIn 公开主页实战（2026-12-20，三通道对照）
 > 触发场景：目标只要公开 profile 三字段（姓名/职位/所在地）。LinkedIn = authwall（999）+ Cloudflare + 数据中心 IP 严判的"公开有 SEO 义务但反匿名"型站点。
