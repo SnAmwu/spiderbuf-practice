@@ -230,7 +230,8 @@ spiderbuf-practice/
 
 ## 微信公众号 profile_ext 历史文章实战（2026-12-19~20，资产 E:\YMBCC\_work\wechat_rss\）
 > 触发场景：抓微信公众号全部历史文章转 RSS。接口 `mp.weixin.qq.com/mp/profile_ext?action=getmsg`（未文档化），凭据 5 元组 uin/key(256hex)/pass_ticket/wap_sid2/appmsg_token。
-- **凭据墙（★★）**：key ~30 分钟过期且离线不可构造。破法=mitmproxy 中间人抓包流水线：`--allow-hosts 'mp\.weixin\.qq\.com'` 只解密目标域（加速页面加载）→ addon 按 `"key=" in path` 标记关键请求 → `extract_creds.py` 自动提取最新凭据 → `refresh_creds.ps1` 一键化（起 mitmdump→开系统代理→用户刷一篇文章→抓到 key 后 12s 收尾→关代理→提取）。**requests 必须 `trust_env=False`** 避免撞抓包代理证书（CERTIFICATE_VERIFY_FAILED）。
+- **凭据墙（★★）**：破法=mitmproxy 中间人抓包流水线：`--allow-hosts 'mp\.weixin\.qq\.com'` 只解密目标域（加速页面加载）→ addon 按 `"key=" in path` 标记关键请求 → `extract_creds.py` 自动提取最新凭据 → `refresh_creds.ps1` 一键化（起 mitmdump→开系统代理→用户刷一篇文章→抓到 key 后 12s 收尾→关代理→提取）。**requests 必须 `trust_env=False`** 避免撞抓包代理证书（CERTIFICATE_VERIFY_FAILED）。
+- **【微信 4.0 认知修正 2026-12-20】①key 是长效的**（实测同一把 key 跨 22 小时未换，"30 分钟过期"旧结论错——短命的是 wap_sid2 cookie，随微信/系统重启失效 ret=-3）。②**微信 4.0 新渲染进程的文章页请求不带 cookie**（刷新已开页面/新点开文章都抓不到 cookie）——但**query 参数自带全套认证**（appmsg_token/pass_ticket/wxtoken/uin/key），profile_ext 无 cookie 直打可过认证层（ret≠-3）；只带 key 不带其余参数才 -3。③cookie 种子源头=文章页首次 `/s?` 请求的响应（用户点开一篇未缓存的文章才发）；微信对开过的文章有渲染进程缓存不重发 /s。实操：**提凭据只需任意带 key 的 URL（query 全参数），无 cookie 也行**。
 - **ret=-6 账号级限流（★★★）**：~220 次翻页后该账号所有请求 -6（换 key/换会话/offset=0 全拒=纯账号打标）。破法三件套：**限速 10s/页 + 单轮 150 页上限 + 断点续抓**（crawl_state.json 记 offset）；打标后**立即止损**（异常/空页即停不探测），等数小时自动衰减再续。RET_HINTS 字典化错误码提示（-6/200013/-3）。
 - **多图文解析**：一条群发 = `app_msg_ext_info`（主文章）+ `multi_app_msg_item_list`（子文章数组），都要收；链接去重必须按 **sn+mid+idx**（微信文章唯一 ID）而非完整 URL——不同接口给的链接参数后缀不同（scene/chksm 差异），按字符串去重必误判。
 - **代理广播坑**：注册表改 ProxyEnable 后 Chromium 内核 52s 才感知 → `SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, 'Internet Settings')` 后 10s 内生效（proxy_on/off.ps1）。
