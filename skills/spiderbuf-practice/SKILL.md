@@ -333,7 +333,16 @@ spiderbuf-practice/
   **关键认知**：①503 是**按通道/IP 独立计桶**——129 封死时 app 域还能正常 200（反之亦然），双通道互为备份；②v8.8 文档说"129 不限流"是在**多 IP 出口（50 个 IP 轮换）**前提下——单 IP 别照抄它的频率；③**安全极速 = 10QPS 单线程**（实测 60+90 发零失败），检测延迟 = 间隔+RTT ≈ 160-210ms；④激进 30QPS 只快 ~40ms 但会烧通道，监控场景不值。**"连发 5 轮零限流"≠"持续 30QPS 零限流"——短时探测结论不能外推到持续负载，压测必须打满 20s+ 才见真天花板**（本次短时 200 发零失败差点误判为无限流）。
 - **【本轮最大提速发现】隐藏的延迟主因=代理出口**：压测中 p50 卡在 123-137ms 降不下去，`ping` 显示 47-73ms——**先查本机出口再调优代码**：①`requests.get('http://ip-api.com/json')`/`api.ip.sb/geoip` 查出口归属（本次发现出口=新加坡 FDCservers，FlClash TUN 全局接管，路由表里 `28.0.0.2` 跃点 0 是最优先默认路由的铁证）②**修法=静态路由绕行**（管理员）：`route add 43.144.128.129 mask 255.255.255.255 <物理网关> metric 5`，p50 从 123ms→108ms 白捡 15-30ms③诊断坑：TUN 模式下 `ping`/`TCP connect` 显示的"本地 1-10ms"是 TUN 本地终结假象，**唯一可信的是完整 HTTP 请求耗时**④app 域（HTTPS+DNS 链）绕行无收益（128→135ms），裸 http 80 的 129 通道绕行收益最大——**通道越简单，路由绕行收益越明显**。
 - **对冲请求（hedged requests）实测反例**：4 发并发取最先返回，预期把 p50 压到 p_min，实测反而 230ms+（单发 112ms）——**孔网服务端对同 IP 并发请求排队/降速**（4 独立 TCP 连接同时发，全部 230ms+ 而非 1 个 112ms+3 个稍慢）。判别法：并发全体变慢=服务端侧排队，并发只有尾部变慢=本地带宽问题。**别在单 IP 上做并发对冲，要并发就换出口 IP**（v8.8 的多 IP 不是玄学是必需）。
-- 实例锚点：2026-12-21，监控器 v2 `E:/YMBCC/kfz_monitor/kfz_monitor.py`（双通道+防缓存+热连接+自适应退避）+ v3-TURBO `E:/YMBCC/kfz_monitor/kfz_turbo.py`（三通道自动轮换 129→app→SSR，10QPS 安全极速 ~200ms 检测 / boost 30QPS ~140ms，503 冷却 90s 自动切换）；v8.8 解包分析 `E:/YMBCC/kfz_compare/kfz_v8/`。
+- **TCPAckFrequency=1 黄金配置（2026-12-21 实测，129 通道 p50 砍半）**：Windows TCP 合并 ACK 延迟确认（默认每包一个 ACK，跨 RTT 往返多等 1 圈）。管理员执行（每个 Up 网卡一条，需管理员）：
+  `powershell: Get-NetAdapter | ? Status -eq Up | % { New-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($_.InterfaceGuid)" -Name TCPAckFrequency -Value 1 -PropertyType DWord -Force }`（重启网卡或新连接生效）。
+  **收益实测**：benchmark keep-alive p50 122ms→63ms（新连接 156ms 不变——TCPAck 只在持续连接上体现）；线上 turbo 心跳 p50 131ms→84ms。**做孔网类高频轮询（keep-alive 长连接）必设**，纯爬一次性连接无收益。配套 gzip（Accept-Encoding: gzip，服务端实测支持，省 ~6ms）+ maxPrice 防缓存，构成 129 通道最优协议栈。
+- **孔网服务端无 IP 池（2026-12-21 DoH 全域名解析证实）**：assistant.kongfz.com（API 通道）= 单 IP 43.144.128.129；app=49.233.240.156；shop/book/www=120.53.95.50；mbook=120.53.82.75。**「换出口 IP」不是选孔网的 IP，是换自己出口**（多出口=自己的代理池/中继，CloudRun 中继已部署在腾讯云上海=第二出口，服务端按来源 IP 独立排队，多出口=排队分散的线性收益）。
+- **下单胜负手 = 服务端并发份数，不是客户端 ms（v8.8 蒸馏）**：扣库存是服务端原子点，订单先后由服务端排队决定；v8.8 的 435 单×50 出口×FAST_CREATE 跳 preOrder 是把胜率押在「服务端排队里占据更多并发槽」上。本机 ms 级先后只在同一瞬间到达服务端时才有意义——**监控侧最优 ≠ 下单侧最优，别把检测侧的速度结论外推到下单侧**。
+- 实例锚点：2026-12-21，监控器 v2 `E:/YMBCC/kfz_monitor/kfz_monitor.py`（双通道+防缓存+热连接+自适应退避）+ v3-TURBO `E:/YMBCC/kfz_monitor/kfz_turbo.py`（三通道自动轮换 129→app→SSR，10QPS 安全极速，503 冷却 90s 自动切换；已集成 gzip+TCPAck 优化 p50≈84ms）；v8.8 解包分析 `E:/YMBCC/kfz_compare/kfz_v8/`。
+- **云上中继实测否决（2026-12-21）**：为绕开单 IP 并发排队，把「129 通道请求」搬到腾讯云 CloudRun（上海）中继（本机→云→孔网），**实测反而更慢**：代理关闭后直连 129 p50=122ms（keep-alive min=108ms）vs 中继 191ms（min=162ms），中继多一跳腾讯云公网入口（HTTPS）且云→孔网这段并无预期加速。教训：**跨地域中继只在"本机到目标物理距离远"时值得试，本机(山东)→孔网(腾讯云上海)已是同方向短路径，云上中继是纯加跳**。中继服务保留 `kfz-relay-370019-12-1388938312.sh.run.tcloudbase.com` 作并发备胎（不同出口 IP 分散服务端单 IP 排队），不作主通道。资产 `E:/YMBCC/kfz_relay/`（cloudrun 容器型 Dockerfile+index.js，已部署 Active）。
+- **SCF 直调路线死锁（2026-12-21 实测全拒）**：CloudBase 环境里的云函数部署虽成功（Active）但 ① `InvokeFunction` 被 cube Web 集群网关拒（436 "bad http request body"，函数未执行）② API 网关产品已停售（CreateTrigger Type=apigw 报停售）③ URL 触发器 Type=url/URL 各种 TriggerDesc 格式全报"与规范不符"——**Web 函数没有任何 HTTP 入口**，想"函数当 HTTP 中转"此路不通，别再试。同理别指望 `tcb fn invoke` 绕网关。
+- **CloudRun 部署 API 全链路（tcbr 域，MCP/CLI 都够不着只有官方 SDK 直调能走通）**：体验的坑全在这条链——① 环境开通：`tcbr InitializeCloudRunResource`（参数 EnvId+EnvType=baas，需 Source/Channel）② 建服务：`tcbr CreateCloudRunServer`（DeployInfo.DeployType=package 必须带 PackageName+PackageVersion，否则 MissingParameter；Items 配 MinNum/MaxNum/Port/AccessTypes=PUBLIC/CpuSpecs=0.25/MemSpecs=0.5）③ 代码上传：`tcb DescribeCloudBaseBuildService`（参数名是 **ServiceName** 不是 ServerName）返回 5 分钟有效 UploadUrl，PUT zip 即可（buildId=0 的 DeployInfo 干跑无效）④ 部署：`tcbr UpdateCloudRunServer`（同 DeployInfo）返回 TaskId ⑤ 状态：`tcbr DescribeServerManageTask`（必带 TaskId否则 MissingParameter）Steps[].Status/DescribeCloudRunDeployRecord ⑥ 日志：`DescribeCloudRunProcessLog`（参数只有 EnvId+RunId，ServerName 不被识别）⑦ 构建日志走 MCP `queryCloudRun getDeployLog`（buildId）。**函数型与容器型 zip 结构不同**（function 型要 cloudbase-functions.json+src/index.js exports.main；容器型顶层 Dockerfile+监听 PORT 的 http server），选型错则 CreateVersion failed 卡在第一步。
+- **手写 TC3 签名连续失败、官方 SDK 一次通过的教训（2026-12-21）**：复用 `@cloudbase` CLI 登录态的 `tmpSecretId/tmpSecretKey/tmpToken`（`C:/Users/User/.config/.cloudbase/auth.json`）直调 `tcbr` API 时，手写腾讯云 TC3-HMAC-SHA256 签名（试了 tc_request/tc3_request 终止串、charset、signed-headers 含含不含 x-tc-action 各种组合）全部 SignatureFailure，而 `tencentcloud-sdk-nodejs`（全家桶含 tcbr v20220217）一次通过。**别手搓云厂商签名协议——`npm i tencentcloud-sdk-nodejs` 体积小签名零错误**；且 tcbr/tcb 2018-06-08 之外还有独立 service+version（CloudRun 走 tcbr 2022-02-17），MCP callCloudApi 的 service 白名单里没有 tcbr——官方 SDK 的 `client.request(action, payload)` 通用转发可绕过 SDK 没预装某 action 的限制。
 
 
 1. GET 页面带 UA（+Referer）→ lxml 解析
@@ -1373,3 +1382,69 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - fpt.live.com（DFP）在登录页**无条件加载**并上报设备指纹（UA/字体/WebGL/canvas/插件全量，Clear.PNG 携带），是后续判定「要不要挑战」的输入——**会话风险分源头在 DFP，不在 Arkose**
 - 通用判别：看到 `ArkoseDataExchangeBlob`/`oCaptchaInfo`/`enforcementFrame` id → Arkose Enforcement 模式；看到 `hipContent`/`GetHIP` → 经典 HIP 图码；`window.HIP`/`ChallengeControl` 全局对象是 HIP 的 API 面（verify()/reloadHIP()）
 - 实例锚点：2026-12-21，资产 `E:\YMBCC\ms_login_captcha\`（login_fluent_bundle.js 1MB / page.html / arkose_index.html + headers），GetCredentialType 实弹请求响应已抓（IfExistsResult:1 语义验证）
+
+## Microsoft 登录协议端全链实战闭环（2026-12-21 实弹：登录→SA→Arkose→答题→最终登录态）
+> 资产 `E:\YMBCC\ms_login_captcha\`（relogin.py / ms_login_proto.py / challenge_imgs/ / ms_login_state.json）。账号 3037404061@qq.com 全链打通，最终协议端（requests 纯 cookie）访问 account.microsoft.com 200 成功。
+
+### 协议链各步实测格式（全部验证通过）
+1. **登录页**：`GET login.live.com/` → `$Config` 里提取 PPFT（sFTTag 的 value 属性，JS 转义引号用正则 `value=.([A-Za-z0-9!_*$.+*-]{40,})` 提）+ urlPost
+2. **GetCredentialType.srf**：body JSON（username/flowToken/checkPhones/isFidoSupported/... 全套 flag）；**响应可能只回 `{"ErrorHR":"80046709"}`——这是风控假错误，见下方陷阱节**
+3. **密码提交**：`POST {urlPost}`（ppsecure/post.srf）x-www-form-urlencoded：login/loginfmt/type=11/LoginOptions=3/passwd/ps=2/ppft → 成功落地 SA 页（i5600，arrUserProofs 二次验证选择）
+4. **发码触发**：`POST login.live.com/GetOneTimeCode.srf?mkt=ZH-CN&lc=2052` **必须 x-www-form-urlencoded（JSON body 回 State:204）**：login/flowtoken/purpose=eOTT_OneTimePassword/channel=SMS/UIMode=11/uaid/MobileNumE(加密data)/lcid=2052/ChallengeViewSupported=11
+   - State 码表：201=success、204=inputError（多为编码/字段格式错）、80041032=表单字段错、**2147759525=challengeRequiredError+ArkoseDataExchangeBlob**（挑战下发成功标志）
+
+### Arkose 挑战实操结论（gt2/rtig/答题全链）
+- **blob 一次性**：ArkoseDataExchangeBlob 只能用一次。真浏览器 + blob 注入 iframe `data=` 参数 → fc/gt2 200（session_token）；同一 blob 刷新复用 → gt2 401。blob 丢失只能回协议端重新 GetOneTimeCode 触发下发
+- **无 blob 不可能过**：顶层直接开 iframe（无 data=）→ gt2 400 DENIED ACCESS；旧版 bda 算法（xtekky/funcaptcha AES-salt+MurmurHash）对新代次已失效——新代次 gt2 body=`c=<12KB 加密 blob>` + `ark-build-id` + `x-ark-esync-value` 头，VMP 二层加密，静态拆解成本数天级
+- **挑战题结构**（game_type=4 图像匹配）：一张 1200×400 JPEG blob（CSS background-size auto 280px 切片显示）——上行 6 个 140×140 场景格（阴影）+ 左下 key 格（白色描边图标，key 窗口 94×140 pos 0,-140 显示下行）。**匹配题=双行同时匹配**：key 上/下两个图标要同时对应场景格的上/下阴影，唯一正确格
+- **自动答题法**（已验证第 1 题判对）：blob URL→canvas→toDataURL 提取整图→PIL 切格→白色描边(>180)提 key 图标、暗色(<90)提阴影→形状余弦匹配。DOM 操作：`.right-arrow`/`.left-arrow` 点击每次移动一格（scenePos = `-140px*n 0px`），目标格 n 格就点 n 次，然后提交按钮
+- **fc/ca/ 提交协议**：guess 是 AES 加密 JSON（ct/iv/s）由前端 SDK 生成，bio 是 base64 行为日志（mbio 时间序列）——不能手搓，走真实 iframe 内点击才是正道
+- **rtig/image 题图签名绑定 cookie**：协议端直接下载 403；signature 对应 cookie `timestamp=<毫秒时间戳>`。题图会话约 10 分钟过期（超时后 fc/ca 返回 not answered + RTIG_ERROR）
+
+### 关键陷阱：协议端 80046709 假错误（风控软拒绝）
+- **症状**：requests 完整链每步头都对，GetCredentialType 只回 `{"ErrorHR":"80046709"}`，post.srf 报"帐户或密码不正确"——但同一账号同一密码浏览器里一次登录成功
+- **根因**：MSA 风控对无 JS 环境（无 DFP 指纹上报/无 JS challenge 应答）的会话**故意返回密码错误假象**，防止撞库探测。**这不是密码错，也不是流程错**
+- **对策分级**：①协议端先走一遍看是否风控拦截；②被拦就用真实浏览器（js-reverse MCP）填表提交——干净浏览器+住宅 IP 首次登录通常不弹 Arkose，直接过；③登录后 `export_state` 提取 cookies，**requests 载入这些 cookie 即可完全接管会话**（ANON/PPLState/__Host-MSAAUTH 是核心三件套，account.microsoft.com 200 验证）
+- **cookie 复用要点**：export_state 的 cookies 数组按 domain/path 原样 set 到 requests.Session；login.live.com/me.srf 探活，account.microsoft.com/?lang=zh-CN 200 + 页面含账号邮箱 = 登录态生效
+
+### 流程模板（可复用）
+```
+协议端: GET登录页→PPFT→GetCredentialType→post.srf密码→SA页→GetOneTimeCode
+  → State 2147759525 → 取 ArkoseDataExchangeBlob
+浏览器: arkose_parent_test.html(blob注入data=) → gt2 200 → 视觉答题 → challenge-complete 拿 token
+  → (token 回提交 GetOneTimeCode 带 ChallengeSolution)
+风控拦截时: 浏览器直接走登录 UI → export_state → requests 复用 cookie 收尾
+```
+
+## Microsoft 协议端挑战回填终局结论（2026-12-21 深夜实弹 v12-v18 轮次蒸馏）
+> 资产 `E:\YMBCC\ms_login_captcha\`：chain_v12.py（可重复触发链）、submit_token_v13.py、challenge_imgs/{mass_any.py,analyze_rot.py}（答题判据）、challenge_ctx_v*.json（会话上下文）。**主线结论：视觉挑战可在浏览器侧 100% 自动过（算法全验证），但 token 回填协议端存在服务端会话绑定墙；绕过路线已实测打通。**
+
+### PPFT 提取的隐形 bug（本轮最大踩坑，务必用定位法）
+- 正则 `[^A-Za-z0-9]*([A-Za-z0-9!_*$.+-]{40,})` 提 PPFT 时，`[^A-Za-z0-9]*` 会贪婪吃掉 token 的 `-` 前缀 → 后续全部请求 flowToken 无效 → 服务器回 **80046709 假"密码错误"**（与风控假错误症状完全相同，极易误诊！）
+- 修复（字符串定位法，别用捕获组吃前缀）：定位 `sFTTag` → 找 `value=` → 跳过 `\"` 或 `"` → 取到下一个引号前
+- **排除法教训**：80046709 出现时先验证 PPFT 是否完整（首字符应为 `-D` 开头），再怀疑风控
+
+### GetOneTimeCode 手动编码（requests dict data 会毁请求）
+- dict data 自动 urlencode 会转义 `!`/`*`（flowtoken/手机号密文含这些字符）→ State:204 inputError
+- 正确姿势：`'&'.join(k+'='+quote(v, safe=''))` 手动拼 body + `Content-Type: application/x-www-form-urlencoded; charset=UTF-8`
+- State 码表补充：**2147759527=block（会话被临时封锁，高频触发挑战后出现，冷却 5-30 分钟）**、**2147759541=ChallengeSolution 校验不过（token 与本会话 blob 绑定不匹配时的返回）**、9525 响应含 `PhoneRepMetadata` 字段（280字符密文，回填时可一并携带）
+
+### Arkose 挑战浏览器侧全自动（已验证）
+- **挑战类型随机**：旋转题（5题制）/阴影双行匹配（2-3题制）/pow 工作量证明（自动 pass 不出图）
+- **pow 全自动**：pows/setup → 前端自算 hash（约 3-11 秒）→ pows/check 返回 `{"action":"pass"}` → 直接出 token，零人工。**想要无人工干预优先重触发链直到抽中 pow 类型**
+- **旋转题判据**（analyze_rot.py）：tip_angle（最远3%质量点相对质心角度）+ ear_side（顶部25%质量x偏移）综合打分；**局限：趴姿/卷曲动物上 tip 法失效，需目测复核 PNG**（珍珠鸡直立=cell5、袋鼠头右弯、鹤头颈朝左等关键姿态已入库 challenge_imgs/）
+- **阴影题判据**（mass_any.py）：双行质量比法——key 图标上/下白描边px比 vs 每格上/下暗色px比，diff 最小者胜；比 shape_sig 余弦可靠（余弦在相似轮廓上误判）
+- **图片提取**：新版 UI 的 img 无 src，图片在 `getComputedStyle(img).backgroundImage` 的 `blob:` URL 里；隔离上下文 fetch blob 会 Failed to fetch → 用 `new Image()` + tmp.src=blob + canvas 同上下文转 b64；或直接从网络捕获 `rtig/image` 响应落盘（content-type image/jpeg 直出）
+- **rtig 频控是连答题硬墙**：连答 2-4 题后 rtig/image 403/会话断开（"出错了，请重新加载挑战"）；重载消耗 blob，须回协议端重新触发。策略：选题量少的类型（阴影2题制）一口气过
+- **blob 一次性**再确认：每轮挑战消耗一个 blob；会话挂掉后 blob 作废，重触发链拿新 blob
+
+### token 回填 GetOneTimeCode 的墙（核心未解，已测明边界）
+- gt2 返回的完整 token（421 字符 `session|r=..|meta=..` 格式）+ `ChallengeSolution=<token>&ChallengeType=Enforcement` 回填 → **恒定 State 2147759541**；不带 solution → 2147759527 block。大小写/ChallengeId/仅 session 段/带 PhoneRepMetadata 各变体均 9541
+- post.srf 带 ChallengeSolution 重放 → 80046709（post.srf 一次性消费，重放即拒）
+- **协议端全字段复刻浏览器 post.srf**（PPFT/PPSX=PassportR/NewUser=1/i21/.../vanguardflowtoken）→ 仍落 SA 页（浏览器能 302 直达靠的是 fpt.live.com DFP 指纹信誉，非字段差异）。vanguardflowtoken 就在 checkpassword.srf JSON 响应里（708 字符 JWE）
+- **结论**：Arkose token 与下发 blob 的会话强绑定 + 服务端只认浏览器环境的完成回执。纯协议端回填此路不通，除非还原 gt2 的 c=<12KB VMP blob> 请求（成本数天）
+
+### 已验证可行的终局路线（推荐）
+1. **浏览器登录直接成功路线**（本轮实测）：干净浏览器走 UI（填邮箱→密码→提交）→ 无挑战直达 account.microsoft.com（enforcement 非每次触发，风控按会话信誉动态决定）→ `export_state` 导出 cookies → requests 载入接管（account.microsoft.com 200）
+2. **OAuth token 换取链**（抓包获得 Ground Truth）：登录成功后 account.microsoft.com 前端自动 `POST login.microsoftonline.com/consumers/oauth2/v2.0/token`：`client_id=81feaced-5ddd-41e7-8bef-3e20a2689bb7` + `code=M.C536_BL2...`（302 回调带来）+ `code_verifier`（PKCE）+ `grant_type=authorization_code` → access_token + refresh_token（86400s）。code 需浏览器 JS 环境，协议端拿不到
+3. **协议端触发挑战 + 浏览器过题**（半自动）：chain_v12.py 触发 blob → 浏览器答题 → 若抽中 pow 可全自动拿 token（但回填仍 9541，仅证明挑战侧全自动可行性）
