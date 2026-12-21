@@ -1297,3 +1297,9 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **重大发现：GET 类 passport 接口只要 cookie 对就放行，无需 X-Gorgon**——纯 Python 拿 sessionid+odin_tt 直接过 `passport/account/info/v2` 双域 200；签名头只挡 POST 敏感接口
 - **send_code 失败八成是代理**：http_proxy 挂着时 Cronet pin 拒绝报「网络异常」；`settings put global http_proxy :0` 清掉立通
 - **模拟器按钮点击无效的真相**：光标在 EditText 时 tap 按钮被吞——先点输入框激活再立即点按钮即可；「网络异常」toast = 点击已生效
+
+### X-Gorgon 实战捕获（豆包 8404 版，2026-12-21）
+- **内存 hex 哨兵**：200ms 间隔 `Memory.scan` rw 段搜 "840400" hex 文本，能稳定截获瞬态 X-Gorgon 头值（发请求前组装在堆上）——不需要 hook native，比符号断点省事百倍
+- 豆包 prefix=`840400`，block 20B：`block[1]=0x44` 固定、`block[2]=0x01(GET)/0x05(POST)`；与抖音 0404 结构不同，公开抖音 mask 不通用
+- 轮函数链式可逆：`invert_block(out)` 逆推 `state^mask` 已实现；解 mask 需字节码级反编译（libmetasec 内嵌 WASM VM，SignatureXGorgon@rw 段）
+- 完整算法参考（tiktok-reverse headers.rs）：compute_gorgon + ladon_round_keys(36轮) + ladon_enc_block 已验证移植
