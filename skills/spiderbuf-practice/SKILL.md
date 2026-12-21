@@ -324,8 +324,15 @@ spiderbuf-practice/
 - **v8.8 抢购链路（下单侧，未在监控里实现但完整提取）**：`http://assistant.kongfz.com/pc-gw/order-web/pc/v1/buyer/order/create?returnNewUrlFlag=1`（下单 ~10ms）+ preOrderHash/preOrderListByOrders/easybuyCheck/getShopDetail 全走 129 通道；APP createOrder 走 `/app-gw//invokeOrder/app/createOrder`；登录 `app.kongfz.com/invokeLogin/App/Login/account`。多 IP（50 个出口）+ 每本 ~435 单并发 + FAST_CREATE 跳 preOrder。
 - **对手情报（读他的复盘文档得到）**：①多店上新同一时刻、同一接口，胜负手在"谁先看到"+ "下单并发份数"（15份×29IP 时对手 170ms 内扣库存）；②**列表就是最早的公开来源**（他们测过卖家后台/搜索/PC页/手机站/小程序/iOS 8.10.1 抓包，全是 getItemList 族，无更早入口）；③单量一大回复慢一倍是服务端排队（输的 24 本回复 850-1485ms vs 赢的 260-471ms）——**抢购比的是服务端扣库存优先级，不是客户端 ms 级先后**（"实战几 ms 先后不决定输赢，看单数"原话）。
 - **自研 vs v8.8 定位分工**：监控（只要 ID）→ 双通道轮询 2s 间隔即可，检测延迟 ≤2.1s，单 IP 零风控；抢购（要成交）→ 必须多 IP+多单并发+热连接+保温，是另一个量级的工程。**监控器升级为抢购器的增量**：129 通道已通 + 下单接口已提取 + 登录态（cookies.json/APP 登录）——差距只在多 IP 出口资源与并发调度。
+- **限流画像（2026-12-21 极限压测实测，重要！）**：129 双斜杠通道"无限流"只在**低频短时**成立——单 IP 持续高频会 503（`很抱歉，您当前的访问次数已达到上限`）：
+  | 通道 | 短时耐受 | 持续天花板 | RTT(本机热) | 503 冷却 |
+  |---|---|---|---|---|
+  | 129 直连 | 200 发连打零失败 | ~30QPS 撑 ~20s→503 | ~55ms | 分钟级（>15min 未恢复，观察中断） |
+  | app 域(DNS) | 90 发@30QPS 零失败 | ~45QPS 撑 ~7s→503 | ~110ms | 同 503 文案，独立限流桶 |
+  | SSR 网页 | 全程未触发 | 未测到 | ~400ms | — |
+  **关键认知**：①503 是**按通道/IP 独立计桶**——129 封死时 app 域还能正常 200（反之亦然），双通道互为备份；②v8.8 文档说"129 不限流"是在**多 IP 出口（50 个 IP 轮换）**前提下——单 IP 别照抄它的频率；③**安全极速 = 10QPS 单线程**（实测 60+90 发零失败），检测延迟 = 间隔+RTT ≈ 160-210ms；④激进 30QPS 只快 ~40ms 但会烧通道，监控场景不值。**"连发 5 轮零限流"≠"持续 30QPS 零限流"——短时探测结论不能外推到持续负载，压测必须打满 20s+ 才见真天花板**（本次短时 200 发零失败差点误判为无限流）。
 - **工程坑**：.NET DLL 提 UTF-16 字符串（ASCII 搜 0 hits，`'kw'.encode('utf-16-le')` 搜才命中）——**提取 .NET 接口情报别用 strings 命令**（它默认提取单字节）；反向正则从二进制拉 http URL：`re.finditer(rb'h\x00t\x00t\x00p\x00', data)` 后逐字符解码 UTF-16。
-- 实例锚点：2026-12-21，监控器 v2 `E:/YMBCC/kfz_monitor/kfz_monitor.py`（双通道+防缓存+热连接+自适应退避，129 通道 2s 轮询实测挂店 1792 零风控）；v8.8 解包分析 `E:/YMBCC/kfz_compare/kfz_v8/`。
+- 实例锚点：2026-12-21，监控器 v2 `E:/YMBCC/kfz_monitor/kfz_monitor.py`（双通道+防缓存+热连接+自适应退避）+ v3-TURBO `E:/YMBCC/kfz_monitor/kfz_turbo.py`（三通道自动轮换 129→app→SSR，10QPS 安全极速 ~200ms 检测 / boost 30QPS ~140ms，503 冷却 90s 自动切换）；v8.8 解包分析 `E:/YMBCC/kfz_compare/kfz_v8/`。
 
 
 1. GET 页面带 UA（+Referer）→ lxml 解析
