@@ -1,6 +1,6 @@
 ---
 name: spiderbuf-practice
-description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练习沙盒）+ JS/Android/iOS 逆向全栈方法论（蒸馏自 06-skill-mcp-4.0 与 1120安卓_iosskills 两套逆向 skill 体系）。遇到爬虫练习、反爬对抗、JS 逆向、验证码协议、Akamai/Reese84、补环境、JSVMP、混淆还原、浏览器指纹、TLS 指纹、微信小程序逆向、Android APK/脱壳/Frida/unidbg、iOS 砸壳/Mach-O/App Attest 场景时使用。每条经验带平台+题号锚点，持续蒸馏追加。
+description: 爬虫实战训练经验库（spiderbuf.cn / scrape.center / 各练习沙盒）+ JS/Android/iOS 逆向全栈方法论（蒸馏自 06-skill-mcp-4.0 与 1120安卓_iosskills 两套逆向 skill 体系）。遇到爬虫练习、反爬对抗、JS 逆向、验证码协议、Akamai/Reese84、补环境、JSVMP、混淆还原、浏览器指纹、TLS 指纹、微信小程序逆向、Android APK/脱壳/Frida/unidbg、iOS 砸壳/Mach-O/App Attest、视频/音频站采集（yt-dlp 用法/extractor 情报/写插件）场景时使用。每条经验带平台+题号锚点，持续蒸馏追加。
 ---
 
 # 爬虫实战经验库（训练中持续蒸馏）
@@ -12,7 +12,8 @@ spiderbuf-practice/
 ├── references/               # 蒸馏自多套逆向 skill 的深度参考（~21MB）
 │   ├── captcha/ akamai/ iv8/ trace/ wmpf/ android/ ios/   # 06-skill-mcp-4.0 九 skill 蒸馏
 │   ├── android-skills/       # 1120安卓 skill 全量（android-dynamic/recon/unpack/protocol-signature 等 7 skill，0.5MB）
-│   └── ios-reverser/         # 1120 iOS skill 知识部分全量（mcp server + 29 实战项目 + frida-mod，19MB；runtime 见 setup --only ios-runtime）
+│   ├── ios-reverser/         # 1120 iOS skill 知识部分全量（mcp server + 29 实战项目 + frida-mod，19MB；runtime 见 setup --only ios-runtime）
+│   └── yt-dlp/               # yt-dlp 蒸馏（2026-12-21，官方 README+CONTRIBUTING+EJS wiki：选型/反爬选项/extractor-args 情报/写 extractor 与插件规范）
 ├── scripts/                  # 可直接用的脚本（30 个）
 │   ├── yuque_proto.py        # 语雀纯协议端采集器（RSA时间戳分块加密复刻，31 篇全量零浏览器）
 │   ├── browser-hooks/        # xhr_fetch.js / cookie_header.js / crypto_api.js / storage.js（贴 DevTools）
@@ -848,8 +849,17 @@ piece.left = A_CDP × m + B_CDP × m²    （A=0.0769, B=0.003552，CDP 坐标�
 - `rea-agents` npm 包（207 工具），证据账本驱动（每结论标 observation/inference/unknown+引用 Evidence ID）：native 二进制（Ghidra/IDA 反编译伪代码 xref）、.NET、ASAR/Electron/JS 应用、APK（JADX）、固件（Binwalk）、WASM（WABT）、EVM 字节码、HAR/pcap、浏览器被动 CDP 观察。CLI：`npx -y rea-agents analyze-javascript-application <path> --json`。
 - 用途：当目标不是 live 网页而是已发布产物（桌面客户端/安装包/固件）时用它做静态/被动分析，与 web 协议链互补。
 
+## yt-dlp 蒸馏（2026-12-21，官方 README+CONTRIBUTING+EJS wiki；详版 references/yt-dlp/yt-dlp-guide.md，原始文档存档 E:\YMBCC\_work\ytdlp_distill\）
+- **定位三用**：①直接用——数千视频站的开箱下载器（`yt-dlp[default]` pip 装即含 EJS）；②当情报库——**逆向任何视频/音视频站之前先 grep `yt_dlp/extractor/<site>.py`**（1800+ extractor 是最大开源协议逆向合集，签名/po_token/API host/player_client 常有现成答案）；③当架构参考——EJS 设计（受限沙箱真 JS 引擎跑站方挑战 JS，而非 Python 复刻）与 extractor 容错规范（可选字段全 `.get`+`traverse_obj`+正则宽松化+多源 fallback）直接可搬进自写采集器。
+- **版本纪律**：extractor 破坏第一反应是 `--update-to nightly/master`（stable 常过期），不是自己修。
+- **反爬三武器**：`--cookies-from-browser chrome`（吃浏览器登录态）/`--impersonate chrome-110`（curl_cffi TLS 指纹，勿全局强制）/EJS+deno（YT 类 JS 挑战）。
+- **高价值单站旋钮**：`--extractor-args` 打 YouTube（`player_client`/`po_token`/`visitor_data`/`innertube_host`）、generic HLS（`hls_key=AES密钥,IV` 手工供 key 绕 key 服务器、`impersonate=safari`）、TikTok 移动端 API（`app_info=iid/trill/版本/aid`）——这些参数本身就是逆向情报。
+- **Python API 优先**：`YoutubeDL().extract_info(url, download=False)`+`sanitize_info` 拿全量元数据（协议端采集不下载）；CLI→参数转换用 `devscripts/cli_to_api.py`。
+- **插件**：`yt_dlp_plugins/extractor/*.py` 命名空间（类名 `IE` 结尾自动加载、优先于内置、`plugin_name=` 可整体替换内置 extractor 修站）；插件导入即执行无审查——只装可信源。
+- 上游 No AI 贡献政策：向 yt-dlp 官方提 PR 别用 AI 生成痕迹重的代码；fork 自用不受限。
+
 ## 实战速查（跨方法索引）
-- **选运行时后端**：纯算法能扣→直接 Python 复刻；JS 需执行→Node/VM（简单）或 iv8（Python 交付/lifecycle/timer/canvas/Worker 复杂面命中即直接 iv8 不试错）；Node 常驻采集管线→NV8；真实渲染/点击/CDP 证据→js-reverse Edge MCP；小程序→WMPF 62000；安卓→脱壳后 jadx+Frida/unidbg；iOS→砸壳后 Mach-O+Frida。
+- **选运行时后端**：纯算法能扣→直接 Python 复刻；JS 需执行→Node/VM（简单）或 iv8（Python 交付/lifecycle/timer/canvas/Worker 复杂面命中即直接 iv8 不试错）；Node 常驻采集管线→NV8；真实渲染/点击/CDP 证据→js-reverse Edge MCP；小程序→WMPF 62000；安卓→脱壳后 jadx+Frida/unidbg；iOS→砸壳后 Mach-O+Frida；**视频/音视频站→先 yt-dlp（更新到 nightly 再试），站不支持再 grep 其 extractor 源码当情报，详见 references/yt-dlp/**。
 - **协议家族分诊**：见 cookie/参数即知家族——`_abck`=Akamai、`reese84`+`incap_ses_*`=Imperva、`acw_sc__v2`=阿里 WAF、`x-s/X-s`（小红书）、`a_bogus/X-Bogus`（字节）、`h5st`（京东）、`anti_content`（拼多多）、`collect/eks`（腾讯 TDC）、`w`（极验）。未知/多层→trace 式分诊（先证明真实请求再定位）。
 - **大单页任务通用验收口径**：两次独立 fresh 成功+服务端业务响应为唯一判据+fixture 固定做回归。
 
