@@ -1442,6 +1442,8 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - gt2 返回的完整 token（421 字符 `session|r=..|meta=..` 格式）+ `ChallengeSolution=<token>&ChallengeType=Enforcement` 回填 → **恒定 State 2147759541**；不带 solution → 2147759527 block。大小写/ChallengeId/仅 session 段/带 PhoneRepMetadata 各变体均 9541
 - post.srf 带 ChallengeSolution 重放 → 80046709（post.srf 一次性消费，重放即拒）
 - **协议端全字段复刻浏览器 post.srf**（PPFT/PPSX=PassportR/NewUser=1/i21/.../vanguardflowtoken）→ 仍落 SA 页（浏览器能 302 直达靠的是 fpt.live.com DFP 指纹信誉，非字段差异）。vanguardflowtoken 就在 checkpassword.srf JSON 响应里（708 字符 JWE）
+- **9541 两种成因（同会话对照实验确认）**：①挑战未完成就回填（gt2 刚返回、还没答题）→ 9541；②挑战通过但 token 所绑会话环境与回填会话不匹配 → 9541。回填时机不是问题，绑定墙才是
+- **2147759527 block 是会话级不是账号级**：block 后开全新会话链（新 cookie+新 flowtoken）立即恢复 9525 正常下发 blob；旧会话永久作废
 - **结论**：Arkose token 与下发 blob 的会话强绑定 + 服务端只认浏览器环境的完成回执。纯协议端回填此路不通，除非还原 gt2 的 c=<12KB VMP blob> 请求（成本数天）
 
 ### 已验证可行的终局路线（推荐）
