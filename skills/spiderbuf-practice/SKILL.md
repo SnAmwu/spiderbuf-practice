@@ -306,6 +306,27 @@ spiderbuf-practice/
   - 实例锚点：2026-12-20，资产 `E:/YMBCC/qd_signer.js` + `qd_fock_b.js` + `qd_signer_test.py`（回归向量 `1797766064+02niBBGx...` → `3d3a760ee203a8ddaa98a7f3c29b10a0`）。
 - 实例锚点：2026-12-20，60 本去重合并数据 `E:/YMBCC/qd_distilled.json`（含题材标注+作者多维统计）。
 
+## 孔夫子旧书网店铺上新监控实战（2026-12-21，自研 SSR 监控 vs 「孔网直连 v8.8」工业级抢购器对照蒸馏，资产 E:\YMBCC\kfz_monitor\ + E:\YMBCC\kfz_compare\）
+> 触发场景：孔网（kongfz.com）店铺上新秒级检出 item_id。用户提供了一份他人开发的「孔网直连 v8.8 完整版」（.NET 抢书工具，8 代迭代+完整变更文档），要求对比自研方案并蒸馏。这是**罕见的"对手完整工程档案"对照案例**——不是逆向他的代码，是直接读他的文档+二进制提接口，吸收他 8 代踩坑的调度/缓存/通道经验。
+- **通道矩阵（实测 2026-12-21，本机家宽 RTT≈47ms；v8.8 宣称值在机房网络）**：
+  | 通道 | URL | 实测延迟 | 特性 |
+  |---|---|---|---|
+  | A SSR 网页 | `shop.kongfz.com/{sid}/new/` | ~400ms/644KB | 50件全字段，item-row div 正则提取 |
+  | B APP 接口 | `app.kongfz.com/invokeShop/app/api/getItemList`（POST 表单） | ~240ms | 免登录免 cookie，UA=`ANDROID_KFZ_COM_8.8.0` |
+  | C 129 双斜杠 | `http://assistant.kongfz.com/app-gw//invokeShop/app/api/getItemList`（直连 43.144.128.129:80） | 热连接 ~55ms 本机/20ms 机房 | **无 WAF 无限流**，同样免登录 |
+  - DNS 解析 `assistant.kongfz.com` = 43.144.128.129（腾讯云）；**双斜杠 `//` 是通道指纹**——网关按 Host 路由，http 裸 80 直连绕过 DNS 层 WAF（走 DNS 的 shop 域过腾讯云 WAF 有频控）。
+- **判据核心**：item_id 全局雪花型单调递增 → **每轮只比 max(item_id)**，新 ID > 基线即新品；size=1 只查最新 1 本最快（v8 实测 size1 最先 40 次，size11 晚 10.9ms），发现新 ID 后再补一发 size=10 拉字段。
+- **服务端缓存坑（v8.7 血泪教训，已实测复现）**：孔网按「完整网址」缓存查询结果 ~1s，谁请求都共用。同 URL 连打：首发 177ms → 第 2 发 77ms（读到缓存）。**多人同时刷同店会互读对方旧缓存，跟得越近越容易（0-50ms 约 90%）**——轮询监控必须带每次不同的 `maxPrice=超大值`（如 3000万+n 递增，不筛任何书但换缓存钥匙）。实测加 maxPrice 后 4 连发 108/165/123/114ms 全现查。
+- **v8.8 的调度经验（三件可迁移）**：
+  1. **热连接保温**：每 IP 保持 keep-alive 连接常驻（下单连接每 0.5s 发 1 单书号 0 探活不会成交），真请求走热连接省握手——实测 Python Session 复用：冷 143ms → 热 55ms，**Session 是必选项不是优化项**。
+  2. **Windows 定时器精度坑**：Task.Delay <15.6ms 被 tick 取整，多 IP"错峰"实际同毫秒齐发（日志假象）。修法=timeBeginPeriod(1)+自旋尾部。Python 侧 sleep 同理，但轮询间隔 ≥1s 时无感。
+  3. **限流自适应**：10s 内 3 次失败 → 间隔翻倍（上限 2ms→v8.6 风格），60s 无失败恢复——照此实现了 10s/3fail→×2→max 8s 退避。
+- **v8.8 抢购链路（下单侧，未在监控里实现但完整提取）**：`http://assistant.kongfz.com/pc-gw/order-web/pc/v1/buyer/order/create?returnNewUrlFlag=1`（下单 ~10ms）+ preOrderHash/preOrderListByOrders/easybuyCheck/getShopDetail 全走 129 通道；APP createOrder 走 `/app-gw//invokeOrder/app/createOrder`；登录 `app.kongfz.com/invokeLogin/App/Login/account`。多 IP（50 个出口）+ 每本 ~435 单并发 + FAST_CREATE 跳 preOrder。
+- **对手情报（读他的复盘文档得到）**：①多店上新同一时刻、同一接口，胜负手在"谁先看到"+ "下单并发份数"（15份×29IP 时对手 170ms 内扣库存）；②**列表就是最早的公开来源**（他们测过卖家后台/搜索/PC页/手机站/小程序/iOS 8.10.1 抓包，全是 getItemList 族，无更早入口）；③单量一大回复慢一倍是服务端排队（输的 24 本回复 850-1485ms vs 赢的 260-471ms）——**抢购比的是服务端扣库存优先级，不是客户端 ms 级先后**（"实战几 ms 先后不决定输赢，看单数"原话）。
+- **自研 vs v8.8 定位分工**：监控（只要 ID）→ 双通道轮询 2s 间隔即可，检测延迟 ≤2.1s，单 IP 零风控；抢购（要成交）→ 必须多 IP+多单并发+热连接+保温，是另一个量级的工程。**监控器升级为抢购器的增量**：129 通道已通 + 下单接口已提取 + 登录态（cookies.json/APP 登录）——差距只在多 IP 出口资源与并发调度。
+- **工程坑**：.NET DLL 提 UTF-16 字符串（ASCII 搜 0 hits，`'kw'.encode('utf-16-le')` 搜才命中）——**提取 .NET 接口情报别用 strings 命令**（它默认提取单字节）；反向正则从二进制拉 http URL：`re.finditer(rb'h\x00t\x00t\x00p\x00', data)` 后逐字符解码 UTF-16。
+- 实例锚点：2026-12-21，监控器 v2 `E:/YMBCC/kfz_monitor/kfz_monitor.py`（双通道+防缓存+热连接+自适应退避，129 通道 2s 轮询实测挂店 1792 零风控）；v8.8 解包分析 `E:/YMBCC/kfz_compare/kfz_v8/`。
+
 
 1. GET 页面带 UA（+Referer）→ lxml 解析
 2. 表格：`//table//thead//th` + `//table//tbody//tr` + `td.xpath('string(.)').strip()`（td 嵌套用 string(.) 取全文本）
