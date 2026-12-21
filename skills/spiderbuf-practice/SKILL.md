@@ -1303,3 +1303,44 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - 豆包 prefix=`840400`，block 20B：`block[1]=0x44` 固定、`block[2]=0x01(GET)/0x05(POST)`；与抖音 0404 结构不同，公开抖音 mask 不通用
 - 轮函数链式可逆：`invert_block(out)` 逆推 `state^mask` 已实现；解 mask 需字节码级反编译（libmetasec 内嵌 WASM VM，SignatureXGorgon@rw 段）
 - 完整算法参考（tiktok-reverse headers.rs）：compute_gorgon + ladon_round_keys(36轮) + ladon_enc_block 已验证移植
+
+### 豆包 libmetasec_ml.so 实战（2026-12-21）
+- MSManagerUtils.get 的 key = aid 字符串（豆包="482431"）；hook get 全量枚举抓真实 key 是标准打法
+- frameSign(url,type) 输出 signvalue/signinfo/lid/frametype（metasec 内部 frame 签名，非 HTTP 头）；同秒连调输出 A/B 交替=内部状态轮换
+- X-Gorgon 8404 结构：`840400+[3]随机+[4]=0x44+[5]=01/05+block20B`；轮函数≠0404 番茄公式（穷举 rev8×ror×op×C 全灭）
+- 内存 hex 哨兵法（50-200ms Memory.scan "38 34 30 34 30 30"）稳定抓 gorgon 头值；gorgon 值与 X-Argus 值同缓冲区相邻
+- 豆包进程脆弱：Java hook getHeaders()/反射改 Request/大内存读都会 ANR 崩溃；每轮采集必须重验 pidof
+- houdini 转译下 frida native hook 不可用（arm64 模块不在 Process.enumerateModules，Interceptor 挂 arm64 地址不触发）→ unicorn 离线模拟是唯一出路
+- unicorn 全套框架：PT_LOAD 映射（BASE 低地址）、rela.dyn/rela.plt 重定位、brk+svc 全 nop、libc 150 函数模拟、JNI/JavaVM 完整 stub+RegisterNatives 截获——字节系 metasec 类 so 通用起手式
+- rw dump 字符串 XOR 0x04 解密（'e6a<ef...' ^ 4 = license 2e8ab122...）：字节系短串常单字节 XOR 存储，全 128 key 穷举秒解
+- X-Ladon 通用复刻：md5(salt+aid) hex[:32]→4×u64LE→36 轮密钥+34 轮 Feistel（hi=k^(lo+ror8(hi)); lo=hi^ror61(lo)），明文 "%u-%s-%s"=ts-license-aid，"B4"+b64(salt4B+enc)
+- 豆包 license=2e8ab1223d07836ad4fc65fc581b4808、lid=314608106、aid=482431
+
+## Microsoft 登录人机挑战协议链路（login.live.com Arkose/HIP，2026-12-21 实弹侦察）
+> 触发场景：MSA 登录（account.live.com/login.live.com）弹 FunCaptcha，要研究触发机制与接口协议。资产 `E:\YMBCC\ms_login_captcha\`（bundle+page.html+arkose_index.html）。前端壳=`login-fluent_v2_*.js`（logincdn.msauth.net，React SPA，~1MB）。
+
+### 决策链（三层，逐级触发）
+1. **preflight 决策点=`POST /GetCredentialType.srf`**（opid/id/mkt/lc/uaid 在 query；body JSON：username/flowToken(checkPhones/isFidoSupported/isOtherIdpSupported 等 flag 全套)。响应关键字段 `IfExistsResult`：1=账号不存在（前端直接报"找不到帐户"，流程终止）——**账号存在性枚举就打这个接口**。
+2. **挑战类型不是前端算的，是服务端在后续业务接口（SendOtt/CreateAccount/GetOtc）的响应错误码里下发**：error.code 命中下表才挂挑战：
+   - `1040 HipNeeded` / `1041 HipEnforcementNeeded` / `1043 HipValidationError` → **HIP 图片字符验证码**（client.prod.repmap.microsoft.com/GetHIP/GetHIP/HIP?id=15034&type=visual...）
+   - `1059 HipHumanCaptchaNeeded` / `1060 HumanCaptchaNeededOnSendOTT` → **Human 挑战**（独立 iframe，uuid+vid）
+   - `1339/1340 HipCaptcha/HipEnforcementNeededOnSendOTT` → 发码场景的 HIP/Arkose
+   - `1346 FraudBlocked` → 直接封禁页（Block）
+   - `2147759525 challengeRequiredError` / `2147759526 challengeVerificationError` / `2147759527 userBlocked`（GetOtc 数值错误码族）
+3. **Arkose(FunCaptcha) 挑战=Enforcement 型**，配置从页面 `$Config.oCaptchaInfo`（=ServerData）静态下发：
+   - `urlArkoseEnforcement: https://iframe.arkoselabs.com/B7D8911C-5CC8-A9A3-35B0-554ACEE604DA/index.html?mkt=en`（**public key=B7D8911C-...，login 流程现役**；fpt.live.com 的 CustomerId=33E01921-... 是 DFP 设备指纹那套的 ID，不是 Arkose key，别混）
+   - `sArkoseEnforcementTimeout: 30000`、`urlDfp: fpt.live.com?session_id=...&CustomerId=33e01921...&PageId=SI`、`urlHipChallenge: client.prod.repmap.microsoft.com/GetHIP/...`
+   - curl 裸抓 login.live.com 首页即可拿全（含 PPFT flowToken 的 sFTTag、urlPost=ppsecure/post.srf），**无需浏览器**。
+
+### Arkose iframe↔parent postMessage 协议（已还原，可直接复刻对接）
+- iframe 页从 URL path 取 publicKey（最后一段），query 取 params；`data` 参数（=服务端下发的 **dataExchangeBlob**，URL 编码，解出后传 `config.data={blob:...}`）——**blob 是 MS 与 Arkose 间的会话关联凭据，换登录会话必须换 blob**
+- 加载 `//client-api.arkoselabs.com/v2/{publicKey}/api.js`，`data-callback=setupEnforcement`，`mode:'inline'`
+- 事件上报给 parent：`challenge-loaded`(sessionToken=null) → `challenge-shown` → `challenge-complete`(payload.sessionToken=token) → `challenge-failed`/`challenge-error`；`challenge-iframeSize`(frameHeight+40 逻辑在 parent 侧)
+- parent 侧把 **token 填 `ChallengeSolution` + `ChallengeType`(=Enforcement/Visual/Human)** 随下次业务请求提交（OS() 构造体：username/flowtoken/purpose/channel/ChallengeType/ChallengeSolution/ChallengeId/PhoneRepMetadata...）
+- Arkose 域=CSP 白名单 `iframe.arkoselabs.com + client-api.arkoselabs.com`，CloudFront 出口；curl 直抓 iframe 入口 200（5556B html），静态分析零障碍
+
+### 触发条件实测结论（干净会话不弹）
+- 全新 Chrome + 住宅 IP + 随手测试账号：preflight→无挑战，直接走密码页路径。**Arkose 是服务端风控判定后才下发的应对**，不是固定流程——模拟器/数据中心 IP/连续失败重试时才进 1040-1346 错误码族
+- fpt.live.com（DFP）在登录页**无条件加载**并上报设备指纹（UA/字体/WebGL/canvas/插件全量，Clear.PNG 携带），是后续判定「要不要挑战」的输入——**会话风险分源头在 DFP，不在 Arkose**
+- 通用判别：看到 `ArkoseDataExchangeBlob`/`oCaptchaInfo`/`enforcementFrame` id → Arkose Enforcement 模式；看到 `hipContent`/`GetHIP` → 经典 HIP 图码；`window.HIP`/`ChallengeControl` 全局对象是 HIP 的 API 面（verify()/reloadHIP()）
+- 实例锚点：2026-12-21，资产 `E:\YMBCC\ms_login_captcha\`（login_fluent_bundle.js 1MB / page.html / arkose_index.html + headers），GetCredentialType 实弹请求响应已抓（IfExistsResult:1 语义验证）
