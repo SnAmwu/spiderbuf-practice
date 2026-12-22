@@ -300,6 +300,9 @@ spiderbuf-practice/
 - **【可迁移】云安全组回环不自通定位法**：VPS 本机连自己公网 IP 的未放行端口也超时（流量过安全组）且本机 iptables 计数不涨——无控制台访问权限时，这两条即可判定"阻断层在云安全组而非主机"，省掉无数盲试。
 - **【可迁移】多宿主主机测网必须 bind 源 IP**：本机同时挂校园网 WLAN+手机热点 USB 时，`tracert/ping` 默认走低跃点数的热点路由——本次 traceroute 第一跳 10.246.154.170（热点网关）直接暴露测了个寂寞；Python `s.bind(('10.40.230.87',0))` / curl `--interface` 是纪律级要求。
 - **【可迁移】paramiko 远程改 sshd 配置**：sed 内嵌 `\n` 在 exec_command 里转义易翻车——正确姿势=写 `sshd_config.d/xx.conf` 追加文件（`printf 'Port 22\nPort 53' > /etc/ssh/sshd_config.d/zz53port.conf`）；`sshd -T` 显示 port 53 但 `ss` 无监听=ssh.service 的 KillMode=process 残留 listener 混淆，独立 systemd 单元最干净。顺手发现：暴露 22 的云机必然持续被爆破（211.101.246.125 打 root），端口放行后尽快切密钥登录。
+- **【终局全通 2026-12-23 深夜】CMCC-LZZY 53 端口隧道已上线**（报告 E:\YMBCC\campus_net_research\lzzy_实弹扫描报告.md 六章）：放行安全组后连剥三层——①sshd 默认绑 `[::]:53`+`0.0.0.0:53` 两地址，v6 成功后 v4 自冲突 EADDRINUSE（bindv6only=0 映射空间重叠）→ 外部 SYN 到 eth0 内核回 RST（tcpdump 抓包 `Flags [S]` 入 `[R.]` 出一锤定音）②修成显式 `-o ListenAddress=0.0.0.0:53` 仍 EADDRINUSE——**华为云宿主层占用 v4 通配 0.0.0.0:53**（proc/tcp+tcp6+ss 全无监听却绑不上；绑具体 IP 172.31.7.93:53 与 0.0.0.0:5353 都成功）③**最终架构=socat `TCP4-LISTEN:53,bind=<私网IP>,fork,reuseaddr → 127.0.0.1:22`**，systemd 单元 `dnsport-ssh.service` 常驻。**实测：banner✅、4MB scp 三连 186KB-2MB/s 无 reset、空闲 60s 存活✅、SOCKS5 下 baidu/bilibili/deepseek 0.4-0.9s 正常浏览级**（github 不通=华为云出口墙，与隧道无关）。本机用法：`ssh -i ~/.ssh/id_tmp53 -p 53 -D 127.0.0.1:1081 -N root@1.94.183.34`。
+- **【可迁移】云厂商占用 v4 通配端口判别法**："无人监听却 EADDRINUSE"（proc/ss/proc6 全查无）→ 试绑**具体 IP:port**——成功=云宿主层占用通配组合；绑不上具体 IP=真有幽灵进程。华为云 53、阿里云某些区域有此行为。
+- **【可迁移】端口放行故障的 RST 进化链**：TIMEOUT=安全组/ACL 拦 → **RST=包已到主机但无 v4 监听**（安全组放行后的第一信号，别再怀疑网络层）→ banner=真通。VPS 上 `tcpdump -ni any 'tcp port 53'` 是终极定位手段，一次抓包省掉全部盲试。
 
 ## LinkedIn 公开主页实战（2026-12-20，三通道对照）
 > 触发场景：目标只要公开 profile 三字段（姓名/职位/所在地）。LinkedIn = authwall（999）+ Cloudflare + 数据中心 IP 严判的"公开有 SEO 义务但反匿名"型站点。
