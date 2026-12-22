@@ -279,6 +279,17 @@ spiderbuf-practice/
 - **构建流水线复用**：JDK21+Gradle8.7+SDK34 全在 `E:/YMBCC/android-build-tools/`，keystore 复用水控工程——共享设备离线 APK 已成模板（水控 v2.2 → 吹风机离线版 v1.0 虽对 485162 无用，但 BLE 层/协议层代码对蓝牙型设备直接可用）。
 - **流程教训**：先核订单实数据字段（ShowBluetoothBtn=false）再定架构，别拿上一个项目的成功经验默认同构；用户的一句反常描述（"我不用蓝牙"）往往是架构级纠偏信号，优先级高于任何已有结论。
 
+## 校园网免认证/绕过认证上网情报调研（2026-12-23，纯情报蒸馏非实弹，报告 E:\YMBCC\campus_net_research\）
+> 触发场景：用户调研"网上流传的校园网免登录直接上网方法"。六篇一手文章+两个 GitHub 仓库对照蒸馏。网络准入（Captive Portal/NAC）与 WAF 反爬是同构问题——都是"未授权会话的流量分类与拦截"，方法论可互迁移。
+- **可绕性由网关白名单决定，判别三连（未认证状态下 3 分钟测完）**：①`nslookup baidu.com` 通=UDP53 放行→DNS 隧道（dns2tcp/iodine/SoftEther over DNS）②ping 外网 IP 通=ICMP 隧道 ③`test-ipv6.com` 通=IPv6 旁路（教育网 v6 传统裸奔，但 2026 年多数校已补 v6 认证，先测再指望）。
+- **判别口诀（与 WAF 质询页判别同构）**：响应含 Server/Date/源站跳转=通了；仅 `Content-Length: 451` 裸 HTML+`wlanacname=BRAS-xxx`=被 AC 拦。**能收到 HTTP 200 ≠ 能上网**——与 pxb7 "200+质询页"完全同型。
+- **方法矩阵速查**：DNS/ICMP 隧道（需公网 VPS，速度=min(VPS带宽,校园网限速)，53 端口日渐识别掐断——WindRunnerMax 实测隧道建立成功仍被拦，**53 放行≠隧道可用**）/ IPv6 旁路（山威实证：0 点限制时段用 v6 设备先认证一次，系统登记 v4+MAC 后关 v6 也能再认证）/ MAC 克隆（无感知认证的镜像，纯 MAC 绑定可行、IP+MAC+端口三要素绑定死路）/ OpenWrt 防共享检测五层架构（TTL 归一+全 TCP 重发起+UA 归一+画像一致+portal 封堵，11 台设备=1 套 Linux 协议栈）。
+- **Dr.COM ePortal 协议复刻四致命细节**（写自动重连脚本必备）：①`user_account` 必须带 `,1,` 前缀（缺了回"校验已失效"，会被误判成密码错/封号——**错误消息会骗人，与易盾 502 同源教训**）②必须先调 `custom/checkLogin` ③jsVersion 必须 `4.2.1` 不是 4.X ④GET+JSONP callback，POST 空体。返回码判别：ret_code:2"终端IP已在线"=当成功别重登；146=固定封停 300s 静默重连；真密码错立即停手（5 次锁号）。
+- **最隐蔽检测维度=客户端自报 NAT**：portal 前端 JS 用图片 onload/onerror 逐网段探测私网+WebRTC ICE 取内网 IP+ActiveX 拿网关，然后加密上报 `s_is_nat/s_nat_ip`——协议栈伪装再好也没用，打开一次 portal 页=交"自白书"。破法=封堵 LAN→portal 直连（block_lan_portal），所有 portal 流量只从路由器出。**这是"不依赖 DPI、你绕不过"的唯一判据，与验证码"会话自报污点"同构**。
+- **iptables 结构坑（可迁移）**：REDIRECT 在 nat 表 PREROUTING 生效后流量走 INPUT 不走 FORWARD——封 portal IP 只写在 FORWARD 上计数器永远 0，必须先在自定义链 RETURN 再 FORWARD DROP；同理**路由器自身流量走 OUTPUT 不经 PREROUTING 中继**，LAN 侧归一做得再全，路由器自己每小时 500+ 次 Wget UA 探活请求（与归一 UA 并列同 IP）=自我矛盾自曝，OUTPUT 链要单独补归一头。**"只管 LAN 不管本机"是透明代理类方案的结构性盲区**。
+- **2026 现役可行性排序**：无感知认证/自动认证脚本（永远可行且合规，90% 痛点实际在这）> IPv6 旁路 > MAC 克隆 > OpenWrt 一拖多 > DNS/ICMP 隧道 > 攻服务端漏洞（基本绝迹）。TLS/JA3 指纹检测在该实证校未启用——但**单校实证不能外推**（与"短时零限流≠持续零限流"同款纪律）。
+- 一手源锚点：CSDN zsq_csh1/129322631（山大威海认证原理+v6 绕时段）、cnblogs Codea/13926276（SoftEther UDP53）、cnblogs WindrunnerMax/15768628（dns2tcp 含失败复盘）、windsong.top（清华 TUNET ACL 下 SSH 反向隧道：**ACL 方向性=囚犯不能打给律师但律师能探视囚犯，反向隧道借"已认证方发起的合法状态"双向放行**——状态检测防火墙的方向性利用，通用渗透思维）、github asche910/FreeWireless、github YifanHere/campus-net-nat-bypass（2026/11 最深度实证）。
+
 ## LinkedIn 公开主页实战（2026-12-20，三通道对照）
 > 触发场景：目标只要公开 profile 三字段（姓名/职位/所在地）。LinkedIn = authwall（999）+ Cloudflare + 数据中心 IP 严判的"公开有 SEO 义务但反匿名"型站点。
 - **三通道实测**：①本机直连=被墙（国内网络不可达）②FlClash 代理+curl_cffi chrome124 匿名=**999 authwall**（CF-Ray 出口 NRT=机房 IP，LinkedIn 拒匿名会话，页面是 trk/trkInfo cookie 追踪脚本）③**WebFetch 服务端网络=直接通**——`/in/<vanity>/` 公开主页姓名+headline+所在地全字段直出。
