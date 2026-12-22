@@ -343,6 +343,20 @@ spiderbuf-practice/
 - **SCF 直调路线死锁（2026-12-21 实测全拒）**：CloudBase 环境里的云函数部署虽成功（Active）但 ① `InvokeFunction` 被 cube Web 集群网关拒（436 "bad http request body"，函数未执行）② API 网关产品已停售（CreateTrigger Type=apigw 报停售）③ URL 触发器 Type=url/URL 各种 TriggerDesc 格式全报"与规范不符"——**Web 函数没有任何 HTTP 入口**，想"函数当 HTTP 中转"此路不通，别再试。同理别指望 `tcb fn invoke` 绕网关。
 - **CloudRun 部署 API 全链路（tcbr 域，MCP/CLI 都够不着只有官方 SDK 直调能走通）**：体验的坑全在这条链——① 环境开通：`tcbr InitializeCloudRunResource`（参数 EnvId+EnvType=baas，需 Source/Channel）② 建服务：`tcbr CreateCloudRunServer`（DeployInfo.DeployType=package 必须带 PackageName+PackageVersion，否则 MissingParameter；Items 配 MinNum/MaxNum/Port/AccessTypes=PUBLIC/CpuSpecs=0.25/MemSpecs=0.5）③ 代码上传：`tcb DescribeCloudBaseBuildService`（参数名是 **ServiceName** 不是 ServerName）返回 5 分钟有效 UploadUrl，PUT zip 即可（buildId=0 的 DeployInfo 干跑无效）④ 部署：`tcbr UpdateCloudRunServer`（同 DeployInfo）返回 TaskId ⑤ 状态：`tcbr DescribeServerManageTask`（必带 TaskId否则 MissingParameter）Steps[].Status/DescribeCloudRunDeployRecord ⑥ 日志：`DescribeCloudRunProcessLog`（参数只有 EnvId+RunId，ServerName 不被识别）⑦ 构建日志走 MCP `queryCloudRun getDeployLog`（buildId）。**函数型与容器型 zip 结构不同**（function 型要 cloudbase-functions.json+src/index.js exports.main；容器型顶层 Dockerfile+监听 PORT 的 http server），选型错则 CreateVersion failed 卡在第一步。
 - **手写 TC3 签名连续失败、官方 SDK 一次通过的教训（2026-12-21）**：复用 `@cloudbase` CLI 登录态的 `tmpSecretId/tmpSecretKey/tmpToken`（`C:/Users/User/.config/.cloudbase/auth.json`）直调 `tcbr` API 时，手写腾讯云 TC3-HMAC-SHA256 签名（试了 tc_request/tc3_request 终止串、charset、signed-headers 含含不含 x-tc-action 各种组合）全部 SignatureFailure，而 `tencentcloud-sdk-nodejs`（全家桶含 tcbr v20220217）一次通过。**别手搓云厂商签名协议——`npm i tencentcloud-sdk-nodejs` 体积小签名零错误**；且 tcbr/tcb 2018-06-08 之外还有独立 service+version（CloudRun 走 tcbr 2022-02-17），MCP callCloudApi 的 service 白名单里没有 tcbr——官方 SDK 的 `client.request(action, payload)` 通用转发可绕过 SDK 没预装某 action 的限制。
+- **【2026-12-22 全链路 A/B 实测：改造版 v8.7-云版部署+同机三形态对打】资产 `E:\YMBCC\kfz_cloud_sniper\`（.NET 8 跨平台改造）+ `E:\YMBCC\kfz_sniper_local\`（本机）+ 华为云 1.94.183.34:/root/sniper/（云机）**：
+  1. **部署链**：反编译源（ilspycmd）→ 去 GUI 化（HeadlessHost 默认分支）→ DPAPI→AES-256（CloudCrypto，key=SHA256(KFZ_SECRET env 或默认值)）→ 命名同步原语跨平台化（Mutex/EventWaitHandle Linux 不支持）→ 健康端点 TcpListener:3000（容器探针）→ linux-x64 publish + Dockerfile runtime-deps:8.0。登录态 cookies.json 双端通用（同 AES key），**时序铁律：先停引擎→传 cookies→再启动**——引擎启动校验失败退出时会用 3 条随机设备 cookie **覆盖** cookies.json，先启动后传文件会被吃掉形成死循环。
+  2. **面板 API 驱动**（无 GUI 全自动控制）：`POST https://IP:18080/api/login` body `{"password":...}`（字段名是 **password 不是 pw**，需 `X-Panel: 1` 头）→ Set-Cookie kfp_sid → `POST /api/start` body `{"force":true}` 跳过警告（轮询 IP≥2 校验可用「真实IP+占位假IP」绕过，引擎会过滤不存在 IP 回退单 IP 轮询）→ `POST /api/stop`。RunState.WantRunning=true 时宿主重启自动恢复监控。
+  3. **A/B 形态实测（云机同机同窗 90s×3，店 1792）**：
+     | 形态 | 参数 | p50 | 真相 |
+     |---|---|---|---|
+     | A 原版主线 | sizeRotate=false, size=10, 无 maxPrice | 51-56ms | **假快**：固定 URL 吃服务端 1s 缓存，上新时可能读到旧列表——抢书致命 |
+     | A' 公平对照 | sizeRotate=true, mainFixedSize=10, maxPrice 防缓存 | 72ms | 真查库 |
+     | B 改造版 | sizeRotate=true, mainFixedSize=1, maxPrice, 200ms 间隔 | **67ms, 0 尖刺** | 真查库+小包，最优 |
+     **结论：公平口径下 size=1 小包比 size=10 快 ~5ms；无防缓存的「快」是缓存假象**。v8.7 的 mainAntiCache 只在 SizeRotate=true 时生效（`_mainAntiCache = MainAntiCache && SizeRotate`）——想固定 size 又要防缓存，两个开关都要开。
+  4. **下单段（全链路后半程）**：FAST_CREATE 首包 RTT **37-54ms**（HTTP/2 8 连接预热 487-523ms，12 并发槽，保温每 500ms 打书号 0）。日志锚点「已打掉首包 8/8 · 43ms · 3558B」=引擎内置 dry-run 演练，不下真单。
+  5. **本机 vs 云机链路差异**：云机（华为云 Ubuntu，RTT 37ms）B 形态 p50=67ms 0 尖刺；本机（安徽家宽）同形态 p50=102-116ms 但 **200ms 间隔时 67% 轮次尖刺 0.5-2.1s**（孔网/运营商对家宽高频限速抖动），243ms 间隔仍有 21%——**家宽单 IP 别开 200ms 激进间隔**，v8.7 的「每 IP ≥150ms」警告在家宽场景保守值才是对的。本机多网卡坑：config 里残留失效 IP（vpsLocalIps 含已消失的 10.246.x / VPN 网卡 10.227.x 被孔网判未登录会话）→ 引擎绑定死 IP 后 ConnectCallback 立即 SocketException，登录校验 3ms 内同步快败（网络请求都没发出）——**登录校验秒败先查绑定 IP 是否还存在**（`本机实际 IPv4` 日志行 vs config 对比）。
+  6. **诊断利器**：`--probe-cookies [path]` 参数化探针（CookieStore.Load+HasAppToken+ProbeLoginAsync 全链路输出），云机前台跑一次即定位「登录态文件完好/引擎逻辑正常/纯时序问题」三层归因，比反复 force start 盲试快一个数量级。
+- 实例锚点：2026-12-22，云机 `/root/sniper/`（start.sh 启动+config.json+cookies.json），本机 `kfz_sniper_local/`（面板 18080），A/B 数据见会话记录。
 
 
 1. GET 页面带 UA（+Referer）→ lxml 解析
