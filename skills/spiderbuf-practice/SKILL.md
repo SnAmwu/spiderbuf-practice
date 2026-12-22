@@ -1444,7 +1444,16 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **协议端全字段复刻浏览器 post.srf**（PPFT/PPSX=PassportR/NewUser=1/i21/.../vanguardflowtoken）→ 仍落 SA 页（浏览器能 302 直达靠的是 fpt.live.com DFP 指纹信誉，非字段差异）。vanguardflowtoken 就在 checkpassword.srf JSON 响应里（708 字符 JWE）
 - **9541 两种成因（同会话对照实验确认）**：①挑战未完成就回填（gt2 刚返回、还没答题）→ 9541；②挑战通过但 token 所绑会话环境与回填会话不匹配 → 9541。回填时机不是问题，绑定墙才是
 - **2147759527 block 是会话级不是账号级**：block 后开全新会话链（新 cookie+新 flowtoken）立即恢复 9525 正常下发 blob；旧会话永久作废
-- **结论**：Arkose token 与下发 blob 的会话强绑定 + 服务端只认浏览器环境的完成回执。纯协议端回填此路不通，除非还原 gt2 的 c=<12KB VMP blob> 请求（成本数天）
+- **结论**：Arkose token 与下发 blob 的会话强绑定
+
+### gt2 c= 参数的加密结构与静态还原结论（2026-12-22 深拆，v20/v21 双样本对照）
+- **gt2 请求全字段**：c(加密 bda) / public_key / site / userbrowser(UA) / capi_version / capi_mode / style_theme / rnd / language / data[blob]=ArkoseDataExchangeBlob(明文直传) 。**cookie 仅 timestamp=<自设毫秒>，无服务端状态** —— c= 能造即可纯协议直发
+- **c= 四块结构**（ 分界）：块0=28B 头(IV/元数据)、块1=256B RSA-2048 包裹的随机密钥、块2=可变长流密码密文(8335/8365B，非 16 对齐 → 流密码非 CBC)、块3=134B 尾(签名/HMAC)。明文=bda 指纹 JSON 数组（dt() 输出格式与老版社区实现完全一致：api_type/f/n/wh/fe/ife_hash/cs/jsbd）
+- **加密器在 api.js 内部自包含**：gt2 在 enforcement.html 加载【之前】发出 → 无外挂加密脚本；api.js 261KB 全文无 RSA 公钥明文、无 65537/010001 常量 → 数字+字符串双混淆（字符串表函数 + 数字拆分），静态还原成本数天级
+- **老协议已被现网拒绝**：xtekky/funcaptcha 的 bda=AES-OpenSSL(MD5-salt 派生 key+iv) 信封 + b64 打现网 gt2 → 400 DENIED ACCESS。现网只认 c= 新代次
+- **Node 沙盒复刻（jsdom）阶段性结论**：api.js 可在 jsdom 跑通（script[data-callback] 标签必须预注入满足 C() 查找、setupEnforcement 回调被调、onReady 事件触发），但 Yo/initSession 的 Fe(40) 指纹收集 await 链静默挂起（补了 WebGL/Audio/RTC/IDB/performance.memory 等 stub 无效），gt2 不发出。下一手：用 Proxy 逐 API 探针定位挂起点，或改用真实 headless 浏览器跑 api.js 截获 c=
+- **架构结论**：gt2 的 c= 是纯客户端生成的（无服务端挑战参与）——理论上可完全离线造；缺口只在 VMP 加密器复刻。这是「纯协议端全链」唯一剩余技术缺口
+- 本机网络注意：client-api.arkoselabs.com 对 requests 裸 TLS 超时（TUN 劫持路径兼容问题），**curl_cffi impersonate='chrome' 直连 200** —— arkoselabs 域一律 curl_cffi + 服务端只认浏览器环境的完成回执。纯协议端回填此路不通，除非还原 gt2 的 c=<12KB VMP blob> 请求（成本数天）
 
 ### 已验证可行的终局路线（推荐）
 1. **浏览器登录直接成功路线**（本轮实测）：干净浏览器走 UI（填邮箱→密码→提交）→ 无挑战直达 account.microsoft.com（enforcement 非每次触发，风控按会话信誉动态决定）→ `export_state` 导出 cookies → requests 载入接管（account.microsoft.com 200）
