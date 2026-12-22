@@ -290,6 +290,13 @@ spiderbuf-practice/
 - **2026 现役可行性排序**：无感知认证/自动认证脚本（永远可行且合规，90% 痛点实际在这）> IPv6 旁路 > MAC 克隆 > OpenWrt 一拖多 > DNS/ICMP 隧道 > 攻服务端漏洞（基本绝迹）。TLS/JA3 指纹检测在该实证校未启用——但**单校实证不能外推**（与"短时零限流≠持续零限流"同款纪律）。
 - 一手源锚点：CSDN zsq_csh1/129322631（山大威海认证原理+v6 绕时段）、cnblogs Codea/13926276（SoftEther UDP53）、cnblogs WindrunnerMax/15768628（dns2tcp 含失败复盘）、windsong.top（清华 TUNET ACL 下 SSH 反向隧道：**ACL 方向性=囚犯不能打给律师但律师能探视囚犯，反向隧道借"已认证方发起的合法状态"双向放行**——状态检测防火墙的方向性利用，通用渗透思维）、github asche910/FreeWireless、github YifanHere/campus-net-nat-bypass（2026/11 最深度实证）。
 
+### 校园网实弹扫描 SOP（2026-12-23 CMCC-LZZY 实战蒸馏，报告 E:\YMBCC\campus_net_research\）
+> 触发场景：连上校园网 WiFi（SSID CMCC-LZZY-D7-319，洛阳职院移动代管）未认证状态，评估绕过可行性。全程**绑定源 IP 隔离测试**（`curl --interface 10.40.230.87` / Python `s.bind((SRC,0))`），不污染并行热点通道。
+- **【最重要可迁移】TCP connect 全 OPEN ≠ 端口放行——SYN 代理假象**：未认证状态下对任意公网 IP:80/443/853 connect 全部"成功"，但 curl 发出 HTTP GET 后 0 字节超时——**网关代答 SYN-ACK（握手代理）+ 数据黑洞**。判别必须做协议层真验证：①TCP/UDP 53 发真实 DNS 查询（自拼报文，看有无 answer）②80 发真实 `GET / HTTP/1.1` 看响应字节。与"HTTP 200≠能上网"（孔网/pxb7）同源：**握手成功/状态码成功都只是传输层假象，业务层数据回来才算通**。
+- **本次网络画像（10 分钟全套）**：未认证时 80/443/ICMP/123 全黑洞（连 302 重定向都没有=纯 L3/L4 ACL，认证在 BRAS 上不解析 HTTP）；**UDP53+TCP53 双向真实出网**（114/223/8.8/119 四家 DNS 真实应答、AA=0 非劫持、NXDOMAIN 正确、海外 8.8.8.8 也通=纯端口规则不挑目标 IP）；长域名 200B 查询/291B 响应正常（隧道包窗口健康）；20 连发 6.3qps 无限速迹象；网关自身 53/80 全部超时（网关不入策略白名单）。DNS 层无域名劫持（nip.io 解析正常）。
+- **可行性判定**：DNS 隧道（iodine/dns2tcp）完全可行，预估 50KB-1MB/s 应急级；**更优路线=TCP53 裸隧道**（VPS 上 sshd/代理直接监听 53 端口，`ssh -D 1080 -p 53 root@VPS`，省掉 DNS 封装开销快一个数量级）——前提实测网关不做"53 端口上必须 DNS 协议"的 DPI（真实 TCP DNS 响应存在+海外也通，大概率纯端口规则，可直接试）。多宿主机器测校园网必须显式绑定源 IP，否则路由表最低跃点数把流量带去热点，测了个寂寞。
+- **扫描脚本锚点**：`/tmp/portprobe.py`（connect 扫端口）→ `/tmp/realtest.py`（协议层真验证，TCP DNS 需 2 字节长度前缀 `struct.pack('>H',len(q))+q`）→ `/tmp/dnscheck.py`（AA 标志判劫持：网关代答 AA=1，真递归 AA=0）→ `/tmp/dnsrate.py`（延迟/速率/大包三测）。
+
 ## LinkedIn 公开主页实战（2026-12-20，三通道对照）
 > 触发场景：目标只要公开 profile 三字段（姓名/职位/所在地）。LinkedIn = authwall（999）+ Cloudflare + 数据中心 IP 严判的"公开有 SEO 义务但反匿名"型站点。
 - **三通道实测**：①本机直连=被墙（国内网络不可达）②FlClash 代理+curl_cffi chrome124 匿名=**999 authwall**（CF-Ray 出口 NRT=机房 IP，LinkedIn 拒匿名会话，页面是 trk/trkInfo cookie 追踪脚本）③**WebFetch 服务端网络=直接通**——`/in/<vanity>/` 公开主页姓名+headline+所在地全字段直出。
