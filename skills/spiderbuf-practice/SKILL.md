@@ -1508,6 +1508,7 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **9527 会话级封锁**：chain 连续多次触发后 State 变 9527（block），等 60-90s 后新 chain 自动恢复（与 9525 challengeRequired 的 blob 下发不同）
 - **【9527 定位定论】block 在 MS GetOneTimeCode 通道层，不在 Arkose**：空 ChallengeSolution 直接 POST GetOneTimeCode → `{"State":2147759527,"ChallengeType":"block"}` 实证。**封的是"账号+IP 的 OTT 短信发送通道"**——连续 9541/挑战失败累积后触发。全链依赖：MS block → chain_v12 拿不到 9525/blob → 无法开挑战 → 只能等解封（实测 ≥3 小时未解，02:42-05:42 七轮 30min 间隔探测均 9527）。**判别技巧：State 码先分层——9525=blob 下发正常，9541=挑战解校验失败（Arkose token 不合格），9527=MS 侧发送通道封锁（与 Arkose 无关，等退避）**
 - **【9527 期间账号状态佐证】**：登录本身正常（密码提交 → "Help us protect your account" 安全挑战页正常出现），**账号未封，仅 SMS 通道被隐藏**——挑战页 ServerData 里 `fHideSmsInMfaProofs:true`（SMS proof 被显式隐藏）、`fIsPasskeySupportEnabled:true`（passkey 可用但协议端无法走 WebAuthn）。SPA 页配置提取法：`var ServerData = {...}` 在 HTML 内嵌 JSON，`json.loads(seg[:seg.find(';')])` 直接解析（sFTTag/sProofType/urlPost 等全在里面）
+- **【9527 封锁时长实证 2026-12-24 凌晨】≥3.5 小时未解，"早期 SKILL 记载的 60-90s 冷却"仅适用于轻量触发**：02:42-06:12 八轮 30min 间隔探测全部 9527（此前 23:xx 已有数轮）。早期"等 60-90s 恢复"是低强度触发下的表现；重度触发（连续 9541+空 solution 探测）后封锁定级到小时级。**探测节奏教训**：频繁探测（30min/次）未解除，怀疑探测本身可能刷新封锁计时器（未实证但值得规避）→ 下一轮改 60min 间隔。若 10 小时窗口仍封锁，按"MS 风控最长 24h"经验换时段/换 IP。**协议端纯探测成本低**（sprint_start.py 一次 chain），适合挂后台长周期循环
 
 
 ### 【突破 2026-12-24】gt2 400/401 完整判别矩阵 + index.html 原生链路全通（gt2 200 + 挑战 solved）
