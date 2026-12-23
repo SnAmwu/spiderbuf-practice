@@ -1495,6 +1495,19 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **架构结论**：gt2 的 c= 是纯客户端生成的（无服务端挑战参与）——理论上可完全离线造；缺口只在 VMP 加密器复刻。这是「纯协议端全链」唯一剩余技术缺口
 - 本机网络注意：client-api.arkoselabs.com 对 requests 裸 TLS 超时（TUN 劫持路径兼容问题），**curl_cffi impersonate='chrome' 直连 200** —— arkoselabs 域一律 curl_cffi + 服务端只认浏览器环境的完成回执。纯协议端回填此路不通，除非还原 gt2 的 c=<12KB VMP blob> 请求（成本数天）
 
+### 【突破 2026-12-24 深夜】9541 定论 + OS 真鼠标过题 + 频控墙 + PoW 追加验证（q3/q4/q5 三轮实证）
+- **9541 最终定论（两轮回填实验）**：①部分 solved（1/4 题）+ OS 真 bio 回填 → 仍 9541（q4 轮 token 完整 421 字符，GetOneTimeCode 10 秒内回填）→ **MS verify 只接受完整完成的 session（4/4 题），部分完成无效**；②时效假说排除（q1 solved 后 1 分钟回填仍 9541）。bio 假说部分成立（OS 真点击让 /fc/ca/ bio 不再全空），但完整通关是硬前提
+- **OS 级 SendInput 真点击完整实操参数（q4 轮全程实操验证）**：
+  - 校准：`calib.json={"dx":2,"dy":82}`（screen = client + 偏移，两点校准法测得）；Chrome hwnd=4262322 `SetForegroundWindow` 后点击
+  - 坐标获取：frame2（game iframe）里 `getBoundingClientRect` 取元素中心（client 坐标），iframe 偏移全 0 时直接可用；**左箭头中心 (161,228) 右箭头 (265,228) 提交按钮 (143,279) "解决难题"按钮 (230,240)**——注意截图里的视觉位置≠client 坐标，必须从 DOM 量
+  - **帧切换观察法**（雪碧图 b64 40KB 无法可靠搬运时的视觉判定替代）：点右箭头→take_screenshot→Read 看图判定动物头朝向→逐帧过→选最匹配 key 方向的帧→提交。q4 第 1 题（大象朝左下）选帧 5（对角俯冲姿态）答对；q4 第 2 题（大象朝左）选帧 4（头朝左上）——**帧序号与圆点位置（第 N 点绿）是判定当前帧的可靠指标**
+  - 旋转题 6 帧方向通常覆盖：右上/上/左上/左/左下/下——key 目标方向总有一帧近似匹配，"动物头朝向+身体对角线姿态"是人眼判定的两个关键特征
+- **rtig 频控墙（q3+q4 两轮一致复现）**：**两次 /fc/ca/ 提交间隔 <60s → 第 2 次触发"出错了。请重新加载挑战以重试"**（与点击次数无关：q4 第 2 题仅 5 次箭头+1 提交同样断）。"重新加载挑战"按钮重放同 blob → gt2 401（blob 已消费）→ **会话不可救，只能换新 blob**。对策：题间 sleep 60-90s（待验证）
+- **PoW 追加验证（q5 轮实弹）**：Arkose 对高频失败 IP 风险升级后 gt2 响应带 `pow:true` → 流程变为 pows/setup（session_token）→ powseq/<uuid>/target/2028.js（5 个 target hash）→ 浏览器 worker 算 SHA-512 共 ~5.2 万次/7 秒 → pows/check 提交 `{"action":"pass"}`（body 含 pow_token/hash_rate/execution_time/transform/result）。**纯协议端复刻 PoW 可行**（target hash 已知，自己算 5 万次 SHA-512 提交即可），但需先破解 c= 加密才能到这一步
+- **CSP nonce CDN 缓存坑（复发两次）**：iframe.arkoselabs.com 的 index.html 由 CloudFront 边缘缓存（Age 可达 6h），**不同 POP 返回的 HTML 内嵌 nonce 与 CSP 头可能不配套**（HTML/头分离缓存）→ 内联 setupEnforcement 被拦 → api.js 无 callback 死链。cache-buster 参数无效（缓存 key 忽略 query）。intercept_request mock 替换 body 也不行（mock body 的内联脚本因转义损坏无法执行）。**对策：换 POP 时段重试 / 用 curl 拉 HTML 手动执行其脚本逻辑（手动 setupEnforcement + 注入 api.js），但 blob 一次性——手动流程发起的 gt2 会 401 DENIED ACCESS，此路仅适合新鲜 blob 首次进入**
+- **9527 会话级封锁**：chain 连续多次触发后 State 变 9527（block），等 60-90s 后新 chain 自动恢复（与 9525 challengeRequired 的 blob 下发不同）
+
+
 ### 【突破 2026-12-24】gt2 400/401 完整判别矩阵 + index.html 原生链路全通（gt2 200 + 挑战 solved）
 - **400/401 判别矩阵定论**（多轮同会话对照实验）：
   1. 完整旧 body 逐字节重放（旧 c= + 旧 blob）→ **401**（非 400）——过了 c= 校验层，进 blob 层被拒（blob 已消费标记）
