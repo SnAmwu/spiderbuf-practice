@@ -1495,7 +1495,27 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - **架构结论**：gt2 的 c= 是纯客户端生成的（无服务端挑战参与）——理论上可完全离线造；缺口只在 VMP 加密器复刻。这是「纯协议端全链」唯一剩余技术缺口
 - 本机网络注意：client-api.arkoselabs.com 对 requests 裸 TLS 超时（TUN 劫持路径兼容问题），**curl_cffi impersonate='chrome' 直连 200** —— arkoselabs 域一律 curl_cffi + 服务端只认浏览器环境的完成回执。纯协议端回填此路不通，除非还原 gt2 的 c=<12KB VMP blob> 请求（成本数天）
 
-### 已验证可行的终局路线（推荐）
+### 【突破 2026-12-24】gt2 400/401 完整判别矩阵 + index.html 原生链路全通（gt2 200 + 挑战 solved）
+- **400/401 判别矩阵定论**（多轮同会话对照实验）：
+  1. 完整旧 body 逐字节重放（旧 c= + 旧 blob）→ **401**（非 400）——过了 c= 校验层，进 blob 层被拒（blob 已消费标记）
+  2. 旧 c= + **全新 blob**（手工替换 data[blob]= 值）→ **400**——c= 校验层拒，**与 c= 新鲜度无关**（5 分钟内新鲜 c= 同样 400）
+  3. 同一 blob 400 后立即重发 → **401**——**blob 提交一次即被标记**（无论成败），不可重试
+  4. curl_cffi 强制 IPv4 出口（CURLOPT IPRESOLVE=1 / dns RESOLVE）与浏览器同 IP（111.55.10.198）→ **仍 400**——IP 栈假设否定
+  5. **结论：400 = 请求缺原生 api.js 的 esync 体系；401 = c= 过了但 blob 被拒**。手工构造 body（哪怕带浏览器新鲜 c=）永远 400——gt2 需要 `x-ark-esync-value` 头 + IndexedDB esync 状态机的配套，纯 body 复刻不够
+- **【决定性正路】index.html 原生链路**：`https://iframe.arkoselabs.com/<PK>/index.html?mkt=zh-hans&data=<blob>`（**不是 enforcement.html！**）：
+  1. index.html 的内联脚本 nonce 与响应头 CSP 匹配（enforcement.html 直接导航时 CDN 缓存 age=359 的响应里 nonce/哈希不匹配 → 内联 setupEnforcement 被 CSP 拦 → api.js 无 callback → 死链。enforcement.html 是设计为**被 iframe 嵌入**的，直接开必死 CSP）
+  2. 原生流程全通：index.html → loadArkoseScript（`//client-api.arkoselabs.com/v2/<PK>/api.js` **src 必须含 PK**，P() 匹配 i.match(key) 失败则 DATA_CALLBACK_NOT_DEFINED）→ settings → **gt2 200**（token 421 字符）→ gfct（题目 JSON：gameType/waves/_challenge_imgs rtig URL）→ rtig image → 挑战渲染 → /fc/a/（analytics）→ 答题 /fc/ca/ → `{"solved":true}`
+  3. **gfct 响应结构**：session_token/challengeID/challengeURL/game_data.customGUI._challenge_imgs[0]=rtig signed URL（一次性，重复 fetch 403）/instruction_string=3DRollball_v2_var2 等/answer_width:200/key_width:125
+- **旋转题（3DRollball v2）雪碧图与算法**：
+  - rtig 返回 1200x400 JPEG（curl_cffi impersonate chrome + Referer 可直接下载成功一次；签名 URL 一次性，二次 403——回退用页面内 `new Image(blob:)` + canvas.toDataURL 导出（630KB base64），evaluate_script 的 outputFile 参数可导出大结果落盘）
+  - 雪碧图布局（bg-position 反推实证）：缩放 size=auto 280px 时 key 元素(94x140, pos 0px -140px) 显示原图**下半左段**，answer 元素(140x140, pos 0px 0px) 显示**上半左段**；但 **q1 实弹成功用的是简单三分法 key=(0,0,400,400)/ans=(400,0,800,400) 旋转匹配 80°=2 clicks 提交 solved**——布局推断与实弹成功方案冲突，未完全收敛
+  - **像素旋转匹配对部分样本失效**：corr 峰值 0.72 的 0° 猜测答错（key 与 answer 视角不同非同构旋转）——**3DRollball 的 key 是相机视角参考、answer 是球体旋转，非严格同构**，纯像素法有系统性误判
+  - **迭代点击法**（点一次截图一次算 corr）三轮全负值且无峰——同样受非同构限制
+  - 待收敛方向：同上下文 canvas 逐帧导出 6 answer 帧 + key 做特征点匹配（SIFT 级）而非全图 corr；或音画双轨（音频挑战 answer 是离散数字）
+- **时效墙（9541 新证据）**：ctx（flowtoken）与挑战解绑时间窗可能只有几分钟——07:57 chain → 08:05 回填（间隔 8 分钟，其中大量时间耗在请求分析）→ 9541。**下一手：sprint_start.py(chain)→浏览器过题→sprint_fill.py(回填) 全程压缩到 2 分钟内**再判 9541 是否消失
+- **浏览器工具链注意**：①js-reverse MCP 的 evaluate 在**页面 CSP 下的 inline 限制不影响 CDP 注入**（CDP evaluate 不走 CSP），但页面自己的内联脚本受 CSP——enforcement.html 的死因是它自己的 nonce 失配 ②list_network_requests 的 Set-Cookie flow 与 get_cdp_request_post_data（max_size 拉满）是抓全量 body 的正道 ③跨域 iframe 用 select_frame 切换后 evaluate 直接跑在子 frame 上下文，getBoundingClientRect 返回**视口坐标**（含 frame 偏移）④js-reverse 无"拖 body 落盘"参数——evaluate_script outputFile 是唯一大结果落盘通道
+
+
 1. **浏览器登录直接成功路线**（本轮实测）：干净浏览器走 UI（填邮箱→密码→提交）→ 无挑战直达 account.microsoft.com（enforcement 非每次触发，风控按会话信誉动态决定）→ `export_state` 导出 cookies → requests 载入接管（account.microsoft.com 200）
 2. **OAuth token 换取链**（抓包获得 Ground Truth）：登录成功后 account.microsoft.com 前端自动 `POST login.microsoftonline.com/consumers/oauth2/v2.0/token`：`client_id=81feaced-5ddd-41e7-8bef-3e20a2689bb7` + `code=M.C536_BL2...`（302 回调带来）+ `code_verifier`（PKCE）+ `grant_type=authorization_code` → access_token + refresh_token（86400s）。code 需浏览器 JS 环境，协议端拿不到
 3. **协议端触发挑战 + 浏览器过题**（半自动）：chain_v12.py 触发 blob → 浏览器答题 → 若抽中 pow 可全自动拿 token（但回填仍 9541，仅证明挑战侧全自动可行性）
