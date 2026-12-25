@@ -1167,9 +1167,23 @@ GET /service/app/checkRoomId → "201绑定房间!"（未绑定时）
 - 页面→接口定位法：从 index.js 路由表 `path:"/pages/..."` 找 chunk 名 → chunk 映射表拿 hash → 下载 `<chunk-name>.<hash>.js` → grep `url:"..."` 与 `$u.http.get/post` 调用上下文。学期/名称渲染字段常是 `term_name/rule_name` 而非 `term/cause`（后者多为 null）。
 
 ### 会话资产与纪律
-- 凭据/资产锚点：`E:\YMBCC\recon\lzzy\`（zfjw_query.py 五类查询 / magzhsz_collect*.py 学工采集 / zfjw_render.py+magzhsz_render*.py Jinja2 渲染 + Playwright 375px×2x 截图）。
+- 凭据/资产锚点：`E:\YMBCC\recon\lzzy\`（zfjw_query.py 五类查询 / magzhsz_collect*.py 学工采集 / zfjw_render.py+magzhsz_render*.py Jinja2 渲染 + Playwright 375px×2x 截图 / iam_login.py IAM 协议端密码登录）。
 - 手机端截图三坑：①`position:fixed/sticky` 元素在 full_page 截图里错位到视口处叠内容——改普通文档流；②Playwright 无系统级 chromium 时用 `%LOCALAPPDATA%\ms-playwright\chromium-1248\chrome-win64\chrome.exe`（spider-tools 已装）；③GBK console 打 emoji 先 `sys.stdout.reconfigure(encoding='utf-8')`。
 - requests CookieConflictError：CAS 链会种多个同名 JSESSIONID（不同 domain）——`s.cookies.get('JSESSIONID')` 会炸，用 `{c.name: c.value for c in s.cookies}` 或按 domain 过滤。
+
+### mantis 412 JS 质询：判别 + cookie 移植穿透（2026-12-25 实弹）
+- **触发特征**：任何路径返回 **412 + ~166B HTML**（含 `<script src=...shmat.js>`）＝ openresty mantis 反自动化模块的 JS 质询页。浏览器执行 JS 算出值后种 `_shmat/_shmas/_vesi` cookie，后续请求放行。**与 TLS 指纹无关**（curl_cffi 伪装 Chrome 同样 412），**与网络出口无关**（校内外都拦）——纯"会话里有没有质询通过 cookie"判定。
+- **归因纠偏（2026-12-25）**：lzzy 的 412 只拦 **zfjw service 进入的 IAM 登录链**（`/authserver/login?service=...jziotlogin` 及 `/~iam/*`），magzhsz service 与 CAS 老表单链不拦——**同一反爬模块可以按"业务路由"选择性启用，不是按 UA/IP**。别把"某条链 412"推广成"整个域名被封"。
+- **穿透三板斧（按成本排序）**：①**手工桥接**：浏览器过一次质询 → `mcp cookies get` 按 domain 导出 `_shmat`(长寿命到2028)/`_shmas`/`_vesi` → requests.Session 注入同域 cookie，纯协议端畅通（本站实弹）。`_shmat` 有效期长，导一次长期复用；②半自动：Playwright 开页面等 shmat.js 自己种 cookie 后导出；③全自动：逆 shmat.js 算法（成本高，除非要大规模并发）。
+- 判别技巧：412 页与真业务错误区分——看 body 是否含 `shmat`/`Content-Length≈166`；质询 cookie 注入后 412 立即变 200 则实锤。
+
+### IAM 新版登录（senhe 国密，2026-12-25 协议端全打通，iam_login.py）
+> 触发特征：登录页从 CAS 表单变成 `/iam/login`（SPA），网络链出现 `/~iam/settings`、`/~iam/system-config`、`/~iam/login/password/start|finish`。本周刚切换（12-24 老链通、12-25 新链上线）——**高校认证系统会无预告升级，老脚本失效先 diff 前端再修脚本**。
+- **链路**：GET `/~iam/settings` → `data.authn.secret`（**base64url 字符串**，`Po()` 解码，不是 hex！）→ GET `/~iam/system-config?_t=ms` → `server_time`（秒级 u32）→ 构造 authn_id → POST `password/start {login_name}` → `ephemeral_public`（02 压缩公钥）→ 客户端 SM2 密钥协商出 16B SM4 密钥 → SM4-ECB-PKCS7 加密密码 → POST `password/finish {encrypted}` → Set-Cookie CASTGC → 再走 CAS 带 service 拿 ST。
+- **authn_id 三段式**：`"3." + b64url(u32BE(server_time)+random16) + "." + b64url(SM3-HMAC(secret,msg)[:4])`。**最大坑：HMAC 的 msg 是 `b64url(payload)` 的 ASCII 字节**（JS `$_(r, H_(s))`，s=gn(o) 已是 base64 串），不是 payload 原始字节——用原始字节必得 `InvalidSignature`。
+- **密码加密方案（senhe 厂商 sm2.min.js，逆向锚点：JS 里 grep `encryptPassword`/`sm2p256v1`）**：SM2 密钥协商非标准 SM2DH——`n1 = (g((G*priv).x)*priv + b_const) mod N`，`g()`=截 127 位再置 128bit（`(x & (2^127-1)) | 2^127`，JS BigInt 截断陷阱）；`P = n1 * (w_point + g(server_pub.x)*server_pub)`；KDF=SM3 计数器模式（`SM3(seed || u32BE(counter))`，取 16B，全零则报错）；mode "b" 时 T() 点哈希的 a/b 点交换（`a=b_const*G, f=w_point`）；输出 = 奇偶字节(02/03) + 客户端公钥 x(64hex) + 密文 hex。常量：b_const=`954f52...ad82`，w_point x=`16c6e7...534c`（02 压缩偶 y）。
+- **对拍纪律**：浏览器 `window.encryptPassword(pwd, epub)` 每次随机不可直接比对——验证靠**服务端反应**（finish 返回 code ok + 发 CASTGC = 加密正确；密码错/协商错都不发 CASTGC）。
+- 依赖：纯 Python `gmssl`（sm3/sm4）+ 手写仿射点乘（gmssl sm2 类不好直接用协商逻辑，`pow(x,-1,P)` 模逆 3.8+ 内置）。
 
 ### pzds 补遗 3（2026-12-18 04:50）：纯净延迟口径/批次翻面/排序参数溯源
 - **"启动后才上架"纯净口径**：测捕获延迟必须只算 `onStandTime > 监控启动时刻` 的商品——随机池下"首见"大量混着存量老品（污染案例：老品首见 age 27 万秒被当成"最慢 49 分钟"）。修正后 20 件真实新品：最快 79s / 中位 251s / 最慢 1296s。**先问"样本纯吗"再报分布。**
